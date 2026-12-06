@@ -54,3 +54,11 @@ ul.plain li:first-child{border-top:0;padding-top:0}
 a{color:var(--teal)}
 [hidden]{display:none!important}
 @media (min-width:700px){body{font-size:19px}}
+/* household history (water results and advice, newest first) */
+ol.plain{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ol.hist .hist-i{border-left:3px solid var(--line);padding:2px 0 2px 10px}
+.hist-fig{margin:0}
+.hist-strip{width:100%;max-width:320px;height:auto;display:block}
+.hist-line{stroke:var(--line);stroke-width:2}
+.hist-dot{stroke:var(--card);stroke-width:2}
+.hist-dot.safe{fill:var(--green)}.hist-dot.unsafe{fill:var(--red)}

@@ -95,9 +95,12 @@
       S.token = body.token;
       try { sessionStorage.setItem("obs_token", body.token); } catch (err) { /* storage blocked */ }
       $("#p").value = "";
+      try { localStorage.setItem("obs_go_portal", $("#go-portal").checked ? "1" : "0"); } catch (err) { /* storage blocked */ }
+      S.justSignedIn = true;
       await start();
     } catch (err) { $("#login-error").textContent = err.message; }
   });
+  try { $("#go-portal").checked = localStorage.getItem("obs_go_portal") === "1"; } catch (e) { /* storage blocked */ }
   $("#logout").addEventListener("click", logout);
   $("#refresh").addEventListener("click", () => render());
   $("#include-test").addEventListener("change", (e) => { S.includeTest = e.target.checked; render(); });
@@ -112,7 +115,13 @@
     if (acct && acct.must_change_password) { showPasswordChange(); return; }
     const tabs = ROLE_TABS[S.user.role] || [];
     S.tab = tabs.includes(S.tab) ? S.tab : tabs[0];
-    const links = PAGE_LINKS.filter((l) => l.roles.includes(S.user.role));
+    // Role-aware portal link (/portal/<name>); optional redirect straight after sign-in.
+    let portal = null;
+    try { portal = await api("/api/portal/me"); } catch (e) { if (e.message === "Signed out") throw e; portal = null; }
+    const home = portal && portal.home ? portal.portals.find((x) => x.name === portal.home) : null;
+    const justIn = S.justSignedIn; S.justSignedIn = false;
+    if (home && justIn && $("#go-portal").checked) { location.href = home.href; return; }
+    const links = (home ? [{ href: home.href, label: () => "Portal: " + home.title_en }] : []).concat(PAGE_LINKS.filter((l) => l.roles.includes(S.user.role)));
     $("#tabs").hidden = false;
     $("#tabs").innerHTML = tabs.map((t) => `<button type="button" class="btn" data-tab="${t}" aria-pressed="${t === S.tab}">${TABS[t]}</button>`).join("") +
       (links.length ? `<span class="tab-sep" aria-hidden="true"></span>` + links.map((l) => `<a class="btn" href="${l.href}">${esc(l.label(S.user.role))}</a>`).join("") : "");
@@ -419,8 +428,8 @@
   async function renderAsha(rid) {
     let landing = "";
     if (S.user.role === "asha") {
-      const [mine, fu] = await Promise.all([get("/api/my/households").catch(() => null), get("/api/epidemic/followups/due").catch(() => null)]);
-      landing = ashaLanding(mine, fu);
+      const [mine, fu, glance] = await Promise.all([get("/api/my/households").catch(() => null), get("/api/epidemic/followups/due").catch(() => null), wardsGlance().catch(() => "")]);
+      landing = glance + ashaLanding(mine, fu);
     }
     const tasks = await get("/api/tasks");
     const groups = { report: "Illness reported this week", referral: "Referral follow-ups", advice: "Give water results and advice",
@@ -447,6 +456,31 @@
         <div id="flash" class="mut" role="status"></div>
       </section>
     </div>`;
+  }
+  // "My wards at a glance": counts only, from the brain (POST /api/brain/query). Codes are checked against the catalog
+  // first, so a code the role cannot see (or one not collected yet) simply drops out.
+  async function wardsGlance() {
+    const cat = await api("/api/brain/catalog");
+    const have = new Set(cat.codes.map((c) => c.code));
+    const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const want = [
+      { code: "hh.registered", agg: "count_entities", label: "Houses · വീടുകൾ" },
+      { code: "water.unsafe", agg: "count_entities", op: "true", latest_per_entity: true, label: "Unsafe water (30 d) · മലിനജലം" },
+      { code: "visit.done", agg: "count", label: "Home visits (30 d) · സന്ദർശനം" },
+      { code: "illness.report", agg: "count_entities", label: "Ill people reported (30 d) · രോഗികൾ" },
+    ].filter((m) => have.has(m.code));
+    if (!want.length) return "";
+    const measures = want.map(({ label, ...m }) => m);
+    const [byWard, bySite] = await Promise.all([
+      api("/api/brain/query", { method: "POST", json: { measures, group_by: ["ward"], date_from: since, filters: [{ dimension: "ward", op: "exists" }] } }),
+      api("/api/brain/query", { method: "POST", json: { measures, group_by: ["site"], date_from: since, filters: [{ dimension: "ward", op: "eq", value: null }] } })]);
+    const siteLabel = (c) => ((cat.dimensions.site || []).find((x) => x.code === c) || {}).label || c;
+    const rows = byWard.rows.map((r) => ({ label: r.ward_label || "Ward " + r.ward, r })).concat(bySite.rows.filter((r) => r.site).map((r) => ({ label: siteLabel(r.site), r })));
+    if (!rows.length) return "";
+    const key = (m) => m.code + ":" + m.agg;
+    return `<section class="card" aria-label="My wards at a glance"><p class="lbl">My wards at a glance · എന്റെ വാർഡുകൾ ഒറ്റനോട്ടത്തിൽ</p>
+      <div class="glance">${rows.map(({ label, r }) => `<div class="glance-w"><b>${esc(label)}</b><dl>${want.map((m) => `<div><dt>${esc(m.label)}</dt><dd>${r[key(m)] == null ? "–" : esc(r[key(m)])}</dd></div>`).join("")}</dl></div>`).join("")}</div>
+      <p class="mut small">Counts only. Open a house from My households for details. · എണ്ണം മാത്രം.</p></section>`;
   }
   const taskKey = (t) => [t.kind, t.person_id || "", t.hh_id || "", t.title].join("|");
 

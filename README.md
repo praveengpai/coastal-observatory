@@ -118,6 +118,15 @@ upload or partner API keys, and two experimental models (ward-week water-borne i
 score) write back as observations. Details: [docs/BRAIN_ARCHITECTURE.md](docs/BRAIN_ARCHITECTURE.md).
 `python -m tools.jobs brain [--full]` refreshes by hand.
 
+## Stakeholder portals
+
+Role-routed pages over the Brain: `/portal/magics` (admin, coordinator), `/portal/health` (MO, JPHN, doctor, medical
+college), `/portal/dso` (DSO, no names), `/portal/nio` (scientists) and `/portal/ward` (ward members; LSGI view for
+coordinators). Each role lands on its own home (`/portal`); the dashboard shows a "Portal" link and can open it after
+sign-in. A reusable explorer (measures, group-bys, filters with sliders, cohorts, SVG charts, CSV, shareable links) is
+built from the catalog. ASHAs keep their landing with "My wards at a glance"; households see a history of their water
+results and advice. Details and how to add a preset view: [docs/PORTALS.md](docs/PORTALS.md).
+
 ## Workdays lost
 
 Every illness report asks the same questions: days ill, the person's usual work, days unable to work,

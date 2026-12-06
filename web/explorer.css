@@ -1,0 +1,85 @@
+/* Brain explorer component (web/explorer.js). Colours are roles: light values here, dark values below. */
+.ox-root,:root{--ox-s0:#257de0;--ox-s1:#f47230;--ox-s2:#00b894;--ox-bar:#0E7C86;--ox-grid:#DCE5E6;--ox-axis:#4A5D63;--ox-band:rgba(37,125,224,.16);--ox-flag:#B8461A;--ox-exp-bg:#FDF0D5;--ox-exp-fg:#7A4B00;--ox-sup:#6B7B80}
+.ox{display:flex;flex-direction:column;gap:14px}
+.ox-form{display:flex;flex-direction:column;gap:10px}
+.ox-fs{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ox-fs legend{font-weight:600;font-size:13px;padding:0 4px}
+.ox-row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end}
+.ox-f{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:500;min-width:0;max-width:100%}
+.ox-f>span{color:var(--mut)}
+.ox-f select,.ox-f input{font:inherit;font-size:14px;min-height:40px;padding:0 10px;border:1.5px solid #9FB3B7;border-radius:8px;background:var(--card);color:var(--ink);max-width:100%}
+.ox-f select{max-width:340px}
+.ox-f select[multiple]{min-height:90px;padding:4px}
+.ox-f input.ox-short{width:110px}
+.ox-check{display:flex;gap:6px;align-items:center;font-size:13px;min-height:40px}
+.ox-check input{width:18px;height:18px;accent-color:var(--teal)}
+.ox-range{display:flex;flex-direction:column;gap:2px;min-width:220px;font-size:12px}
+.ox-row>.ox-range{flex:1 1 260px}
+.ox-fs>.btn,.ox-cohort>.btn{align-self:flex-start}
+.ox-range-l{color:var(--mut)}
+.ox-range output{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+.ox-range input[type=range]{min-height:28px}
+.ox-cohort{border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:6px}
+.ox-cl{margin:0;font-size:13px;font-weight:600}
+.ox-run{padding-top:4px}
+.ox-details>summary{cursor:pointer;font-weight:600;color:var(--teal-d);padding:4px 0}
+.ox-out{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ox-badges{display:flex;flex-wrap:wrap;gap:6px}
+.ox-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:var(--tint);color:var(--teal-d);vertical-align:1px}
+.ox-badge.exp{background:var(--ox-exp-bg);color:var(--ox-exp-fg);border:1px solid #E8B45A}
+.ox-badge.sup{background:transparent;border:1px solid var(--line);color:var(--mut)}
+.ox-badge.sm{font-size:10px;padding:0 5px;margin-left:4px}
+.ox-note{margin:0;color:var(--mut);font-size:12px}
+.ox-muted{color:var(--mut);font-size:13px;margin:0}
+.ox-acts{display:flex;flex-wrap:wrap;gap:8px}
+.ox-tablewrap{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:8px}
+.ox-tablewrap:focus-visible{outline:3px solid #7CC7C4;outline-offset:2px}
+.ox-table{border-collapse:collapse;width:100%;font-size:13px}
+.ox-table th{position:sticky;top:0;background:var(--card);text-align:left;font-weight:600;border-bottom:1.5px solid var(--ink);padding:6px 8px;white-space:normal;vertical-align:bottom;font-size:12px}
+.ox-table td{border-bottom:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.ox-table .n{text-align:right;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+.ox-table th.n{font-family:inherit;white-space:normal}
+.ox-table td.ox-sup{color:var(--ox-sup);font-style:italic}
+.ox-table tr.ox-total td{border-top:1.5px solid var(--ink);font-weight:600}
+.ox-chartbox{min-width:0}
+.ox-chart{max-width:100%;height:auto;display:block}
+.ox-chart text,.ox-mult text{font-family:inherit}
+.ox-grid{stroke:var(--ox-grid);stroke-width:1}
+.ox-axis{fill:var(--ox-axis);font-size:11px}
+.ox-lab{fill:var(--ink);font-size:12px}
+.ox-val{fill:var(--ink);font-size:12px;font-family:ui-monospace,Consolas,monospace}
+.ox-val.ox-muted{fill:var(--mut);font-style:italic;font-family:inherit}
+.ox-bar{fill:var(--ox-bar)}
+.ox-bar.ox-s1{fill:var(--ox-s1)}.ox-bar.ox-s2{fill:var(--ox-s2)}
+.ox-mark:hover .ox-bar{opacity:.8}
+.ox-supbar{fill:none;stroke:var(--ox-sup);stroke-dasharray:3 2;stroke-width:1.5}
+.ox-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ox-line.ox-dash{stroke-dasharray:6 4}
+.ox-line.ox-s0{stroke:var(--ox-s0)}.ox-line.ox-s1{stroke:var(--ox-s1)}.ox-line.ox-s2{stroke:var(--ox-s2)}
+.ox-dot{stroke:var(--card);stroke-width:2}
+.ox-dot.ox-s0{fill:var(--ox-s0)}.ox-dot.ox-s1{fill:var(--ox-s1)}.ox-dot.ox-s2{fill:var(--ox-s2)}
+.ox-dot.ox-flag{fill:var(--ox-flag);stroke:var(--ink);stroke-width:2}
+.ox-band{fill:var(--ox-band);stroke:none}
+.ox-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink2);align-items:center;margin-top:4px}
+.ox-sw{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:3px;margin-right:6px;background:var(--ox-s0)}
+.ox-sw.ox-s1{background:var(--ox-s1)}.ox-sw.ox-s2{background:var(--ox-s2)}
+.ox-sw-dot{width:10px;height:10px;border-radius:50%;vertical-align:0}
+.ox-sw-band{height:12px;background:var(--ox-band);vertical-align:-1px}
+.ox-sw-flag{width:10px;height:10px;border-radius:50%;background:var(--ox-flag);vertical-align:0;box-shadow:0 0 0 2px var(--ink)}
+.ox-multiples{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.ox-mult{margin:0;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);min-width:0}
+.ox-mult figcaption{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ox-mult svg{width:100%;height:auto;display:block}
+.ox-mult-x{display:flex;justify-content:space-between;margin:0;font-size:10px;color:var(--mut)}
+.ox-mult-v{margin:0;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.ox-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ox-tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;background:var(--card)}
+.ox-tile.exp{border-color:#E8B45A}
+.ox-tile-l{font-size:12px;color:var(--mut)}
+.ox-tile b{font-family:ui-monospace,Consolas,monospace;font-size:22px;font-weight:500}
+.ox-tile-n{font-size:11px;color:var(--mut)}
+@media (max-width:640px){.ox-f select{max-width:100%}.ox-row>.ox-f{flex:1 1 100%}}
+@media (prefers-color-scheme:dark){
+  :root{--ox-s0:#338ced;--ox-s1:#e76624;--ox-s2:#00a888;--ox-bar:#2AA6B0;--ox-grid:#2B4048;--ox-axis:#A4B6BA;--ox-band:rgba(51,140,237,.22);--ox-flag:#F2B193;--ox-exp-bg:#4A3510;--ox-exp-fg:#F6D9A8;--ox-sup:#A4B6BA}
+}
+.ox-cap{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--ink2)}

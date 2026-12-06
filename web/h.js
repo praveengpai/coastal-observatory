@@ -85,6 +85,11 @@
     shared: { en: "shared", ml: "പൊതു" },
     advH: { en: "Advice sent to this home", ml: "ഈ വീട്ടിലേക്ക് അയച്ച നിർദേശങ്ങൾ" },
     remH: { en: "Reminders", ml: "ഓർമ്മപ്പെടുത്തലുകൾ" },
+    histH: { en: "History of this home", ml: "ഈ വീടിന്റെ ചരിത്രം" },
+    histWater: { en: "Water test", ml: "വെള്ള പരിശോധന" },
+    histAdv: { en: "Advice", ml: "നിർദേശം" },
+    histNote: { en: "Newest first. Water results and the advice sent to this home.", ml: "പുതിയത് ആദ്യം. വെള്ള പരിശോധനാ ഫലങ്ങളും ഈ വീട്ടിലേക്ക് അയച്ച നിർദേശങ്ങളും." },
+    histStrip: { en: "Water results over time (red = contamination found)", ml: "കാലക്രമത്തിലുള്ള വെള്ള ഫലങ്ങൾ (ചുവപ്പ് = മലിനീകരണം)" },
     none: { en: "Nothing to show.", ml: "കാണിക്കാൻ ഒന്നുമില്ല." },
     expired: { en: "Please confirm your phone number again.", ml: "ദയവായി ഫോൺ നമ്പർ വീണ്ടും സ്ഥിരീകരിക്കുക." },
     fail: { en: "Something went wrong. Please try again.", ml: "എന്തോ പിശക് സംഭവിച്ചു. വീണ്ടും ശ്രമിക്കുക." },
@@ -340,10 +345,44 @@
       h("section", { class: "card" }, h("h2", null, t("sources")),
         me.sources.length ? h("ul", { class: "plain" }, me.sources.map((s) => h("li", null, (s.label || s.kind) +
           (s.shared ? " (" + t("shared") + ")" : "")))) : h("p", { class: "muted" }, t("none"))),
-      h("section", { class: "card" }, h("h2", null, t("advH")),
-        me.advisories.length ? h("ul", { class: "plain" }, me.advisories.map((a) => h("li", null, S.lang === "ml" ? a.text_ml : a.text_en)))
-          : h("p", { class: "muted" }, t("none"))),
+      historyView(me),
       S.err ? h("p", { class: "err", role: "alert" }, S.err) : null];
+  }
+
+  // One list of the home's water results and the advice sent to it, newest first, with a small strip of results.
+  function historyView(me) {
+    const items = [];
+    (me.water || []).forEach((w) => items.push({ on: w.collected_on || w.tested_on || "", kind: "water", w }));
+    (me.advisories || []).forEach((a) => items.push({ on: a.on || "", kind: "adv", a }));
+    if (!items.length) return h("section", { class: "card" }, h("h2", null, t("histH")), h("p", { class: "muted" }, t("none")));
+    items.sort((x, y) => (x.on < y.on ? 1 : x.on > y.on ? -1 : 0));
+    const tested = (me.water || []).filter((w) => w.verdict && w.collected_on).slice().reverse();
+    let strip = null;
+    if (tested.length > 1) {
+      const NS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(NS, "svg");
+      const W = 300, H = 34, step = Math.min(36, (W - 20) / Math.max(1, tested.length - 1));
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("class", "hist-strip"); svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", t("histStrip") + ": " + tested.map((w) => w.collected_on + " " + t(w.verdict)).join(", "));
+      const line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", 10); line.setAttribute("x2", 10 + step * (tested.length - 1)); line.setAttribute("y1", 17); line.setAttribute("y2", 17); line.setAttribute("class", "hist-line");
+      svg.append(line);
+      tested.forEach((w, i) => {
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("cx", 10 + step * i); c.setAttribute("cy", 17); c.setAttribute("r", 7); c.setAttribute("class", "hist-dot " + w.verdict);
+        const ti = document.createElementNS(NS, "title"); ti.textContent = w.collected_on + ": " + t(w.verdict); c.append(ti);
+        svg.append(c);
+      });
+      strip = h("figure", { class: "hist-fig" }, svg, h("figcaption", { class: "muted small" }, t("histStrip")));
+    }
+    return h("section", { class: "card", "aria-labelledby": "hist" }, h("h2", { id: "hist" }, t("histH")),
+      h("p", { class: "muted small" }, t("histNote")), strip,
+      h("ol", { class: "plain hist" }, items.map((x) => x.kind === "water"
+        ? h("li", { class: "hist-i" }, h("span", { class: "muted small" }, x.on ? fmtDate(x.on) : ""), " ", h("b", null, t("histWater")), " ",
+            h("span", { class: "pill " + (x.w.verdict || "wait") }, t(x.w.verdict || "wait")),
+            x.w.ecoli_cfu != null ? h("span", { class: "muted small" }, " · E. coli " + x.w.ecoli_cfu + " / 100 mL") : null)
+        : h("li", { class: "hist-i" }, h("span", { class: "muted small" }, x.on ? fmtDate(x.on) : ""), " ", h("b", null, t("histAdv")),
+            h("p", null, S.lang === "ml" ? x.a.text_ml : x.a.text_en)))));
   }
 
   async function requestTest() {

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Portal · Coastal One Health Observatory</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/explorer.css">
+<link rel="stylesheet" href="/static/portal.css">
+</head>
+<body class="portal">
+<a class="skip" href="#main">Skip to content</a>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="card login-card" autocomplete="on">
+    <p class="lbl">CSIR-NIO · MAGICS / CEDAC</p>
+    <h1>Observatory portal <span class="ml-t" lang="ml">ഒബ്സർവേറ്ററി പോർട്ടൽ</span></h1>
+    <label for="u">Username</label>
+    <input id="u" name="username" autocomplete="username" required>
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="pt-wrap" hidden>
+  <header class="pt-top">
+    <div class="pt-id">
+      <p class="lbl">Kerala Coastal One Health Observatory</p>
+      <h1 id="pt-title">Portal</h1>
+      <p class="mut" id="who"></p>
+    </div>
+    <nav class="pt-nav" id="pt-nav" aria-label="Portals and pages"></nav>
+  </header>
+  <div id="flash" class="pt-flash" role="status" aria-live="polite"></div>
+  <main id="main" tabindex="-1"></main>
+  <footer class="mut small pt-foot">No names in these views for roles without names; cells describing 1-4 people or households are shown as "&lt;5".
+    Model outputs marked <span class="ox-badge exp">experimental</span> are decision support, never public.
+    Malayalam text is machine-assisted; English is the reference. · മലയാളം യന്ത്രസഹായത്തോടെ; ഇംഗ്ലീഷ് ആണ് അടിസ്ഥാനം.</footer>
+</div>
+<script src="/static/explorer.js"></script>
+<script src="/static/portal.js"></script>
+</body>
+</html>

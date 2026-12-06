@@ -496,8 +496,9 @@ def household_sources(db: Session, c: str) -> list:
 def household_advisories(db: Session, c: str) -> list:
     from .models import Advisory
     rows = (db.query(Advisory).filter(Advisory.hh_id == c, Advisory.status.in_(("approved", "sent")))
-            .order_by(Advisory.id.desc()).limit(5).all())
-    return [{"text_en": a.text_en, "text_ml": a.text_ml} for a in rows]
+            .order_by(Advisory.id.desc()).limit(20).all())
+    return [{"text_en": a.text_en, "text_ml": a.text_ml, "kind": a.kind,
+             "on": a.created_at.date().isoformat() if a.created_at else None} for a in rows]
 
 
 def reminders(db: Session, c: str, water: list) -> list:

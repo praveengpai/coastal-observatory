@@ -187,3 +187,8 @@ td.nw{white-space:nowrap}
 .pw-form label{display:grid;gap:4px;font-size:14px}
 .pw-form input{font:inherit;min-height:44px;padding:0 10px;border:1.5px solid #9FB3B7;border-radius:8px}
 .hlist li.due-now{border-left:4px solid #C8553D;padding-left:8px}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.glance-w{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.glance-w dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:6px 0 0}
+.glance-w dt{font-size:12px;color:var(--mut)}
+.glance-w dd{margin:0;font-family:ui-monospace,Consolas,monospace;font-size:20px}
