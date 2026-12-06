@@ -618,12 +618,21 @@ def report_illness(code: str, body: IllnessReport, request: Request, claims=Depe
     for s in body.symptoms:
         if COND[s] not in conds:
             conds.append(COND[s])
+    rids = []
     for cond in conds:
-        db.add(Report(instance_id=f"public-{uuid.uuid4().hex[:24]}", form_id="obs_report_health", site_code=site,
+        rids.append(f"public-{uuid.uuid4().hex[:24]}")
+        db.add(Report(instance_id=rids[-1], form_id="obs_report_health", site_code=site,
                       hh_id=c, person_id=None, named=False, reporter_role="public", reported_on=today,
                       onset=today - timedelta(days=body.days_ill), condition=cond, days_ill=body.days_ill,
                       work_days=body.workdays_lost, data={"source": "public_qr", "ill_count": body.ill_count,
                                                           "symptoms": body.symptoms}))
+    try:              # the help desk sees it too (Queries inbox), tied to the home, with a link to the reports
+        from .ext_queries import create_query
+        create_query(db, c, kind="symptom", category="health", symptoms=body.symptoms, household=True,
+                     text=f"{body.ill_count} ill, {body.days_ill} day(s), {body.workdays_lost} workday(s) lost.",
+                     report_ids=rids)
+    except ImportError:
+        pass
     db.commit()
     try:
         idsp.capture_signals(db)

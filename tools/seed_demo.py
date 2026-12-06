@@ -5,6 +5,9 @@ tests the sync path. Refuses to run when OBS_ENVIRONMENT=production.
 
     python -m tools.seed_demo            # adds demo data
     python -m tools.seed_demo --reset    # wipes the database first
+    python -m tools.seed_demo --reset --scenario edavanakkad
+                                         # the partner DEMO / TRAINING site: Edavanakkad scenario with stakeholder
+                                         # logins (tools/demo_scenario.py, docs/DEMO.md). Also: OBS_DEMO_SCENARIO=edavanakkad
 """
 import os
 import random
@@ -251,5 +254,19 @@ def main(reset=False):
     db.close()
 
 
+def scenario_arg(argv) -> str | None:
+    if "--scenario" in argv:
+        i = argv.index("--scenario")
+        return argv[i + 1] if i + 1 < len(argv) else None
+    return os.environ.get("OBS_DEMO_SCENARIO") or None
+
+
 if __name__ == "__main__":
-    main(reset="--reset" in sys.argv)
+    scen = scenario_arg(sys.argv)
+    if scen:
+        if scen != "edavanakkad":
+            sys.exit(f"Unknown scenario {scen!r}. Available: edavanakkad")
+        from tools import demo_scenario
+        demo_scenario.run(reset="--reset" in sys.argv)
+    else:
+        main(reset="--reset" in sys.argv)

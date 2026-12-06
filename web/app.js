@@ -28,6 +28,7 @@
       label: (r) => (["admin", "coordinator", "doctor"].includes(r) ? "Camp station import" : "Camp summary") },
     { href: "/programmes", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol", "lab"], label: () => "Programmes / പരിപാടികൾ" },
     { href: "/epidemic", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol"], label: () => "Epidemic response" },
+    { href: "/queries", roles: ["admin", "coordinator", "mo", "dso", "jphn", "asha", "ward"], label: () => "Queries / ചോദ്യങ്ങൾ" },
   ];
   const ANALYSTS = ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"];
   const LAYERS = [["combined", "Combined"], ["water", "Water"], ["illness", "Illness"], ["salinity", "Salinity"],

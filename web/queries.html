@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queries inbox · Coastal One Health Observatory</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .q-wrap{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:flex;flex-direction:column;gap:12px}
+  .q-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .q-bar a.btn{display:inline-flex;align-items:center;text-decoration:none}
+  .q-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+  .q-row label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+  .q-row select,.q-row input,.q-row textarea{min-height:40px;font:inherit}
+  .q-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .q-chip{border:1px solid var(--line);border-radius:14px;padding:4px 10px;font-size:13px}
+  .q-list{display:flex;flex-direction:column;gap:8px}
+  .q-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;cursor:pointer;background:#fff}
+  .q-item.sel{outline:3px solid #0B6770}
+  .q-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+  .q-st{font-weight:700;border-radius:10px;padding:1px 8px;border:2px solid currentColor}
+  .q-st.new{color:#9B1C1C}.q-st.in_progress{color:#8A5A00}.q-st.answered{color:#1B6B4A}.q-st.closed{color:#555}
+  .q-text{white-space:pre-wrap}
+  .q-reply{border-left:4px solid #1B6B4A;padding-left:8px;white-space:pre-wrap}
+  .q-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  @media (max-width:800px){.q-grid{grid-template-columns:1fr}}
+  .q-ev{font-size:13px;color:#455A60}
+  .q-flash{min-height:20px;font-size:14px}.q-flash.bad{color:#9B1C1C}.q-flash.good{color:#1B6B4A}
+  textarea{width:100%;min-height:90px;font:inherit;padding:8px}
+</style>
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="card login-card" autocomplete="on">
+    <p class="lbl">CSIR-NIO · MAGICS / CEDAC</p>
+    <h1 data-i="title">Queries inbox</h1>
+    <label for="u" data-i="username">Username</label>
+    <input id="u" name="username" autocomplete="username" required>
+    <label for="p" data-i="password">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" data-i="signin">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="q-wrap" hidden>
+  <div class="q-bar">
+    <a class="btn small" href="/" data-i="dashboard">Dashboard</a>
+    <span class="q-row">
+      <button class="btn small" type="button" id="lang-btn" aria-label="Language">മലയാളം</button>
+      <button class="btn small" type="button" id="logout" data-i="signout">Sign out</button>
+    </span>
+  </div>
+  <div id="flash" class="q-flash" role="status" aria-live="polite"></div>
+  <section class="card">
+    <h1 data-i="title">Queries inbox</h1>
+    <p class="mut" data-i="intro">Questions, incident reports and symptom reports sent from household QR pages.</p>
+    <div class="q-chips" id="counts"></div>
+    <div class="q-row">
+      <label><span data-i="status">Status</span><select id="f-status"></select></label>
+      <label><span data-i="kind">Type</span><select id="f-kind"></select></label>
+      <label><span data-i="category">Category</span><select id="f-cat"></select></label>
+      <label><span data-i="ward">Ward</span><select id="f-ward"></select></label>
+      <label><span data-i="age">Age</span><select id="f-age"></select></label>
+      <label><span data-i="assigned">Assigned</span><select id="f-asg"></select></label>
+    </div>
+  </section>
+  <div class="q-grid">
+    <section class="card"><h2 data-i="items">Items</h2><div id="list" class="q-list"></div></section>
+    <section class="card" id="detail"><h2 data-i="detail">Details</h2><p class="mut" data-i="pick">Pick an item.</p></section>
+  </div>
+</div>
+<script src="/static/queries.js"></script>
+</body>
+</html>

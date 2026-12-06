@@ -99,6 +99,50 @@
     foot: { en: "Malayalam text is machine-assisted; English is the reference. This page shows nothing about your home unless you confirm your phone.",
             ml: "മലയാളം ഭാഗം യന്ത്രസഹായത്തോടെ തയ്യാറാക്കിയതാണ്; ഇംഗ്ലീഷ് ആണ് അടിസ്ഥാനം. ഫോൺ സ്ഥിരീകരിക്കാതെ ഈ പേജ് നിങ്ങളുടെ വീടിനെക്കുറിച്ച് ഒന്നും കാണിക്കില്ല." },
     loading: { en: "Loading…", ml: "ലോഡ് ചെയ്യുന്നു…" },
+    // ---- help desk: symptom / incident / question, and the private page extras
+    repSym: { en: "Report a symptom / illness", ml: "ലക്ഷണം / അസുഖം റിപ്പോർട്ട് ചെയ്യുക" },
+    repInc: { en: "Report an incident", ml: "ഒരു സംഭവം റിപ്പോർട്ട് ചെയ്യുക" },
+    askQ: { en: "Ask a question", ml: "ഒരു ചോദ്യം ചോദിക്കുക" },
+    login: { en: "Login: phone + passcode", ml: "ലോഗിൻ: ഫോൺ + പാസ്കോഡ്" },
+    loginWhy: { en: "Log in to see your home's own water report, camp visits and replies to your questions.",
+                ml: "നിങ്ങളുടെ വീടിന്റെ വെള്ള റിപ്പോർട്ട്, ക്യാമ്പ് സന്ദർശനങ്ങൾ, ചോദ്യങ്ങൾക്കുള്ള മറുപടി എന്നിവ കാണാൻ ലോഗിൻ ചെയ്യുക." },
+    anonNote: { en: "You are not logged in: this is sent without your name, linked only to your ward. Log in to link it to your home and see the reply.",
+                ml: "നിങ്ങൾ ലോഗിൻ ചെയ്തിട്ടില്ല: പേരില്ലാതെ, വാർഡുമായി മാത്രം ബന്ധിപ്പിച്ച് അയയ്ക്കും. വീടുമായി ബന്ധിപ്പിക്കാനും മറുപടി കാണാനും ലോഗിൻ ചെയ്യുക." },
+    homeNote: { en: "Logged in: this is linked to your home. The reply will appear on your home page.",
+                ml: "ലോഗിൻ ചെയ്തിട്ടുണ്ട്: ഇത് നിങ്ങളുടെ വീടുമായി ബന്ധിപ്പിക്കും. മറുപടി വീടിന്റെ പേജിൽ കാണാം." },
+    loginFirst: { en: "Log in first (recommended)", ml: "ആദ്യം ലോഗിൻ ചെയ്യുക (ശുപാർശ)" },
+    optPhone: { en: "Phone number to call you back (optional)", ml: "തിരികെ വിളിക്കാനുള്ള ഫോൺ നമ്പർ (ഐച്ഛികം)" },
+    catL: { en: "What is it about?", ml: "എന്തിനെക്കുറിച്ച്?" },
+    qL: { en: "Your question", ml: "നിങ്ങളുടെ ചോദ്യം" },
+    incL: { en: "What did you see?", ml: "എന്താണ് കണ്ടത്?" },
+    detailL: { en: "Details: where, since when (optional)", ml: "വിവരങ്ങൾ: എവിടെ, എപ്പോൾ മുതൽ (ഐച്ഛികം)" },
+    send: { en: "Send", ml: "അയയ്ക്കുക" },
+    tooShort: { en: "Please write a little more.", ml: "കുറച്ചു കൂടി എഴുതുക." },
+    cat_water: { en: "Water report", ml: "വെള്ള പരിശോധനാ റിപ്പോർട്ട്" },
+    cat_health: { en: "Health / camp", ml: "ആരോഗ്യം / ക്യാമ്പ്" },
+    cat_services: { en: "ASHA / services", ml: "ആശ / സേവനങ്ങൾ" },
+    cat_schemes: { en: "Programmes / schemes", ml: "പദ്ധതികൾ" },
+    cat_other: { en: "Other", ml: "മറ്റുള്ളവ" },
+    inc_contamination: { en: "Water contamination (colour, smell, taste)", ml: "വെള്ളം മലിനമായി (നിറം, മണം, രുചി)" },
+    inc_mosquito: { en: "Mosquito breeding", ml: "കൊതുക് പെരുകൽ" },
+    inc_garbage: { en: "Garbage dumping", ml: "മാലിന്യം തള്ളൽ" },
+    inc_flooding: { en: "Flooding / waterlogging", ml: "വെള്ളക്കെട്ട്" },
+    inc_dead_animals: { en: "Dead animals / fish / birds", ml: "ചത്ത മൃഗങ്ങൾ / മീൻ / പക്ഷികൾ" },
+    inc_sewage: { en: "Sewage / septic tank overflow", ml: "സെപ്റ്റിക് ടാങ്ക് / മലിനജലം കവിഞ്ഞൊഴുകൽ" },
+    inc_other: { en: "Other", ml: "മറ്റുള്ളവ" },
+    membersH: { en: "Members of this home", ml: "ഈ വീട്ടിലെ അംഗങ്ങൾ" },
+    campH: { en: "Camp visits and referrals", ml: "ക്യാമ്പ് സന്ദർശനങ്ങളും റഫറലുകളും" },
+    referred: { en: "Referred to", ml: "റഫർ ചെയ്തത്" },
+    seenAt: { en: "Seen at", ml: "പരിശോധിച്ച കൗണ്ടറുകൾ" },
+    fuH: { en: "Follow-up visits", ml: "ഫോളോ-അപ്പ് സന്ദർശനങ്ങൾ" },
+    itemsH: { en: "Your questions and reports", ml: "നിങ്ങളുടെ ചോദ്യങ്ങളും റിപ്പോർട്ടുകളും" },
+    st_new: { en: "Received", ml: "ലഭിച്ചു" }, st_in_progress: { en: "Being looked at", ml: "പരിശോധിക്കുന്നു" },
+    st_answered: { en: "Answered", ml: "മറുപടി നൽകി" }, st_closed: { en: "Closed", ml: "അവസാനിച്ചു" },
+    st_open: { en: "Due", ml: "വരാനുണ്ട്" }, st_done: { en: "Done", ml: "പൂർത്തിയായി" }, st_not_done: { en: "Not done", ml: "നടന്നില്ല" },
+    replyL: { en: "Reply from the team", ml: "ടീമിന്റെ മറുപടി" },
+    k_question: { en: "Question", ml: "ചോദ്യം" }, k_incident: { en: "Incident", ml: "സംഭവം" }, k_symptom: { en: "Illness report", ml: "അസുഖ റിപ്പോർട്ട്" },
+    yrs: { en: "yrs", ml: "വയസ്സ്" }, logout: { en: "Log out", ml: "ലോഗൗട്ട്" },
+    phoneP: { en: "Phone number of this home", ml: "ഈ വീടിന്റെ ഫോൺ നമ്പർ" },
     offline: { en: "Could not load. Check your connection. Emergency: call 108.", ml: "ലോഡ് ചെയ്യാനായില്ല. കണക്ഷൻ പരിശോധിക്കുക. അടിയന്തരം: 108 വിളിക്കുക." },
   };
   const t = (k, vars) => {
@@ -184,7 +228,9 @@
     const c = d.contacts || {};
     const kids = [];
     if (d.valid && d.active) {
-      kids.push(h("button", { class: "btn primary", type: "button", onclick: () => go("pass", "report") }, t("report")));
+      kids.push(h("button", { class: "btn primary", type: "button", onclick: () => go(S.token ? "report" : "symptom") }, "🤒 " + t("repSym")));
+      kids.push(h("button", { class: "btn", type: "button", onclick: () => go("incident") }, "⚠️ " + t("repInc")));
+      kids.push(h("button", { class: "btn", type: "button", onclick: () => go("ask") }, "❓ " + t("askQ")));
       kids.push(h("button", { class: "btn", type: "button", onclick: requestTest, disabled: S.busy }, t("test")));
     }
     if (c.phc_phone) kids.push(telBtn(t("phc") + (c.phc_name ? ": " + c.phc_name : ""), c.phc_phone));
@@ -207,7 +253,8 @@
         h("p", { class: "muted small", dir: "ltr" }, d.display)),
       listenBtn(),
       waterView(d), tipsView(d), eventsView(d), actionsView(d), emergencyView(d),
-      d.active ? h("button", { class: "btn", type: "button", onclick: () => go("pass", "mine") }, t("mine")) : null,
+      d.active ? h("section", { class: "card" }, h("p", null, t("loginWhy")),
+        h("button", { class: "btn primary", type: "button", onclick: () => (S.token ? loadMine().then(() => go("mine")) : go("pass", "mine")) }, "🔑 " + t("login"))) : null,
     ];
   }
   function backBtn() { return h("button", { class: "btn", type: "button", onclick: () => go("home") }, t("back")); }
@@ -223,6 +270,7 @@
   const prettyPass = (v) => { const c = cleanPass(v).slice(0, 8); return c.length > 4 ? c.slice(0, 4) + "-" + c.slice(4) : c; };
   function afterLogin(r) {
     S.token = r.token; S.otpSent = false;
+    if (S.intent === "ask" || S.intent === "incident") return go(S.intent);
     return S.intent === "mine" ? loadMine().then(() => go("mine")) : go("report");
   }
   function passView() {
@@ -230,22 +278,25 @@
     const pass = h("input", { id: "pc", type: "text", inputmode: "text", autocomplete: "off", autocapitalize: "characters",
       spellcheck: "false", maxlength: "14", "aria-describedby": "passwhy", style: "font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.3em;letter-spacing:.12em", dir: "ltr",
       oninput: () => { pass.value = prettyPass(pass.value); } });
+    const phoneIn = h("input", { id: "pph", type: "tel", inputmode: "numeric", autocomplete: "tel", maxlength: "15", value: S.phone, dir: "ltr" });
     const err = h("p", { class: "err", role: "alert" }, S.err);
     const form = h("form", { class: "card", novalidate: true, onsubmit: async (ev) => {
       ev.preventDefault();
       S.err = "";
+      S.phone = phoneIn.value.trim();
       const c = cleanPass(pass.value);
       if (c.length !== 8) { S.err = t("badPass"); render(); return; }
       try {
-        const r = await call(API + "/passcode", { method: "POST", json: { passcode: c } });
+        const r = await call(API + "/passcode", { method: "POST", json: S.phone ? { passcode: c, phone: S.phone } : { passcode: c } });
         await afterLogin(r);
         return;
       } catch (e) { S.err = e.status === 400 ? t("badPass") : errText(e); }
       render();
     } },
-      h("h2", null, S.intent === "mine" ? t("mine") : t("report")),
+      h("h2", null, S.intent === "mine" ? t("login") : t("report")),
       h("h3", null, t("passH")),
       h("p", { id: "passwhy", class: "muted" }, t("passWhy")),
+      h("label", null, t("phoneP"), phoneIn),
       h("label", null, t("passL"), pass),
       h("button", { class: "btn primary", type: "submit" }, t("passGo")),
       err, h("p", { class: "muted small" }, t("passNo")),
@@ -321,7 +372,10 @@
     return [backBtn(), form];
   }
 
-  async function loadMine() { S.me = await call(API + "/me", { auth: true }); }
+  async function loadMine() {
+    S.me = await call(API + "/me", { auth: true });
+    try { S.extra = await call(API + "/me/extra", { auth: true }); } catch (e) { S.extra = null; }
+  }
   async function downloadReport() {
     try {
       const blob = await call(API + "/report", { auth: true, blob: true });
@@ -347,6 +401,12 @@
         me.sources.length ? h("ul", { class: "plain" }, me.sources.map((s) => h("li", null, (s.label || s.kind) +
           (s.shared ? " (" + t("shared") + ")" : "")))) : h("p", { class: "muted" }, t("none"))),
       historyView(me),
+      ...extraView(S.extra),
+      h("section", { class: "btns" },
+        h("button", { class: "btn", type: "button", onclick: () => go("report") }, "🤒 " + t("repSym")),
+        h("button", { class: "btn", type: "button", onclick: () => go("incident") }, "⚠️ " + t("repInc")),
+        h("button", { class: "btn", type: "button", onclick: () => go("ask") }, "❓ " + t("askQ")),
+        h("button", { class: "btn", type: "button", onclick: () => { S.token = null; S.me = null; S.extra = null; go("home"); } }, t("logout"))),
       S.err ? h("p", { class: "err", role: "alert" }, S.err) : null];
   }
 
@@ -435,6 +495,103 @@
       S.speaking ? t("stop") : t("listen")), S.err && S.view === "home" && S.err === t("noVoice") ? h("p", { class: "muted" }, S.err) : null);
   }
 
+  // ------------------------------------------------------------ help desk views
+  function extraView(x) {
+    if (!x) return [];
+    const st = (s) => h("span", { class: "pill " + (s === "answered" || s === "done" ? "safe" : s === "new" || s === "open" ? "wait" : "") }, t("st_" + s));
+    const both = (o) => (S.lang === "ml" ? o.ml || o.en : o.en);
+    return [
+      h("section", { class: "card" }, h("h2", null, t("membersH")),
+        x.members.length ? h("ul", { class: "plain" }, x.members.map((m) => h("li", null, (m.name || "—") + " · " +
+          (m.age != null ? m.age + " " + t("yrs") : "") + (m.sex ? " · " + m.sex.toUpperCase() : "")))) : h("p", { class: "muted" }, t("none"))),
+      h("section", { class: "card" }, h("h2", null, t("campH")),
+        x.camp_visits.length ? h("ul", { class: "plain" }, x.camp_visits.map((v) => h("li", null,
+          h("b", null, (v.name || "") + " · OP " + v.op_no), h("p", { class: "muted small" }, v.camp + (v.date ? " · " + fmtDate(v.date) : "")),
+          v.stations.length ? h("p", { class: "small" }, t("seenAt") + ": " + v.stations.map(both).join(", ")) : null,
+          v.referrals.length ? h("p", { class: "ok" }, t("referred") + ": " + v.referrals.map(both).join(", ")) : null)))
+          : h("p", { class: "muted" }, t("none"))),
+      x.followups.length ? h("section", { class: "card" }, h("h2", null, t("fuH")),
+        h("ul", { class: "plain" }, x.followups.map((f) => h("li", null, (S.lang === "ml" && f.title_ml) || f.title_en, " ",
+          f.due ? h("span", { class: "muted small" }, fmtDate(f.due) + " ") : null, st(f.status))))) : null,
+      h("section", { class: "card" }, h("h2", null, t("itemsH")),
+        x.items.length ? h("ul", { class: "plain" }, x.items.map((q) => h("li", null,
+          h("b", null, t("k_" + q.kind) + " · " + q.ref), " ", st(q.status),
+          h("p", { class: "muted small" }, (q.created ? fmtDate(q.created) : "") + " · " +
+            (q.kind === "incident" ? t("inc_" + q.incident_type) : q.kind === "symptom" ? (q.symptoms || []).map((s) => t(s)).join(", ") : t("cat_" + q.category))),
+          q.text ? h("p", null, q.text) : null,
+          q.reply ? h("div", { class: "alert info" }, h("b", null, t("replyL") + (q.replied_on ? " · " + fmtDate(q.replied_on) : "")), h("p", null, q.reply)) : null)))
+          : h("p", { class: "muted" }, t("none"))),
+    ];
+  }
+  function whoNote(intent) {
+    return S.token ? h("p", { class: "ok small" }, t("homeNote"))
+      : h("div", { class: "alert info" }, h("p", null, t("anonNote")),
+          h("button", { class: "btn", type: "button", onclick: () => go("pass", intent) }, "🔑 " + t("loginFirst")));
+  }
+  async function sendItem(path, json, err) {
+    try {
+      const r = await call(API + path, { method: "POST", auth: true, json: Object.assign({ lang: S.lang }, json) });
+      S.msg = (S.lang === "ml" ? r.message_ml : r.message_en) + " (" + r.ref + ")";
+      if (S.token) { await loadMine(); S.view = "mine"; render(); const m = S.msg; S.msg = ""; app().prepend(h("p", { class: "ok", role: "status" }, m)); return; }
+      const m = S.msg; go("home"); S.msg = m; render();
+    } catch (e) { err.textContent = e.status === 401 ? t("expired") : errText(e); if (e.status === 401) S.token = null; }
+  }
+  function phoneField() {
+    return S.token ? null : h("input", { type: "tel", inputmode: "numeric", autocomplete: "tel", maxlength: "15", dir: "ltr", id: "cb" });
+  }
+  function askView() {
+    const cat = h("select", { id: "cat" }, ["water", "health", "services", "schemes", "other"].map((k) => h("option", { value: k }, t("cat_" + k))));
+    const text = h("textarea", { id: "qt", rows: "4", maxlength: "1000", style: "font:inherit;padding:10px;border:2px solid var(--mut);border-radius:10px" });
+    const ph = phoneField();
+    const err = h("p", { class: "err", role: "alert" });
+    const form = h("form", { class: "card", novalidate: true, onsubmit: (ev) => {
+      ev.preventDefault();
+      if (text.value.trim().length < 3) { err.textContent = t("tooShort"); return; }
+      sendItem("/ask", { category: cat.value, text: text.value.trim(), phone: ph && ph.value.trim() ? ph.value.trim() : null }, err);
+    } }, h("h2", null, "❓ " + t("askQ")), whoNote("ask"), h("label", null, t("catL"), cat), h("label", null, t("qL"), text),
+      ph ? h("label", null, t("optPhone"), ph) : null, h("button", { class: "btn primary", type: "submit" }, t("send")), err);
+    return [backBtn(), form];
+  }
+  function incidentView() {
+    const kind = h("select", { id: "inc" }, ["contamination", "mosquito", "garbage", "flooding", "dead_animals", "sewage", "other"]
+      .map((k) => h("option", { value: k }, t("inc_" + k))));
+    const text = h("textarea", { id: "it", rows: "3", maxlength: "1000", style: "font:inherit;padding:10px;border:2px solid var(--mut);border-radius:10px" });
+    const ph = phoneField();
+    const err = h("p", { class: "err", role: "alert" });
+    const form = h("form", { class: "card", novalidate: true, onsubmit: (ev) => {
+      ev.preventDefault();
+      sendItem("/incident", { incident_type: kind.value, text: text.value.trim() || null, phone: ph && ph.value.trim() ? ph.value.trim() : null }, err);
+    } }, h("h2", null, "⚠️ " + t("repInc")), whoNote("incident"), h("label", null, t("incL"), kind), h("label", null, t("detailL"), text),
+      ph ? h("label", null, t("optPhone"), ph) : null, h("button", { class: "btn primary", type: "submit" }, t("send")), err);
+    return [backBtn(), form];
+  }
+  function symptomView() {
+    if (S.token) return reportView();
+    const sel = {};
+    const count = h("input", { type: "number", inputmode: "numeric", min: "1", max: "20", value: "1" });
+    const days = h("input", { type: "number", inputmode: "numeric", min: "0", max: "60", value: "1" });
+    const ph = phoneField();
+    const err = h("p", { class: "err", role: "alert" });
+    const boxes = ["diarrhoea", "vomiting", "fever", "jaundice", "other"].map((k) => {
+      const cb = h("input", { type: "checkbox", value: k, onchange: () => { sel[k] = cb.checked; } });
+      return h("label", { class: "chk" }, cb, t(k));
+    });
+    const form = h("form", { class: "card", novalidate: true, onsubmit: (ev) => {
+      ev.preventDefault();
+      const symptoms = Object.keys(sel).filter((k) => sel[k]);
+      if (!symptoms.length) { err.textContent = t("pickSym"); return; }
+      sendItem("/symptom", { symptoms, ill_count: parseInt(count.value, 10) || 1, days_ill: parseInt(days.value, 10) || 0,
+        phone: ph && ph.value.trim() ? ph.value.trim() : null }, err);
+    } }, h("h2", null, "🤒 " + t("repSym")),
+      h("div", { class: "alert info" }, h("p", null, t("anonNote")),
+        h("button", { class: "btn primary", type: "button", onclick: () => go("pass", "report") }, "🔑 " + t("loginFirst"))),
+      h("label", null, t("howMany"), count),
+      h("fieldset", { class: "checks", style: "border:0;padding:0;margin:0" }, h("legend", { style: "font-weight:600;margin-bottom:6px" }, t("symptoms")), boxes),
+      h("label", null, t("daysIll"), days), ph ? h("label", null, t("optPhone"), ph) : null,
+      h("p", { class: "muted" }, t("danger")), h("button", { class: "btn primary", type: "submit" }, t("submit")), err);
+    return [backBtn(), form];
+  }
+
   // ------------------------------------------------------------ shell
   function render() {
     document.documentElement.lang = S.lang;
@@ -444,7 +601,8 @@
     link.textContent = t("staff"); link.href = "/staff/hh/" + encodeURIComponent(CODE);
     const root = app(); root.replaceChildren();
     if (!S.data) { root.append(h("p", { class: "muted" }, S.err || t("loading"))); return; }
-    const views = { home: homeView, pass: passView, otp: otpView, report: reportView, mine: mineView };
+    const views = { home: homeView, pass: passView, otp: otpView, report: reportView, mine: mineView, ask: askView,
+                    incident: incidentView, symptom: symptomView };
     root.append(...[].concat(views[S.view]()).filter(Boolean));
   }
 

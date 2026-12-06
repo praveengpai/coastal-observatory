@@ -181,15 +181,31 @@ def households_in_ward(db: Session, ward_id: int | None = None, ward_no: int | N
 
 class PasscodeBody(BaseModel):
     passcode: str = Field(min_length=1, max_length=40)
+    phone: str | None = Field(default=None, max_length=20)    # optional: when given it must be the home's number
+
+
+def phone_matches(db: Session, hh_id: str, raw: str) -> bool:
+    """The phone (or WhatsApp number) held for this home, compared on the last 10 digits."""
+    from .ext_contacts import HouseholdContact, norm_mobile
+    from .models import HouseholdPII
+    want = norm_mobile(raw)
+    if not want:
+        return False
+    pii, wa = db.get(HouseholdPII, hh_id), db.get(HouseholdContact, hh_id)
+    held = {norm_mobile(pii.phone) if pii else None, norm_mobile(wa.whatsapp) if wa else None}
+    return want in held
 
 
 @router.post("/api/public/h/{code}/passcode", dependencies=[Depends(public._scrub)])
 def passcode_login(code: str, body: PasscodeBody, request: Request, _l=Depends(public.limited("verify")),
                    db: Session = Depends(get_db)):
     c = public.public_code(code, request)
+    if body.phone is not None and body.phone.strip() and not phone_matches(db, c, body.phone):
+        check_passcode(db, c, "")            # counts as a wrong try and spends the same time
+        raise HTTPException(400, NEUTRAL)
     if not check_passcode(db, c, body.passcode):
         raise HTTPException(400, NEUTRAL)
-    return otp.make_household_token(c, "")
+    return otp.make_household_token(c, body.phone or "")
 
 
 # ------------------------------------------------------------------ staff

@@ -158,6 +158,14 @@ http://localhost:8000/staff/hh/KL0704501202344 (staff page). On a laptop the OTP
 Demo logins: `admin`, `coordinator`, `scientist`, `doctor`, `asha`, `ward`, `jphn`, `mo`, `dso`, `lab`;
 password `demo-password-2026`.
 
+## Partner DEMO / TRAINING site
+
+`bash deploy/demo_on.sh` on the VPS starts a separate demo (own SQLite database and network, re-seeded nightly with the
+invented Edavanakkad scenario, a DEMO / TRAINING banner on every page) at `https://demo.201-18-199-220.sslip.io`, with
+a login per stakeholder role, a showcase household (phone 9000000001, passcode VYPN-2K26) and the household help desk
+(questions, incident and symptom reports; staff **Queries** inbox at `/queries`). Details: [docs/DEMO.md](docs/DEMO.md).
+Locally: `python -m tools.seed_demo --reset --scenario edavanakkad`; QR card: `python -m tools.demo_qr_card`.
+
 ## Common tasks
 
 ```bash

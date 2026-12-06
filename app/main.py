@@ -2,12 +2,13 @@
 import csv
 import io
 import math
+import re
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -67,9 +68,36 @@ for _m in sorted(m.name for m in pkgutil.iter_modules([str(Path(__file__).parent
         app.include_router(_mod.router)
 
 
+DEMO_BANNER_TEXT = ("DEMO / TRAINING \u2014 invented data. Names, phone numbers and results are not real. "
+                    "Resets every night. | \u0d21\u0d46\u0d2e\u0d4b / \u0d2a\u0d30\u0d3f\u0d36\u0d40\u0d32\u0d28\u0d02 "
+                    "\u2014 \u0d38\u0d3e\u0d19\u0d4d\u0d15\u0d7d\u0d2a\u0d3f\u0d15 \u0d35\u0d3f\u0d35\u0d30\u0d19\u0d4d\u0d19\u0d7e")
+DEMO_BANNER = ('<p id="demo-banner" class="demo-banner" role="note" style="margin:0;padding:10px 16px;'
+               'background:#F6D9A8;color:#12262E;font:600 14px/1.4 system-ui,sans-serif;text-align:center;'
+               'position:relative;z-index:50">' + DEMO_BANNER_TEXT + '</p>')
+_BODY_TAG = re.compile(rb"<body[^>]*>", re.I)
+_HIDDEN_BANNER = re.compile(rb'<p id="demo-banner"[^>]*>.*?</p>', re.S)
+
+
+async def _with_demo_banner(response):
+    """Every HTML page (dashboard, portals, onboarding, station import, epidemic, programmes, queries, staff and public
+    household pages, printable reports) gets the DEMO / TRAINING banner when OBS_DEMO_MODE=1."""
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    banner = DEMO_BANNER.encode()
+    if b'id="demo-banner"' in body:
+        body = _HIDDEN_BANNER.sub(banner, body, count=1)
+    else:
+        m = _BODY_TAG.search(body)
+        body = body[:m.end()] + banner + body[m.end():] if m else banner + body
+    headers = {k: v for k, v in response.headers.items() if k.lower() not in ("content-length", "etag")}
+    return Response(content=body, status_code=response.status_code, headers=headers, media_type=response.media_type)
+
+
 @app.middleware("http")
 async def audit_and_headers(request: Request, call_next):
     response = await call_next(request)
+    if config.DEMO_MODE and response.headers.get("content-type", "").startswith("text/html") \
+            and response.status_code == 200:
+        response = await _with_demo_banner(response)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"

@@ -1,0 +1,126 @@
+# DEMO / TRAINING site
+
+A separate copy of the Observatory filled with **invented** Edavanakkad data, for partners to explore and train on
+before the real go-live (11 Dec 2026). It has its own SQLite database, its own docker network and its own volume. It
+never touches the real database (real water samples start on kcoh.in on 7 Dec). Every page shows a
+**DEMO / TRAINING: invented data** banner. The data is rebuilt every night, so anything you change disappears the next
+day.
+
+- Address: `https://demo.201-18-199-220.sslip.io` (and `https://demo.kcoh.in` once its DNS record points to the VPS)
+- Turn on or refresh: `cd /opt/observatory && bash deploy/demo_on.sh`
+- Turn off: `bash deploy/demo_off.sh` (add `--purge` to delete the demo volume as well)
+- Logins: printed by `demo_on.sh`. They are also kept in the demo volume (`/srv/observatory/uploads/demo-logins.txt`).
+  To see them again, run `docker compose --profile demo exec -T demo cat /srv/observatory/uploads/demo-logins.txt </dev/null`
+
+## What is in it (the Edavanakkad scenario)
+
+`python -m tools.seed_demo --reset --scenario edavanakkad` (code: `tools/demo_scenario.py`). The demo container runs
+this every 24 hours. It uses a fixed random seed, so the data is the same every night, and it takes about 30 s on
+one CPU. Every record goes through the real code: the API with each stakeholder's own token (so role checks apply),
+the ODK ingesters for phone forms, and the CSV and Excel imports. Direct inserts are used only where no endpoint
+exists: weather rows, the FHC contact and the camp's ward events.
+
+| Area | What you will find |
+| --- | --- |
+| Geography | Ernakulam, Edavanakkad GP (G07036): the 16 real 2025 ward names (Kadappuram … Kannuppillakkettu), one project site per ward (`ED01`-`ED16`), laid out north to south along the Vypin strip (lat 10.075-10.105, lon 76.200-76.225). Camp C-07-261213-1 is on 13 Dec 2026 at SP Sabha LP School, 9 am to 2 pm. |
+| ASHAs | Fictional ASHAs: a primary ASHA in every ward and 2 backups, added by the roster upload (one-time passwords). The primary ASHAs of wards 11 and 14 are the demo logins. None of the real ASHA names or phone numbers from the panchayat website are used. |
+| Households | 240 KL-coded homes (15 per ward, with the real ward digits). About 210 are active (tagged by GPS, some still waiting for a location, a few office-entered from paper). About 15 have not been visited yet. Four flats share one sump. Members follow an ageing coastal profile (about 22% are 60+). Each home has a WhatsApp choice and a passcode. All phone numbers are in the fake range 90000xxxxx. |
+| Water | About 120 W26 bottles from 7-9 Dec. These are the combined household survey from ODK (the full NIO questions for about 60 homes, the add-on only for the rest) plus the NIO water-sample form (TDS rises towards the sea). CSIR-NIO's own export (Sample ID = bottle code, answer shares modelled on NIO's real export, no row copied) is matched by bottle, and two rows have no Sample ID (one GPS proposal, one unmatched). NIO lab results: about 40% coliform-positive and about 18% E. coli, with more in the low-lying, canal-side wards (6, 10, 14, 16). A few results are still awaited. |
+| Camp | 182 OPs registered (about 75 linked to their homes by the 7-digit house number). All 10 counters are imported from tick sheets: HTN about 35% of adults aged 40+, DM about 20%, cataract in older people, ECG abnormal about 8%, Mini-Cog of 2 or less in about 10% of people aged 65+, and fall risk. Referrals feed the follow-up list. |
+| IDSP / epidemic | A diarrhoea cluster in ward 14 (Vachakkal West), with heavy rain and a high tide 5-6 days ago. Five ASHA reports came from the phone, and four of them were verified by the ward ASHA. One case came through Form S from the JPHN. One family reported from the QR page and is still waiting for verification. The weekly ranking shows ward 14 as HIGH. An AI-drafted response is waiting for the MO's approval. Day-3 follow-ups are partly done. The playbooks are approved. |
+| Programmes | Screening has run: presumptive TB candidates (cough of 2 weeks or more), the disaster vulnerability register and the senior care register. One NTEP enrolment is in "referred" (sputum to the demo DMC). There are no relief camps. |
+| Help desk | About 25 household questions, incident reports and symptom reports in different states, some answered. |
+| Brain | Refreshed at the end, and both experimental models have been run. |
+
+Dates: water sampling (7-9 Dec) and the camp (13 Dec) use the planned dates. The cluster, the weather and the help
+desk items are dated relative to "today", so they always look recent. Before 9 Dec, the ward water card on the public
+page may say "collecting", because the samples are dated in the future.
+
+## Who logs in as what
+
+Each login has its own 12-character password. The password is derived from `OBS_DEMO_PASSWORD_SEED` (which
+`demo_on.sh` writes once to `.env`), so it stays the same every night. Demo accounts never have to change their
+password.
+
+| Username | Role | Who |
+| --- | --- | --- |
+| `nio.scientist1`, `nio.scientist2` | scientist | CSIR-NIO team |
+| `nio.lab1` | lab | CSIR-NIO lab |
+| `asha.ward11`, `asha.ward14` | asha | ASHA (ward 11 Church, ward 14 Vachakkal West) |
+| `ward.member11`, `ward.member14` | ward | Ward members (their own ward) |
+| `dmo` | dso | District Medical Officer (district view) |
+| `dso` | dso | District Surveillance Officer |
+| `mo.fhc` | mo | Medical officer, FHC Edavanakkad |
+| `jphn.fhc` | jphn | JPHN |
+| `magics.coord1`, `magics.coord2`, `magics.coord3` | coordinator | MAGICS team |
+| `magics.admin` | admin | MAGICS administrator |
+| `magics.helpdesk` | coordinator | MAGICS query management team (Queries inbox) |
+| `ima.doctor1`, `ima.doctor2` | doctor | IMA team |
+| `ida.dentist1` | doctor | IDA (dental) team |
+| `medcol.fap1` | medcol | Medical college Family Adoption Programme |
+
+Every role lands on its own portal (`/portal`). ASHAs and lab use the dashboard.
+
+## The household experience (showcase home)
+
+- Showcase home: **KL-07-036-011-0007-0** (ward 11 Church), `/h/KL0703601100070`
+- Phone **9000000001**, passcode **VYPN-2K26** (fixed, and printed on the card)
+- The home has 5 members, a well-water result (coliform found, no E. coli, with boil-water advice), a camp visit
+  (Annamma, OP 1, referred to ophthalmology for cataract, with a follow-up due), one answered question and one open
+  question.
+- Four more demo homes (wards 14, 3, 9 and 8) have seed-derived passcodes. These are listed in the credentials file.
+
+The public page (`/h/<code>`, no login) shows the ward, alerts, water in the ward, season tips, the camp, the PHC and
+ASHA contacts, and emergency numbers. It has buttons for **Report a symptom / illness**, **Report an incident**
+(water contamination, mosquito breeding, garbage, flooding, dead animals, sewage overflow), **Ask a question**,
+**Request a water test**, and **Login: phone + passcode**. After login, the private page shows the water results and
+report, members, camp visits and referrals, follow-up visits, and the home's own questions and reports with their
+status and staff replies.
+
+Rules:
+- If you are not logged in, a question or report is anonymous. It carries only the ward and an optional call-back
+  phone number, and it never appears on that home's private page.
+- If you are logged in, the question or report is tied to the home, and replies appear on the private page.
+- A logged-in illness report also follows the existing epidemic path: an unverified signal, then the ASHA's
+  verification task.
+- Anonymous submissions use the public write limiter (per IP and per sticker), a daily cap of 10 per sticker, and a
+  ward ceiling.
+
+## Queries inbox (staff)
+
+The inbox is at `/queries`, and it is also linked from the dashboard as "Queries". You can filter by status, type,
+category, ward, age and assignee. You can assign an item, reply to it (the reply shows on the household's page when
+the item came from a logged-in home), and change its status (new → in progress → answered / closed). Every action is
+kept in the audit trail.
+
+| Role | Sees | Can act |
+| --- | --- | --- |
+| admin, coordinator (incl. `magics.helpdesk`), mo, jphn | all wards (phones and household codes) | yes |
+| dso | all wards, without phones or household codes | read only |
+| asha | her wards | yes |
+| ward member | own ward (by the ward's site), without phones or household codes | read only |
+
+API: `GET /api/helpdesk/meta|items|items/{id}`, `POST /api/helpdesk/items/{id}/assign|reply|status`; public
+`POST /api/public/h/{code}/ask|incident|symptom`, `GET /api/public/h/{code}/queries|me/extra` (household token).
+Tables: `hh_query`, `hh_query_event` (`app/ext_queries.py`).
+
+## The shareable QR card
+
+`python -m tools.demo_qr_card [--url https://demo.kcoh.in] [--out DIR]` writes `demo_qr_card_a6.pdf` (an A6 card to
+print) and `demo_qr_card.png` (1080 x 1350, for WhatsApp). The default output folder is `/home/claude/build/out/demo/`.
+The QR points to `<OBS_DEMO_PUBLIC_URL>/h/KL0703601100070` and the card gives three steps in English and Malayalam
+(scan, log in with 9000000001 + VYPN-2K26, ask or report), then shows where staff see the item (`magics.helpdesk`,
+Queries inbox).
+
+## How it is wired (docker-compose `demo` profile)
+
+- `OBS_DATABASE_URL=sqlite:////tmp/demo.db` inside the container, on network `demo` only (no route to the real
+  PostgreSQL).
+- `OBS_ENVIRONMENT=staging` (the seed refuses to run in production) and `OBS_DEMO_MODE=1` (banner).
+- `OBS_PUBLIC_BASE_URL` comes from `OBS_DEMO_PUBLIC_URL`. The OTP provider is `console`, so no real WhatsApp or SMS is
+  ever sent.
+- Volume `demodata` holds the credentials file and the demo uploads.
+- The loop re-seeds, then serves for 24 hours, then repeats. If the seed fails it retries after 10 minutes.
+- `deploy/demo_on.sh` builds and starts only the `demo` service, waits for its health check on 127.0.0.1:8001, and
+  adds a Caddy block between `# BEGIN observatory-demo` / `# END observatory-demo` markers. It validates and reloads
+  Caddy, and restores the backup if Caddy rejects the change. It is safe to re-run.

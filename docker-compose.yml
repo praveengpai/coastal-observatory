@@ -34,19 +34,28 @@ services:
     depends_on: [db]
     networks: [internal]
 
-  demo:                                 # public demo with invented data: docker compose --profile demo up -d
-    profiles: ["demo"]
+  demo:                                 # partner DEMO / TRAINING site with invented data (docs/DEMO.md):
+    profiles: ["demo"]                  #   deploy/demo_on.sh  (or: docker compose --profile demo up -d --build demo)
     build: .
     restart: unless-stopped
     environment:
       OBS_DATABASE_URL: sqlite:////tmp/demo.db       # its own throwaway database, never the real one
-      OBS_ENVIRONMENT: staging
-      OBS_DEMO_MODE: "1"
+      OBS_ENVIRONMENT: staging                       # the seed refuses to run when this says production
+      OBS_DEMO_MODE: "1"                             # DEMO / TRAINING banner on every page
+      OBS_DEMO_SCENARIO: edavanakkad
       OBS_SECRET_KEY: ${OBS_SECRET_KEY:-change-me}-demo-only
-      OBS_DEMO_PASSWORD: ${OBS_DEMO_PASSWORD:-demo-password-2026}
-    command: ["sh", "-c", "while true; do python -m tools.seed_demo --reset && timeout 86400 uvicorn app.main:app --host 0.0.0.0 --port 8000; done"]
+      OBS_PUBLIC_BASE_URL: ${OBS_DEMO_PUBLIC_URL:-https://demo.201-18-199-220.sslip.io}
+      OBS_DEMO_PUBLIC_URL: ${OBS_DEMO_PUBLIC_URL:-https://demo.201-18-199-220.sslip.io}
+      OBS_DEMO_PASSWORD_SEED: ${OBS_DEMO_PASSWORD_SEED:-}  # demo_on.sh writes one to .env; logins stay the same nightly
+      OBS_DEMO_CREDENTIALS_FILE: /srv/observatory/uploads/demo-logins.txt
+      OBS_UPLOAD_DIR: /srv/observatory/uploads
+      OBS_OTP_PROVIDER: console                      # never sends a real WhatsApp or SMS
+      OBS_TRUST_PROXY: "1"                           # behind Caddy: rate limits per visitor, not per proxy
+    # re-seed the Edavanakkad scenario, serve for 24 hours, repeat (each night starts from the same invented data)
+    command: ["sh", "-c", "while true; do if python -m tools.seed_demo --reset --scenario edavanakkad; then timeout 86400 uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --no-access-log; else echo 'demo seed failed; retrying in 10 minutes'; sleep 600; fi; done"]
     ports: ["127.0.0.1:8001:8000"]
-    networks: [demo]                    # kept apart from the real database
+    volumes: [demodata:/srv/observatory/uploads]    # demo-only: credentials file and demo bottle photos
+    networks: [demo]                    # kept apart from the real database (no access to `internal`)
 
   web:                                  # only when the Observatory has the server to itself:
     profiles: ["nginx"]                 #   docker compose --profile nginx up -d
@@ -62,6 +71,7 @@ services:
 volumes:
   dbdata:
   uploads:
+  demodata:                             # demo profile only
 
 networks:
   internal:
