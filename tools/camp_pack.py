@@ -5,7 +5,7 @@
     python -m tools.camp_pack counter-sheets [--station KEY]  # 10 stations, 2 landscape pages each
     python -m tools.camp_pack register                        # registration register, A4 portrait, 28 ruled rows/page
     python -m tools.camp_pack templates                       # templates/csv/station_*.csv + registration.csv
-    python -m tools.camp_pack water-reports [--from D] [--to D] [--ward N] [--sample]
+    python -m tools.camp_pack water-reports [--from D] [--to D] [--ward N] [--sample] [--with-passcodes [--reset-passcodes]]
     python -m tools.camp_pack all
 
 Output: /home/claude/build/out/camp/ (override with --out DIR). Reuses the HTML -> Chromium -> PDF helpers and
@@ -758,6 +758,29 @@ ADVICE = {
 VERDICT = {"safe": (SAFE_EN, SAFE_ML), "unsafe": (UNSAFE_EN, UNSAFE_ML), "pending": (PEND_EN, PEND_ML)}
 
 
+def passcode_strip(r) -> str:
+    """The small 'Your Observatory passcode' box (printed only when the run was made with --with-passcodes)."""
+    st = r.get("pc_state")
+    if not st:
+        return ""
+    from app import passcode_cards       # imported here: app.config reads the environment at import time
+    code = r["hh_id"]
+    url = passcode_cards.url_label(code)
+    qr = passcode_cards.qr_svg(passcode_cards.page_url(code), 11, border=1)
+    if st == "new":
+        mid = (f"<span style='font-size:6.2pt'><b>നിങ്ങളുടെ ഒബ്സർവേറ്ററി പാസ്കോഡ്</b> / <b>Your Observatory passcode</b></span><br>"
+               f"<span class='mono b' style='font-size:14pt;letter-spacing:.5mm'>{esc(r['passcode'])}</span>")
+    else:
+        mid = ("<span style='font-size:6.2pt'><b>നിങ്ങളുടെ ഒബ്സർവേറ്ററി പാസ്കോഡ്</b> / <b>Your Observatory passcode</b></span><br>"
+               "<span style='font-size:6.6pt'>നേരത്തേ നൽകിയ കാർഡിലുണ്ട്; നഷ്ടപ്പെട്ടെങ്കിൽ ആശാ പ്രവർത്തകയോട് ചോദിക്കുക. "
+               "<i>Already given on your card; if lost, ask your ASHA.</i></span>")
+    right = (f"<span class='mono' style='font-size:6.4pt'>{esc(url)}</span><br>"
+             "<span style='font-size:5.6pt'>\"ഇത് എന്റെ വീടാണ്\" / \"This is my home\" &rarr; passcode</span>")
+    return (div(8, 121.6, 194, 11.8, "", "", "border:.35mm solid #000") +
+            div(9, 122.1, 11, 11, "", qr) + div(22, 122.6, 104, 10.6, "", mid, "line-height:1.18") +
+            div(128, 122.6, 73, 10.6, "", right, "line-height:1.3;text-align:right"))
+
+
 def report_block(r, sample_mode=False) -> str:
     """One household report, sized 210 x 148.5 mm (A4 half)."""
     en, ml = VERDICT[r["overall"]]
@@ -777,7 +800,7 @@ def report_block(r, sample_mode=False) -> str:
     for x, w, t in heads:
         b.append(div(x, y, w, 5, "b", t, "font-size:6.6pt;border-bottom:.3mm solid #000"))
     y += 5.6
-    shown = r["samples"][:4]
+    shown = r["samples"][:(3 if r.get("pc_state") else 4)]      # the passcode strip needs the space of the 4th sample
     for s in shown:
         d = s["collected_on"].strftime("%d-%m-%Y") if s["collected_on"] else "-"
         sk = SOURCE_LABELS.get(s["source_kind"], (s["source_kind"] or "-", ""))
@@ -800,6 +823,7 @@ def report_block(r, sample_mode=False) -> str:
         b.append(div(8, yy, 194, 8.4, "", f"&#9642; {ml_t}<br><span style='font-size:6.2pt;color:#222'>&nbsp;&nbsp;{en_t}</span>",
                      "font-size:6.9pt;line-height:1.22"))
         yy += 8.2 if r["overall"] != "unsafe" else 8.0
+    b.append(passcode_strip(r))
     asha = (f"<b>{esc(r['asha_name'])}</b> {esc(r['asha_phone'])}" if r["asha_name"] or r["asha_phone"]
             else "പേര് / Name ______________________ &nbsp; ഫോൺ / Phone ____________________")
     b.append(div(8, 134, 194, 5, "", f"<b>ആശാ പ്രവർത്തക / Your ASHA:</b> {asha}", "font-size:7.4pt"))
@@ -908,14 +932,32 @@ def demo_session():
     return S
 
 
-def make_water_reports(db, out_dir, date_from=None, date_to=None, ward=None, sample=False):
+def attach_passcodes(db, rows, reset=False, by="cli:camp_pack"):
+    """Give every household in the report rows a passcode, created now (see ext_passcode.ensure_passcodes). Rows get
+    pc_state: 'new' with the plain code to print, or 'existing' when one was issued earlier and is left alone."""
+    from app import ext_passcode
+    issued, kept = ext_passcode.ensure_passcodes(db, [r["hh_id"] for r in rows], by, reset)
+    for r in rows:
+        if r["hh_id"] in issued:
+            r["pc_state"], r["passcode"] = "new", ext_passcode.pretty(issued[r["hh_id"]])
+        else:
+            r["pc_state"] = "existing"
+    return len(issued), len(kept)
+
+
+def make_water_reports(db, out_dir, date_from=None, date_to=None, ward=None, sample=False,
+                       with_passcodes=False, reset_passcodes=False):
     rows = collect_water_data(db, date_from, date_to, ward)
     if not rows:
         return None
+    if with_passcodes:
+        attach_passcodes(db, rows, reset_passcodes)
     rng = f"{date_from or 'start'} to {date_to or 'today'}" + (f" - ward {ward}" if ward else "")
     if sample:
         rng = "SAMPLE DATA"
     suffix = "SAMPLE" if sample else (f"{date_from or 'all'}_{date_to or 'all'}" + (f"_ward{ward}" if ward else ""))
+    if with_passcodes:
+        suffix += "_passcodes"
     p1 = fp.html_to_pdf(water_reports_html(rows, sample), os.path.join(out_dir, f"water_reports_{suffix}.pdf"))
     p2 = fp.html_to_pdf(call_list_html(rows, sample, rng), os.path.join(out_dir, f"asha_call_list_{suffix}.pdf"))
     return p1, p2, rows
@@ -970,6 +1012,10 @@ def main(argv=None):
     p.add_argument("--to", dest="date_to", type=dt.date.fromisoformat)
     p.add_argument("--ward", type=int)
     p.add_argument("--sample", action="store_true", help="use a built-in fake demo database, watermarked SAMPLE")
+    p.add_argument("--with-passcodes", action="store_true",
+                   help="print each household's passcode (created now for households with none; stored only as a hash)")
+    p.add_argument("--reset-passcodes", action="store_true",
+                   help="with --with-passcodes: also replace passcodes already issued (their old cards stop working)")
     sub.add_parser("all")
     a = ap.parse_args(argv)
     if a.cmd == "case-sheets":
@@ -986,12 +1032,17 @@ def main(argv=None):
         if a.sample:
             db = demo_session()
         else:
-            from app.db import SessionLocal
+            from app.db import SessionLocal, init_db
+            init_db()
             db = SessionLocal()
-        res = make_water_reports(db, a.out, a.date_from, a.date_to, a.ward, a.sample)
+        res = make_water_reports(db, a.out, a.date_from, a.date_to, a.ward, a.sample, a.with_passcodes, a.reset_passcodes)
         if not res:
             raise SystemExit("No water samples found for that selection; nothing written. (--sample builds a watermarked demo.)")
         print(res[0], res[1], sep="\n")
+        if a.with_passcodes:
+            n_new = sum(1 for r in res[2] if r.get("pc_state") == "new")
+            print(f"{n_new} passcode(s) created and printed; {len(res[2]) - n_new} household(s) already had one (not reprinted). "
+                  "The printed sheet is the only place the plain codes exist.", file=sys.stderr)
     else:
         print(make_case_sheets(1, 400, a.out), make_stickers(1, 400, DEFAULT_LAYOUT, False, a.out), *make_counter_sheets(None, a.out),
               make_register(a.out), *write_templates(), sep="\n")

@@ -48,6 +48,16 @@
     sendSms: { en: "Send by SMS", ml: "SMS ആയി അയയ്ക്കുക" },
     otpL: { en: "6-digit code (WhatsApp or SMS)", ml: "6 അക്ക കോഡ് (വാട്സ്ആപ്പ് / SMS)" },
     confirm: { en: "Confirm", ml: "സ്ഥിരീകരിക്കുക" },
+    passH: { en: "Enter your passcode", ml: "നിങ്ങളുടെ പാസ്കോഡ് നൽകുക" },
+    passL: { en: "Passcode (8 characters, from your card or water report)", ml: "പാസ്കോഡ് (8 അക്ഷരങ്ങൾ, കാർഡിലോ വെള്ള റിപ്പോർട്ടിലോ ഉള്ളത്)" },
+    passGo: { en: "Open my home page", ml: "എന്റെ വീടിന്റെ പേജ് തുറക്കുക" },
+    passWhy: { en: "The passcode keeps this home's page private. Capital or small letters, spaces and the hyphen do not matter.",
+               ml: "ഈ വീടിന്റെ പേജ് സ്വകാര്യമായി നിലനിർത്താനാണ് പാസ്കോഡ്. വലിയ/ചെറിയ അക്ഷരങ്ങളും ഇടവും ഹൈഫനും പ്രശ്നമല്ല." },
+    passNo: { en: "No passcode yet, or lost it? Ask your ASHA for one.", ml: "പാസ്കോഡ് ഇല്ലേ, അല്ലെങ്കിൽ നഷ്ടപ്പെട്ടോ? ആശാ പ്രവർത്തകയോട് ചോദിക്കുക." },
+    badPass: { en: "That passcode is not correct, or there were too many wrong tries. Wait 15 minutes or ask your ASHA.",
+               ml: "പാസ്കോഡ് തെറ്റാണ്, അല്ലെങ്കിൽ ഒരുപാട് തെറ്റായ ശ്രമങ്ങൾ നടന്നു. 15 മിനിറ്റ് കാത്തിരിക്കുക അല്ലെങ്കിൽ ആശാ പ്രവർത്തകയോട് ചോദിക്കുക." },
+    usePhone: { en: "Use a code sent to my phone instead", ml: "പകരം ഫോണിലേക്ക് അയച്ച കോഡ് ഉപയോഗിക്കുക" },
+    usePass: { en: "Use my passcode instead", ml: "പകരം പാസ്കോഡ് ഉപയോഗിക്കുക" },
     otpWhy: { en: "To protect your privacy we confirm your phone number first. Nothing about this home is shown without it.",
               ml: "നിങ്ങളുടെ സ്വകാര്യത സംരക്ഷിക്കാൻ ആദ്യം ഫോൺ നമ്പർ സ്ഥിരീകരിക്കുന്നു. ഇതില്ലാതെ ഈ വീടിനെക്കുറിച്ച് ഒന്നും കാണിക്കില്ല." },
     otpNo: { en: "No message? Ask your ASHA to check the number held for this home.", ml: "സന്ദേശം കിട്ടിയില്ലേ? ഈ വീട്ടിലെ നമ്പർ പരിശോധിക്കാൻ ആശാ പ്രവർത്തകയോട് ആവശ്യപ്പെടുക." },
@@ -168,7 +178,7 @@
     const c = d.contacts || {};
     const kids = [];
     if (d.valid && d.active) {
-      kids.push(h("button", { class: "btn primary", type: "button", onclick: () => go("otp", "report") }, t("report")));
+      kids.push(h("button", { class: "btn primary", type: "button", onclick: () => go("pass", "report") }, t("report")));
       kids.push(h("button", { class: "btn", type: "button", onclick: requestTest, disabled: S.busy }, t("test")));
     }
     if (c.phc_phone) kids.push(telBtn(t("phc") + (c.phc_name ? ": " + c.phc_name : ""), c.phc_phone));
@@ -191,16 +201,54 @@
         h("p", { class: "muted small", dir: "ltr" }, d.display)),
       listenBtn(),
       waterView(d), tipsView(d), eventsView(d), actionsView(d), emergencyView(d),
-      d.active ? h("button", { class: "btn", type: "button", onclick: () => go("otp", "mine") }, t("mine")) : null,
+      d.active ? h("button", { class: "btn", type: "button", onclick: () => go("pass", "mine") }, t("mine")) : null,
     ];
   }
   function backBtn() { return h("button", { class: "btn", type: "button", onclick: () => go("home") }, t("back")); }
 
-  function otpView() {
+  function loadChannels() {
     if (S.channels === undefined) {          // which channels the server offers (the same for every home)
       S.channels = [];
-      call("/api/public/otp/channels").then((r) => { S.channels = r.channels || []; if (S.view === "otp") render(); }).catch(() => {});
+      call("/api/public/otp/channels").then((r) => { S.channels = r.channels || []; if (S.view === "otp" || S.view === "pass") render(); }).catch(() => {});
     }
+  }
+  // Passcode: 8 characters, shown XXXX-XXXX. Tolerant of case, spaces, hyphens and other separators.
+  const cleanPass = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const prettyPass = (v) => { const c = cleanPass(v).slice(0, 8); return c.length > 4 ? c.slice(0, 4) + "-" + c.slice(4) : c; };
+  function afterLogin(r) {
+    S.token = r.token; S.otpSent = false;
+    return S.intent === "mine" ? loadMine().then(() => go("mine")) : go("report");
+  }
+  function passView() {
+    loadChannels();
+    const pass = h("input", { id: "pc", type: "text", inputmode: "text", autocomplete: "off", autocapitalize: "characters",
+      spellcheck: "false", maxlength: "14", "aria-describedby": "passwhy", style: "font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.3em;letter-spacing:.12em", dir: "ltr",
+      oninput: () => { pass.value = prettyPass(pass.value); } });
+    const err = h("p", { class: "err", role: "alert" }, S.err);
+    const form = h("form", { class: "card", novalidate: true, onsubmit: async (ev) => {
+      ev.preventDefault();
+      S.err = "";
+      const c = cleanPass(pass.value);
+      if (c.length !== 8) { S.err = t("badPass"); render(); return; }
+      try {
+        const r = await call(API + "/passcode", { method: "POST", json: { passcode: c } });
+        await afterLogin(r);
+        return;
+      } catch (e) { S.err = e.status === 400 ? t("badPass") : errText(e); }
+      render();
+    } },
+      h("h2", null, S.intent === "mine" ? t("mine") : t("report")),
+      h("h3", null, t("passH")),
+      h("p", { id: "passwhy", class: "muted" }, t("passWhy")),
+      h("label", null, t("passL"), pass),
+      h("button", { class: "btn primary", type: "submit" }, t("passGo")),
+      err, h("p", { class: "muted small" }, t("passNo")),
+      S.channels && S.channels.length ? h("button", { class: "btn", type: "button", onclick: () => go("otp") }, t("usePhone")) : null);
+    return [backBtn(), form];
+  }
+
+  function otpView() {
+    loadChannels();
     let chosen = null;
     const phone = h("input", { id: "ph", type: "tel", inputmode: "numeric", autocomplete: "tel", maxlength: "15", value: S.phone, "aria-describedby": "otpwhy" });
     const code = h("input", { id: "otp", type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", pattern: "[0-9]*" });
@@ -216,8 +264,7 @@
           S.otpSent = true; S.msg = S.lang === "ml" ? r.message_ml : r.message_en;
         } else {
           const r = await call(API + "/otp/verify", { method: "POST", json: { phone: S.phone, otp: code.value.trim() } });
-          S.token = r.token; S.otpSent = false;
-          if (S.intent === "mine") { await loadMine(); go("mine"); } else go("report");
+          await afterLogin(r);
           return;
         }
       } catch (e) { S.err = e.status === 400 ? t("badOtp") : errText(e); }
@@ -233,7 +280,8 @@
              h("button", { class: "btn", type: "submit", onclick: () => { chosen = "sms"; } }, t("sendSms"))]
           : h("button", { class: "btn primary", type: "submit" },
               S.channels[0] === "whatsapp" ? t("sendWa") : S.channels[0] === "sms" ? t("sendSms") : t("sendOtp"))),
-      info, err, S.otpSent ? h("p", { class: "muted small" }, t("otpNo")) : null);
+      info, err, S.otpSent ? h("p", { class: "muted small" }, t("otpNo")) : null,
+      h("button", { class: "btn", type: "button", onclick: () => go("pass") }, t("usePass")));
     return [backBtn(), form];
   }
 
@@ -256,7 +304,7 @@
           ill_count: parseInt(count.value, 10) || 1, symptoms, days_ill: parseInt(days.value, 10) || 0,
           workdays_lost: parseInt(work.value, 10) || 0 } });
         S.msg = S.lang === "ml" ? r.message_ml : r.message_en; go("home");
-      } catch (e) { if (e.status === 401) { S.token = null; go("otp", "report"); S.err = t("expired"); render(); } else err.textContent = errText(e); }
+      } catch (e) { if (e.status === 401) { S.token = null; go("pass", "report"); S.err = t("expired"); render(); } else err.textContent = errText(e); }
     } },
       h("h2", null, t("reportH")),
       h("label", null, t("howMany"), count),
@@ -356,7 +404,7 @@
     link.textContent = t("staff"); link.href = "/staff/hh/" + encodeURIComponent(CODE);
     const root = app(); root.replaceChildren();
     if (!S.data) { root.append(h("p", { class: "muted" }, S.err || t("loading"))); return; }
-    const views = { home: homeView, otp: otpView, report: reportView, mine: mineView };
+    const views = { home: homeView, pass: passView, otp: otpView, report: reportView, mine: mineView };
     root.append(...[].concat(views[S.view]()).filter(Boolean));
   }
 

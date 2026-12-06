@@ -117,6 +117,11 @@
   };
   // epidemic follow-up on the scan page (ASHA / JPHN / MO)
   Object.assign(T.en, {
+    pc_lbl: "Household passcode", pc_issue: "Issue passcode", pc_reset: "Reset passcode", pc_none: "No passcode issued yet.",
+    pc_has: "Passcode issued", pc_by: "by", pc_used: "last used", pc_never: "never used", pc_locked: "Locked after wrong tries (15 minutes).",
+    pc_confirm: "This replaces the old passcode: the card the household already has will stop working. Continue?",
+    pc_once: "Shown once only. Write it on the card or print it now: it cannot be looked up later.", pc_print: "Print card", pc_done: "Passcode ready.",
+    pc_role: "Only ASHA, doctor, coordinator or admin can issue passcodes.", pc_help: "The household opens its own page with this passcode, without waiting for WhatsApp or SMS.",
     pw_lbl: "First sign-in", pw_title: "Choose your own password", pw_help: "You signed in with a one-time password. Choose a new one (at least 10 characters) before you continue.",
     pw_old: "Current (one-time) password", pw_new: "New password", pw_new2: "New password again", pw_save: "Save password",
     pw_differ: "The two new passwords differ.", pw_short: "Use at least 10 characters.", pw_done: "Password changed.",
@@ -130,6 +135,11 @@
     care_none: "None", care_home: "Home care", care_pharmacy: "Pharmacy", care_govt: "Government hospital / PHC", care_private: "Private hospital / clinic", care_admitted: "Admitted",
   });
   Object.assign(T.ml, {
+    pc_lbl: "വീടിന്റെ പാസ്കോഡ്", pc_issue: "പാസ്കോഡ് നൽകുക", pc_reset: "പാസ്കോഡ് റീസെറ്റ് ചെയ്യുക", pc_none: "ഇതുവരെ പാസ്കോഡ് നൽകിയിട്ടില്ല.",
+    pc_has: "പാസ്കോഡ് നൽകി", pc_by: "നൽകിയത്", pc_used: "അവസാനം ഉപയോഗിച്ചത്", pc_never: "ഇതുവരെ ഉപയോഗിച്ചിട്ടില്ല", pc_locked: "തെറ്റായ ശ്രമങ്ങൾക്ക് ശേഷം പൂട്ടി (15 മിനിറ്റ്).",
+    pc_confirm: "ഇത് പഴയ പാസ്കോഡ് മാറ്റും: വീട്ടുകാരുടെ കൈവശമുള്ള കാർഡ് ഇനി പ്രവർത്തിക്കില്ല. തുടരണോ?",
+    pc_once: "ഒരു തവണ മാത്രം കാണിക്കും. ഇപ്പോൾ തന്നെ കാർഡിൽ എഴുതുക അല്ലെങ്കിൽ പ്രിന്റ് ചെയ്യുക: പിന്നീട് കാണാൻ കഴിയില്ല.", pc_print: "കാർഡ് പ്രിന്റ് ചെയ്യുക", pc_done: "പാസ്കോഡ് തയ്യാർ.",
+    pc_role: "ആശാ, ഡോക്ടർ, കോർഡിനേറ്റർ, അഡ്മിൻ എന്നിവർക്ക് മാത്രമേ പാസ്കോഡ് നൽകാനാകൂ.", pc_help: "വാട്സ്ആപ്പ്/SMS കാത്തിരിക്കാതെ ഈ പാസ്കോഡ് ഉപയോഗിച്ച് വീട്ടുകാർക്ക് സ്വന്തം പേജ് തുറക്കാം.",
     pw_lbl: "ആദ്യ സൈൻ ഇൻ", pw_title: "സ്വന്തം പാസ്‌വേഡ് തിരഞ്ഞെടുക്കുക", pw_help: "ഒറ്റത്തവണ പാസ്‌വേഡ് ഉപയോഗിച്ചാണ് നിങ്ങൾ പ്രവേശിച്ചത്. തുടരുന്നതിന് മുമ്പ് പുതിയ പാസ്‌വേഡ് (കുറഞ്ഞത് 10 അക്ഷരങ്ങൾ) തിരഞ്ഞെടുക്കുക.",
     pw_old: "ഇപ്പോഴത്തെ (ഒറ്റത്തവണ) പാസ്‌വേഡ്", pw_new: "പുതിയ പാസ്‌വേഡ്", pw_new2: "പുതിയ പാസ്‌വേഡ് വീണ്ടും", pw_save: "പാസ്‌വേഡ് സേവ് ചെയ്യുക",
     pw_differ: "രണ്ട് പുതിയ പാസ്‌വേഡുകളും ഒന്നല്ല.", pw_short: "കുറഞ്ഞത് 10 അക്ഷരങ്ങൾ ഉപയോഗിക്കുക.", pw_done: "പാസ്‌വേഡ് മാറ്റി.",
@@ -145,6 +155,7 @@
   const OUTCOMES = ["recovered", "still_ill", "worse", "referred", "admitted", "died"];
   const CARE = ["none", "home", "pharmacy", "govt", "private", "admitted"];
   const EPI_ROLES = ["admin", "asha", "jphn", "mo"];
+  const PC_ROLES = ["admin", "coordinator", "doctor", "asha"];
 
   const KINDS = { piped: ["Piped supply", "പൈപ്പ് വെള്ളം"], open_well: ["Open well", "തുറന്ന കിണർ"], borewell: ["Borewell", "ബോർവെൽ"],
     public_well: ["Public well", "പൊതു കിണർ"], public_tap: ["Public tap", "പൊതു ടാപ്പ്"], tanker: ["Tanker", "ടാങ്കർ"], sump: ["Sump / tank", "സമ്പ് / ടാങ്ക്"],
@@ -285,7 +296,42 @@
       try { S.epi = await api(`/api/epidemic/hh/${encodeURIComponent(code)}/tasks`); }
       catch (e) { S.epi = null; }
     }
+    S.pc = null;
+    if (S.hh && S.user && PC_ROLES.includes(S.user.role)) {
+      try { S.pc = await api(`/api/hh/${encodeURIComponent(code)}/passcode`); } catch (e) { S.pc = null; }
+    }
     renderAll();
+  }
+
+  // ------------------------------------------------------------ household passcode (shown once, with a print link)
+  function renderPasscode(el) {
+    if (!S.hh || !S.user || !PC_ROLES.includes(S.user.role)) return;
+    const pc = S.pc, box = document.createElement("div");
+    box.className = "pc-box";
+    const status = !pc ? "" : pc.exists
+      ? `${esc(t("pc_has"))} ${esc((pc.created_at || "").slice(0, 10))}${pc.created_by ? " " + esc(t("pc_by")) + " " + esc(pc.created_by) : ""} · ${pc.last_used_at ? esc(t("pc_used")) + " " + esc(pc.last_used_at.slice(0, 10)) : esc(t("pc_never"))}${pc.locked ? " " + pill(t("pc_locked"), "warn") : ""}`
+      : esc(t("pc_none"));
+    box.innerHTML = `<p class="lbl">${esc(t("pc_lbl"))}</p><p class="mut small">${esc(t("pc_help"))}</p><p class="mut" id="pc-status">${status}</p>
+      <button class="btn" type="button" id="pc-issue">${esc(pc && pc.exists ? t("pc_reset") : t("pc_issue"))}</button><div id="pc-out" aria-live="polite"></div>`;
+    el.append(box);
+    $("#pc-issue").addEventListener("click", async () => {
+      if (S.pc && S.pc.exists && !window.confirm(t("pc_confirm"))) return;
+      flash(t("sending"));
+      try {
+        const r = await api(`/api/hh/${encodeURIComponent(serverCode(S.code))}/passcode`, { method: "POST" });
+        flash(t("pc_done"));
+        S.pc = { exists: true, created_at: new Date().toISOString(), created_by: S.user.username, last_used_at: null, locked: false };
+        $("#pc-issue").textContent = t("pc_reset");
+        $("#pc-status").textContent = t("pc_has") + " " + S.pc.created_at.slice(0, 10) + " " + t("pc_by") + " " + S.user.username;
+        const out = $("#pc-out");
+        out.innerHTML = `<p class="big-acc"><b class="mono" dir="ltr" style="font-size:1.8em;letter-spacing:.12em">${esc(r.passcode)}</b></p><p class="mut small">${esc(t("pc_once"))}</p><button class="btn primary" type="button" id="pc-print">${esc(t("pc_print"))}</button>`;
+        $("#pc-print").addEventListener("click", () => {
+          const url = URL.createObjectURL(new Blob([r.card_html], { type: "text/html" }));
+          window.open(url, "_blank", "noopener");
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+        });
+      } catch (err) { flash(t("err") + err.message, true); }
+    });
   }
 
   // ------------------------------------------------------------ render
@@ -374,6 +420,7 @@
     else if (S.err === "unknown") body = `<p class="error">${esc(t("unknown_code"))}</p>`;
     else if (S.err === "error") body = `<p class="error">${esc(S.errMsg || "")}</p>`;
     el.innerHTML = `<p class="lbl">${esc(t("title"))}</p><h1 class="codeh">${esc(hh && hh.display ? hh.display : displayHh(S.code))}</h1>${body}`;
+    renderPasscode(el);
   }
 
   function locLine(l) {
