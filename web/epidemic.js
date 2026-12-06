@@ -293,13 +293,32 @@
     });
   }
 
+  // Who is ill and what was reported (structured QR report): names only for roles that see names.
+  function reportBlock(x) {
+    if (!x) return null;
+    const ml = S.lang === "ml";
+    const sexL = { m: ml ? "പുരുഷൻ" : "male", f: ml ? "സ്ത്രീ" : "female", o: ml ? "മറ്റുള്ളവർ" : "other" };
+    const ageL = { u5: "<5", "5_14": "5-14", "15_59": "15-59", "60p": "60+" };
+    const who = [x.name, x.age != null ? `${x.age} y` : (x.age_group ? ageL[x.age_group] + " y" : null), x.sex ? sexL[x.sex] : null,
+      x.name ? null : (x.member ? (ml ? "അംഗം" : "household member") : (ml ? "പട്ടികയിലില്ലാത്തയാൾ" : "not a listed member"))].filter(Boolean).join(", ");
+    const sym = (ml ? x.symptoms_ml : x.symptoms_en) || [];
+    const dang = (ml ? x.danger_ml : x.danger_en) || [];
+    return el("div", { class: "small rep-who" },
+      x.danger ? el("div", { class: "danger-line" }, "⚠ " + (ml ? "അപകട ലക്ഷണം" : "DANGER SIGNS") + (dang.length ? ": " + dang.join(", ") : "")) : null,
+      el("div", {}, el("b", {}, (ml ? "ആർക്ക്: " : "Who: ")), who || "-"),
+      sym.length ? el("div", {}, el("b", {}, ml ? "ലക്ഷണങ്ങൾ: " : "Symptoms: "), sym.join(", ") + (x.other_text ? ` (${x.other_text})` : "")) : null,
+      el("div", {}, x.onset ? `${ml ? "തുടങ്ങിയത്" : "Onset"}: ${x.onset}` : "", x.fever_days ? ` · ${ml ? "പനി ദിവസം" : "fever days"}: ${x.fever_days}` : "",
+        x.care ? ` · ${ml ? "ചികിത്സ" : "care"}: ${x.care}` : "", x.ill_count > 1 ? ` · ${x.ill_count} ${ml ? "പേർക്ക് അസുഖം" : "ill in the house"}` : "",
+        x.query_ref ? ` · ${x.query_ref}` : "", x.source === "public_qr" ? ` · ${ml ? "QR റിപ്പോർട്ട്" : "QR report"}` : ""));
+  }
+
   function followupCard(r) {
     const head = el("div", {}, el("strong", {}, S.lang === "ml" && r.title_ml ? r.title_ml : r.title_en),
       el("div", { class: "small" }, `${t("house")}: `, el("span", { class: "mono" }, r.hh_id || "-"),
         r.head_name ? ` · ${r.head_name}` : "", r.house_name ? ` (${r.house_name})` : "", ` · ${t("due")}: ${r.due || "-"}`,
         r.overdue ? el("span", { class: "pill red" }, t("overdue")) : null),
-      r.detail ? el("div", { class: "small mut" }, r.detail) : null);
-    const card = el("div", { class: "resp-item ed" }, head);
+      r.detail ? el("div", { class: "small mut" }, r.detail) : null, reportBlock(r.report));
+    const card = el("div", { class: "resp-item ed" + (r.danger ? " danger-card" : "") }, head);
     if (r.kind === "verify") {
       const note = el("input", { type: "text", placeholder: t("notes") });
       const go = (outcome) => act(async () => { await api(`/api/epidemic/verify/${r.id}`, "POST", { outcome, note: note.value }); await renderTasks(); }, "Saved.");

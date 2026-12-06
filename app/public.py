@@ -112,6 +112,15 @@ LIMITS = {   # name: (per-IP burst, per-IP seconds per token, per-code burst, pe
 }
 
 
+# The demo/training site is shared: a whole team scans the same sample sticker, so writes per sticker are loosened
+# there (per-IP limits stay). Production keeps the strict values above.
+DEMO_LIMITS = {"write": (20, 20.0, 200, 5.0), "verify": (20, 10.0, 200, 2.0), "otp": (10, 30.0, 100, 5.0)}
+
+
+def _limits(kind: str):
+    return DEMO_LIMITS.get(kind, LIMITS[kind]) if config.DEMO_MODE else LIMITS[kind]
+
+
 def reset_limits():
     _buckets.state.clear()
 
@@ -140,9 +149,8 @@ def display(c: str) -> str:
 
 def limited(kind: str):
     """Dependency: 429 when this IP, or this household code, is asking too often."""
-    ip_b, ip_e, code_b, code_e = LIMITS[kind]
-
     def dep(request: Request, code: str):
+        ip_b, ip_e, code_b, code_e = _limits(kind)
         c = canon(code) or "?"
         if not (_buckets.take((kind, "ip", client_ip(request)), ip_b, ip_e) and
                 _buckets.take((kind, "code", c), code_b, code_e)):
@@ -582,57 +590,81 @@ def household_report(code: str, request: Request, claims=Depends(household_claim
 
 # ------------------------------------------------------------------ illness report and test request
 
-SYMPTOMS = ("diarrhoea", "vomiting", "fever", "jaundice", "other")
+from .symptom_report import SYMPTOMS  # noqa: E402,F401  (the old five codes plus the structured report's)
+from .symptom_report import IllnessFields as _IllnessFields  # noqa: E402
 COND = {"diarrhoea": "diarrhoea", "vomiting": "diarrhoea", "fever": "fever", "jaundice": "jaundice", "other": "other"}
+DAILY_REPORTS = 6                 # illness reports (submissions) per home per day
 
 
-class IllnessReport(BaseModel):
-    ill_count: int = Field(ge=1, le=20)
-    symptoms: list[str] = Field(min_length=1, max_length=5)
-    days_ill: int = Field(ge=0, le=60)
+class IllnessReport(_IllnessFields):
+    """Older clients send ill_count, symptoms, days_ill, workdays_lost. The structured report adds persons
+    (household members by id, or someone else with age group and sex), onset, fever days, danger signs, care."""
+    ill_count: int | None = Field(default=None, ge=1, le=20)
+    symptoms: list[str] = Field(min_length=1, max_length=13)
+    days_ill: int | None = Field(default=None, ge=0, le=60)
     workdays_lost: int = Field(default=0, ge=0, le=200)
+    text: str | None = Field(default=None, max_length=1000)
+    lang: str = Field(default="ml", max_length=5)
 
 
 @router.post("/api/public/h/{code}/report-illness")
 def report_illness(code: str, body: IllnessReport, request: Request, claims=Depends(household_claims),
                    _l=Depends(limited("write")), db: Session = Depends(get_db)):
-    """An OTP-verified report enters as an unverified community signal until an ASHA or JPHN confirms it."""
+    """An OTP- or passcode-verified report enters as an unverified community signal until an ASHA or JPHN confirms
+    it. One IDSP report per ill person and syndrome, so three ill members are three signals (a cluster)."""
     from . import idsp
+    from . import ext_queries as xq
+    from . import symptom_report as sr
     from .models import Report
     c = claims["code"]
-    bad = [s for s in body.symptoms if s not in SYMPTOMS]
-    if bad:
-        raise HTTPException(422, "Unknown symptom.")
+    xq.check_symptoms(body.symptoms, body.danger)
     Hh = model("household")
     hh = db.get(Hh, c)
     if not hh:
         raise HTTPException(404, "Not found.")
+    persons = xq.resolve_persons(db, c, body.persons, household=True)
     ward = _ward_for(db, c, hh)
     site = getattr(hh, "site_code", None) or (f"W{ward['ward_id']}" if ward and ward.get("ward_id") else "KL")
     today = date.today()
-    recent = db.query(Report).filter(Report.hh_id == c, Report.reporter_role == "public",
-                                     Report.reported_on == today).count()
-    if recent >= 6:
-        raise HTTPException(429, "Reports for this home have already been received today.")
-    conds = []
-    for s in body.symptoms:
-        if COND[s] not in conds:
-            conds.append(COND[s])
+    since = datetime.combine(today, datetime.min.time())
+    recent = db.query(xq.HouseholdQuery).filter(xq.HouseholdQuery.hh_id == c, xq.HouseholdQuery.kind == "symptom",
+                                                xq.HouseholdQuery.created_at >= since).count()
+    if recent >= DAILY_REPORTS:
+        raise HTTPException(429, "Reports for this home have already been received today. Please call your ASHA.")
+    ill = max(body.ill_count or 0, len(persons), 1)
+    detail = xq.illness_detail(body, body.symptoms, persons, ill, today)
+    if detail["onset_date"]:
+        onset = date.fromisoformat(detail["onset_date"])
+        days_ill = body.days_ill if body.days_ill is not None else (today - onset).days
+    else:
+        days_ill = body.days_ill or 0
+        onset = today - timedelta(days=days_ill)
+        detail["onset_date"] = onset.isoformat()
+    danger = xq.report_danger(detail)
+    q = xq.create_query(db, c, kind="symptom", category="health", symptoms=detail["symptoms"], household=True,
+                        text=(xq.summary_text(detail) + (f" {body.workdays_lost} workday(s) lost." if body.workdays_lost
+                                                          else "") + (" " + body.text.strip() if body.text else "")).strip(),
+                        detail=detail, danger=danger, lang=body.lang)
     rids = []
-    for cond in conds:
-        rids.append(f"public-{uuid.uuid4().hex[:24]}")
-        db.add(Report(instance_id=rids[-1], form_id="obs_report_health", site_code=site,
-                      hh_id=c, person_id=None, named=False, reporter_role="public", reported_on=today,
-                      onset=today - timedelta(days=body.days_ill), condition=cond, days_ill=body.days_ill,
-                      work_days=body.workdays_lost, data={"source": "public_qr", "ill_count": body.ill_count,
-                                                          "symptoms": body.symptoms}))
-    try:              # the help desk sees it too (Queries inbox), tied to the home, with a link to the reports
-        from .ext_queries import create_query
-        create_query(db, c, kind="symptom", category="health", symptoms=body.symptoms, household=True,
-                     text=f"{body.ill_count} ill, {body.days_ill} day(s), {body.workdays_lost} workday(s) lost.",
-                     report_ids=rids)
-    except ImportError:
-        pass
+    for person in persons or [None]:               # no persons (older clients): one unnamed report, as before
+        age = person["age"] if person else None
+        group = person["age_group"] if person else None
+        fever_days = body.fever_days if body.fever_days is not None else days_ill
+        conds = sr.conditions(body.symptoms, fever_days, body.danger) if (person or body.danger or set(
+            body.symptoms) - set(COND)) else list(dict.fromkeys(COND[s] for s in body.symptoms))
+        for cond in conds:
+            rids.append(f"public-{uuid.uuid4().hex[:24]}")
+            db.add(Report(instance_id=rids[-1], form_id="obs_report_health", site_code=site, hh_id=c,
+                          person_id=person["member"] if person else None, named=False, reporter_role="public",
+                          reported_on=today, onset=onset, age=age, sex=person["sex"] if person else None,
+                          condition=cond, days_ill=fever_days if cond.startswith("fever") else days_ill,
+                          danger=sr.is_danger(body.danger, body.symptoms, age, group),
+                          care=body.care, work_days=body.workdays_lost if not rids[:-1] else 0,
+                          data={"source": "public_qr", "ill_count": ill, "symptoms": detail["symptoms"],
+                                "danger_signs": detail["danger"], "onset_code": body.onset,
+                                "fever_days": body.fever_days, "age_group": group, "other_text": detail["other_text"],
+                                "care_where": detail["care_where"], "query_ref": xq.ref(q)}))
+    q.report_ids = rids
     db.commit()
     try:
         idsp.capture_signals(db)
@@ -645,10 +677,12 @@ def report_illness(code: str, body: IllnessReport, request: Request, claims=Depe
         except Exception:
             log.exception("epidemic verification task not created; the next job run will create it")
             db.rollback()
-    return {"ok": True, "message_en": "Thank you. A health worker will contact you. If anyone is very ill, go to the "
-                                      "nearest health centre or call 108.",
-            "message_ml": "നന്ദി. ഒരു ആരോഗ്യ പ്രവർത്തകൻ നിങ്ങളെ ബന്ധപ്പെടും. ആർക്കെങ്കിലും ഗുരുതരമായ അസുഖമുണ്ടെങ്കിൽ "
-                          "ഉടൻ അടുത്തുള്ള ആരോഗ്യ കേന്ദ്രത്തിൽ പോകുക അല്ലെങ്കിൽ 108 വിളിക്കുക."}
+    out = xq._done(db, q, "symptom", True, danger=danger)
+    out.update(message_en="Thank you. A health worker will contact you. If anyone is very ill, go to the nearest "
+                          "health centre or call 108.",
+               message_ml="നന്ദി. ഒരു ആരോഗ്യ പ്രവർത്തകൻ നിങ്ങളെ ബന്ധപ്പെടും. ആർക്കെങ്കിലും ഗുരുതരമായ അസുഖമുണ്ടെങ്കിൽ "
+                          "ഉടൻ അടുത്തുള്ള ആരോഗ്യ കേന്ദ്രത്തിൽ പോകുക അല്ലെങ്കിൽ 108 വിളിക്കുക.")
+    return out
 
 
 @router.post("/api/public/h/{code}/request-test")

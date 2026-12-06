@@ -30,6 +30,8 @@ CONDITION_LABEL = {
     "cholera": "Cholera", "skin_water": "Skin infection after water contact", "eye": "Red or sticky eyes",
     "lepto": "Leptospirosis", "vector": "Dengue, malaria or chikungunya", "fever": "Fever", "resp": "Respiratory",
     "heat": "Heat illness", "injury": "Injury or fall", "chronic": "Long-term illness", "mental": "Mood or memory",
+    "fever_rash": "Fever with rash", "fever_bleed": "Fever with bleeding", "fever_altered": "Fever with drowsiness or fits",
+    "cough_2w": "Cough over 2 weeks", "cough_fever_2w": "Cough over 2 weeks with fever", "animal_bite": "Animal bite",
     "other": "Other",
 }
 WORKING = {"daily_wage", "fishing", "salaried", "self_emp", "home"}

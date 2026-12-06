@@ -125,7 +125,8 @@ Anyone who scans the sticker sees, in Malayalam (default) or English:
   number held for that home, but the answer is always the same. Then *This is my home* shows the home's own
   water results (including a shared sump or tap it uses), a printable report, sources, advice sent, reminders.
   No individual health details.
-- An illness report needs a verified OTP; it enters IDSP as an **unverified community signal** until an ASHA or
+- An illness report names who is ill (household members or someone else, see DEMO.md "Structured reports") and
+  needs a verified OTP or passcode; it enters IDSP as an **unverified community signal** until an ASHA or
   JPHN confirms it.
 - Scans are counted per ward per day only.
 

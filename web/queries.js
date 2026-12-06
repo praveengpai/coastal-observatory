@@ -16,7 +16,11 @@
       send: "Send reply", assign_to: "Assign to", save: "Save", set_status: "Change status", note: "Note",
       trail: "Audit trail", nothing: "Nothing here.", saved: "Saved.", readonly: "Your role can read the inbox but not act on it.",
       epi: "Also in the epidemic verification path (ASHA verification task)", reply_old: "Reply sent",
-      sess_end: "Session ended. Sign in again.", login_fail: "Sign-in failed.", days: "days", unassigned: "(nobody)" },
+      sess_end: "Session ended. Sign in again.", login_fail: "Sign-in failed.", days: "days", unassigned: "(nobody)",
+      danger: "DANGER SIGNS", danger_open: "open reports with danger signs", who: "Who is ill", member: "member",
+      visitor: "not a listed member", ill: "ill in the house", onset: "Started", fever_days: "Fever days", care: "Seen a doctor",
+      symptoms: "Symptoms", reply_pref: "Wants the reply", consent: "Agreed to be called", where: "Where", seen_on: "Seen on",
+      yes: "yes", no: "no", yrs: "y", other_text: "Other" },
     ml: { title: "ചോദ്യങ്ങളുടെ ഇൻബോക്സ്", username: "ഉപയോക്തൃനാമം", password: "പാസ്‌വേഡ്", signin: "പ്രവേശിക്കുക",
       signout: "പുറത്തുകടക്കുക", dashboard: "ഡാഷ്ബോർഡ്", intro: "വീടുകളിലെ QR പേജിൽ നിന്ന് വന്ന ചോദ്യങ്ങളും റിപ്പോർട്ടുകളും.",
       status: "നില", kind: "തരം", category: "വിഭാഗം", ward: "വാർഡ്", age: "പഴക്കം", assigned: "ചുമതല",
@@ -29,7 +33,11 @@
       send: "മറുപടി അയയ്ക്കുക", assign_to: "ചുമതലപ്പെടുത്തുക", save: "സേവ്", set_status: "നില മാറ്റുക", note: "കുറിപ്പ്",
       trail: "ഓഡിറ്റ് രേഖ", nothing: "ഒന്നുമില്ല.", saved: "സേവ് ചെയ്തു.", readonly: "നിങ്ങൾക്ക് കാണാം, മാറ്റം വരുത്താനാവില്ല.",
       epi: "പകർച്ചവ്യാധി സ്ഥിരീകരണ പാതയിലും ഉണ്ട്", reply_old: "അയച്ച മറുപടി",
-      sess_end: "സെഷൻ അവസാനിച്ചു. വീണ്ടും പ്രവേശിക്കുക.", login_fail: "പ്രവേശിക്കാനായില്ല.", days: "ദിവസം", unassigned: "(ആരുമില്ല)" },
+      sess_end: "സെഷൻ അവസാനിച്ചു. വീണ്ടും പ്രവേശിക്കുക.", login_fail: "പ്രവേശിക്കാനായില്ല.", days: "ദിവസം", unassigned: "(ആരുമില്ല)",
+      danger: "അപകട ലക്ഷണങ്ങൾ", danger_open: "അപകട ലക്ഷണമുള്ള തുറന്ന റിപ്പോർട്ടുകൾ", who: "ആർക്കാണ് അസുഖം", member: "അംഗം",
+      visitor: "പട്ടികയിലില്ലാത്തയാൾ", ill: "പേർക്ക് അസുഖം", onset: "തുടങ്ങിയത്", fever_days: "പനി ദിവസം", care: "ഡോക്ടറെ കാണിച്ചോ",
+      symptoms: "ലക്ഷണങ്ങൾ", reply_pref: "മറുപടി വേണ്ടത്", consent: "വിളിക്കാൻ സമ്മതം", where: "എവിടെ", seen_on: "കണ്ട ദിവസം",
+      yes: "ഉണ്ട്", no: "ഇല്ല", yrs: "വ", other_text: "മറ്റുള്ളവ" },
   };
   const S = { token: null, lang: "en", meta: null, items: [], sel: null };
   const $ = (s) => document.querySelector(s);
@@ -106,24 +114,59 @@
     try {
       const r = await api("/api/helpdesk/items?" + p.toString());
       S.items = r.items;
-      $("#counts").replaceChildren(...S.meta.statuses.map((s) => el("span", { class: "q-chip" }, t(s) + ": " + (r.counts[s] || 0))));
+      $("#counts").replaceChildren(...(r.danger_open ? [el("span", { class: "q-chip q-danger" }, "⚠ " + r.danger_open + " " + t("danger_open"))] : []),
+        ...S.meta.statuses.map((s) => el("span", { class: "q-chip" }, t(s) + ": " + (r.counts[s] || 0))));
       renderList();
     } catch (e) { flash(e.message, "bad"); }
   }
   function what(x) {
     const m = S.meta;
     if (x.kind === "incident") return t("incident") + ": " + lbl(m.incidents[x.incident_type]);
-    if (x.kind === "symptom") return t("symptom") + (x.symptoms.length ? ": " + x.symptoms.join(", ") : "");
+    if (x.kind === "symptom") return t("symptom") + (x.symptoms.length ? ": " + x.symptoms.map((c) => lbl(m.symptoms[c]) || c).join(", ") : "");
     return t("question") + ": " + lbl(m.categories[x.category]);
+  }
+  function personText(p, anon) {
+    const m = S.meta;
+    const age = p.age != null ? p.age + " " + t("yrs") : lbl(m.age_groups[p.age_group]);
+    return [p.name, age, p.sex ? lbl(m.sex[p.sex]) : null, p.name || anon ? null : (p.member ? t("member") : t("visitor"))].filter(Boolean).join(", ");
+  }
+  function whoText(d, anon) { return (d.persons || []).map((p) => personText(p, anon)).join(" · ") || "—"; }
+  function detailBlock(x) {
+    const d = x.detail, m = S.meta;
+    if (!d) return [];
+    const out = [];
+    const row = (k, v) => (v == null || v === "" ? null : el("tr", null, el("th", null, t(k)), el("td", null, v)));
+    if (x.kind === "symptom") {
+      if (d.danger && d.danger.length) out.push(el("div", { class: "q-dbox", role: "alert" }, el("b", null, "⚠ " + t("danger") + ": "),
+        d.danger.map((c) => lbl(m.danger[c]) || c).join(", ")));
+      else if (x.danger) out.push(el("div", { class: "q-dbox", role: "alert" }, el("b", null, "⚠ " + t("danger"))));
+      out.push(el("table", { class: "q-tab" },
+        el("tr", null, el("th", null, t("who")), el("td", null, el("ul", { class: "q-ppl" }, (d.persons || []).map((p) => el("li", null, personText(p, x.via === "public")))),
+          d.ill_count && d.ill_count > (d.persons || []).length ? el("div", null, d.ill_count + " " + t("ill")) : null)),
+        row("symptoms", (d.symptoms || []).map((c) => lbl(m.symptoms[c]) || c).join(", ")),
+        row("other_text", d.other_text),
+        row("onset", (d.onset_date || "") + (d.onset ? " (" + lbl(m.onset[d.onset]) + ")" : "")),
+        row("fever_days", d.fever_days),
+        row("care", d.care ? lbl(m.care[d.care]) + (d.care_where ? " · " + d.care_where : "") : null)));
+    } else if (x.kind === "question") {
+      out.push(el("table", { class: "q-tab" }, row("reply_pref", d.reply_pref ? lbl(m.reply_prefs[d.reply_pref]) : null),
+        row("consent", d.consent == null ? null : d.consent ? t("yes") : t("no"))));
+    } else if (x.kind === "incident") {
+      out.push(el("table", { class: "q-tab" }, row("where", [d.where ? lbl(m.where[d.where]) : null, d.place].filter(Boolean).join(" · ")),
+        row("seen_on", d.seen_on)));
+    }
+    return out;
   }
   function renderList() {
     const list = $("#list");
     if (!S.items.length) { list.replaceChildren(el("p", { class: "mut" }, t("nothing"))); return; }
     list.replaceChildren(...S.items.map((x) => el("div", { class: "q-item" + (S.sel && S.sel.id === x.id ? " sel" : ""), tabindex: "0",
       onclick: () => openItem(x.id), onkeydown: (e) => { if (e.key === "Enter") openItem(x.id); } },
-      el("div", { class: "q-top" }, el("b", null, x.ref), el("span", { class: "q-st " + x.status }, t(x.status)), el("span", null, what(x)),
+      el("div", { class: "q-top" }, x.danger ? el("span", { class: "q-dpill" }, "⚠ " + t("danger")) : null,
+        el("b", null, x.ref), el("span", { class: "q-st " + x.status }, t(x.status)), el("span", null, what(x)),
         el("span", { class: "mut" }, x.ward || ""), el("span", { class: "mut" }, (x.age_days || 0) + " " + t("days")),
         x.assigned_to ? el("span", { class: "mut" }, "→ " + x.assigned_to) : null),
+      x.detail && x.detail.persons ? el("div", { class: "q-who" }, t("who") + ": " + whoText(x.detail, x.via === "public")) : null,
       el("div", { class: "q-text" }, (x.text || "").slice(0, 160)))));
   }
   async function openItem(id) {
@@ -137,6 +180,7 @@
     const kids = [el("h2", null, x.ref + " · " + what(x)),
       el("div", { class: "q-top" }, el("span", { class: "q-st " + x.status }, t(x.status)), el("span", null, x.ward || ""),
         el("span", { class: "mut" }, x.via === "household" ? t("home") : t("anon")), el("span", { class: "mut" }, (x.created_at || "").slice(0, 16).replace("T", " "))),
+      ...detailBlock(x),
       el("p", { class: "q-text" }, x.text || "")];
     if (x.household) kids.push(el("p", null, t("household") + ": ", el("a", { href: "/staff/hh/" + encodeURIComponent(x.hh_id) }, x.household)));
     if (x.phone) kids.push(el("p", null, t("phone") + ": ", el("a", { href: "tel:" + x.phone }, x.phone)));

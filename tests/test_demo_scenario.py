@@ -281,3 +281,174 @@ def test_demo_qr_card(tmp_path):
     found = [r.text for r in zxingcpp.read_barcodes(img)]
     assert found == [f"https://demo.example.org/h/{ds.SHOWCASE}"]
     assert re.fullmatch(r"KL\d{13}", ds.SHOWCASE)
+
+
+# ------------------------------------------------------------------ structured household reports (who is ill)
+
+def _members(client, code, tok):
+    return [m for m in client.get(f"/api/public/h/{code}/me/extra", headers=tok).json()["members"] if m.get("ref")]
+
+
+def test_logged_in_report_names_members_and_visitors(client):
+    from app.epidemic_models import EpiTask
+    from app.models import IdspCase, Report
+    tok = household_token(client, ds.SHOWCASE, ds.SHOWCASE_PHONE)
+    mem = _members(client, ds.SHOWCASE, tok)
+    assert len(mem) >= 2 and all(m["name"] for m in mem)
+    pick = [mem[0]["ref"], mem[-1]["ref"]]
+    public.reset_limits()
+    r = client.post(f"/api/public/h/{ds.SHOWCASE}/report-illness", headers=tok, json={
+        "persons": [{"member": pick[0]}, {"member": pick[1]}, {"member": pick[1]}, {"age_group": "15_59", "sex": "f"}],
+        "symptoms": ["diarrhoea", "fever"], "onset": "yesterday", "fever_days": 1, "care": "none", "lang": "en"})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["ref"].startswith("Q-") and out["tied_to_home"] and not out["danger"] and "urgent_en" not in out
+    assert out["next_en"] and out["next_ml"] and out["eta_en"] == "within 3 days"
+    db = SessionLocal()
+    q = db.query(ext_queries.HouseholdQuery).filter(ext_queries.HouseholdQuery.id == int(out["ref"][2:])).one()
+    assert len(q.detail["persons"]) == 3 and q.detail["ill_count"] == 3          # the repeated member counted once
+    reps = db.query(Report).filter(Report.instance_id.in_(q.report_ids)).all()
+    # one IDSP report per person and syndrome: 3 people x (diarrhoea, fever)
+    assert len(reps) == 6 and {r.person_id for r in reps} == {pick[0], pick[1], None}
+    assert {r.condition for r in reps} == {"diarrhoea", "fever"} and all(r.data["query_ref"] == out["ref"] for r in reps)
+    visitor = next(r for r in reps if r.person_id is None)
+    assert visitor.sex == "f" and visitor.data["age_group"] == "15_59"
+    cases = {c.person_id for c in db.query(IdspCase).filter(IdspCase.hh_id == ds.SHOWCASE,
+                                                             IdspCase.status == "unverified")}
+    assert {pick[0], pick[1]} <= cases                     # separate cases per member (a cluster, not one case)
+    assert db.query(EpiTask).filter(EpiTask.hh_id == ds.SHOWCASE, EpiTask.kind == "verify",
+                                    EpiTask.status == "open").count() >= 2
+    db.close()
+    mine = client.get(f"/api/public/h/{ds.SHOWCASE}/queries", headers=tok).json()["items"]
+    item = next(x for x in mine if x["ref"] == out["ref"])
+    assert item["status"] == "new" and {p["name"] for p in item["detail"]["persons"] if p["member"]} == \
+        {mem[0]["name"], mem[-1]["name"]}
+
+
+def test_member_selection_is_scoped_to_the_home(client):
+    from app.models import Person
+    db = SessionLocal()
+    stranger = db.query(Person).filter(Person.hh_id.isnot(None), Person.hh_id != ds.SHOWCASE).first().person_id
+    db.close()
+    tok = household_token(client, ds.SHOWCASE, ds.SHOWCASE_PHONE)
+    public.reset_limits()
+    r = client.post(f"/api/public/h/{ds.SHOWCASE}/report-illness", headers=tok,
+                    json={"persons": [{"member": stranger}], "symptoms": ["fever"], "onset": "today"})
+    assert r.status_code == 422 and "not a member" in r.json()["detail"]
+    own = _members(client, ds.SHOWCASE, tok)[0]["ref"]
+    public.reset_limits()
+    ext_queries.reset_caps()
+    other = ids.make_household(7, 36, 14, 11)
+    # anonymous: no members at all (not even the home's own), and age group + sex for every person
+    r = client.post(f"/api/public/h/{ds.SHOWCASE}/symptom", json={"persons": [{"member": own}], "symptoms": ["fever"]})
+    assert r.status_code == 422
+    r = client.post(f"/api/public/h/{other}/symptom", json={"persons": [{"age_group": "u5"}], "symptoms": ["fever"]})
+    assert r.status_code == 422
+    r = client.post(f"/api/public/h/{other}/symptom", json={"persons": [{"age_group": "old", "sex": "m"}],
+                                                            "symptoms": ["fever"]})
+    assert r.status_code == 422
+    public.reset_limits()
+    r = client.post(f"/api/public/h/{other}/symptom", json={"symptoms": ["fever"], "onset_date": "2099-01-01",
+                                                            "persons": [{"age_group": "u5", "sex": "m"}]})
+    assert r.status_code == 422
+    # the member list (person ids) is only for this home's token
+    assert client.get(f"/api/public/h/{ds.SHOWCASE}/me/extra").status_code == 401
+
+
+def test_anonymous_cluster_report_and_danger_sign(client):
+    public.reset_limits()
+    ext_queries.reset_caps()
+    code = ids.make_household(7, 36, 14, 13)
+    r = client.post(f"/api/public/h/{code}/symptom", json={
+        "ill_count": 4, "persons": [{"age_group": "u5", "sex": "m"}, {"age_group": "60p", "sex": "f"},
+                                    {"age_group": "5_14", "sex": "f"}],
+        "symptoms": ["diarrhoea", "vomiting"], "onset": "2_3d", "danger": ["not_drinking", "low_urine"],
+        "care": "none", "phone": "9000077777", "consent": True})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["danger"] and "108" in out["urgent_en"] and "108" in out["urgent_ml"] and out["eta_en"] == "within 1 day"
+    assert out["tied_to_home"] is False
+    # without consent the number is refused, not silently kept
+    public.reset_limits()
+    assert client.post(f"/api/public/h/{code}/symptom", json={"symptoms": ["fever"], "phone": "9000077777",
+                                                              "consent": False}).status_code == 422
+    hd = H(client, "magics.helpdesk")
+    inbox = client.get("/api/helpdesk/items", headers=hd).json()
+    assert inbox["danger_open"] >= 1
+    first_safe = next(i for i, x in enumerate(inbox["items"]) if not x["danger"])
+    assert all(x["danger"] for x in inbox["items"][:first_safe])          # danger-sign reports sort first
+    item = next(x for x in inbox["items"] if x["ref"] == out["ref"])
+    assert item["danger"] and item["detail"]["ill_count"] == 4 and len(item["detail"]["persons"]) == 3
+    assert item["detail"]["danger"] == ["not_drinking", "low_urine"] and item["phone"] == "9000077777"
+    assert all(p["name"] is None and not p["member"] for p in item["detail"]["persons"])
+    assert "DANGER SIGNS" in item["text"]
+
+
+def test_logged_in_danger_report_is_urgent_for_the_asha(client):
+    from app.models import IdspCase, Report
+    tok = household_token(client, ds.SHOWCASE, ds.SHOWCASE_PHONE)
+    child = next(m for m in _members(client, ds.SHOWCASE, tok) if m["age"] < 15)
+    public.reset_limits()
+    r = client.post(f"/api/public/h/{ds.SHOWCASE}/report-illness", headers=tok, json={
+        "persons": [{"member": child["ref"]}], "symptoms": ["fever", "rash"], "onset": "2_3d", "fever_days": 3,
+        "danger": ["bleeding"], "care": "pharmacy"})
+    assert r.status_code == 200 and r.json()["danger"] and r.json()["eta_en"] == "within 1 day"
+    ref = r.json()["ref"]
+    db = SessionLocal()
+    rep = db.query(Report).filter(Report.person_id == child["ref"], Report.condition == "fever_bleed").one()
+    assert rep.danger and rep.care == "pharmacy" and rep.data["danger_signs"] == ["bleeding"]
+    case = db.query(IdspCase).filter(IdspCase.person_id == child["ref"], IdspCase.syndrome == "fever_bleed").one()
+    assert case.urgent
+    db.close()
+    rows = client.get("/api/epidemic/followups/due", headers=H(client, "asha.ward11")).json()["rows"]
+    assert rows[0]["danger"] and rows[0]["kind"] == "verify"                    # danger first on her list
+    mine = next(x for x in rows if x["report"] and x["report"]["query_ref"] == ref and x["report"]["name"])
+    assert mine["report"]["name"] == child["name"] and "Bleeding" in mine["report"]["danger_en"][0]
+    assert mine["report"]["symptoms_ml"][0] == "പനി"
+    # the inbox: the ward ASHA and the help desk see the name; the DSO and ward member see age and sex only
+    for user, named in (("asha.ward11", True), ("magics.helpdesk", True), ("dso", False)):
+        items = client.get("/api/helpdesk/items?kind=symptom", headers=H(client, user)).json()["items"]
+        x = next(i for i in items if i["ref"] == ref)
+        p = x["detail"]["persons"][0]
+        assert x["danger"] and p["age"] == child["age"] and (p["name"] == child["name"]) is named
+    assert not any(i["ref"] == ref for i in client.get("/api/helpdesk/items?status=all",
+                                                     headers=H(client, "asha.ward14")).json()["items"])
+
+
+def test_question_and_incident_details(client):
+    public.reset_limits()
+    ext_queries.reset_caps()
+    code = ids.make_household(7, 36, 14, 14)
+    assert client.post(f"/api/public/h/{code}/ask", json={"category": "water", "text": "Can you test our well?",
+                                                          "reply_pref": "call"}).status_code == 422     # no phone
+    public.reset_limits()
+    r = client.post(f"/api/public/h/{code}/ask", json={"category": "water", "text": "Can you test our well?",
+                                                       "reply_pref": "page"})
+    assert r.status_code == 200 and "No reply" not in r.json()["next_en"]       # anonymous: 'page' becomes none
+    public.reset_limits()
+    r = client.post(f"/api/public/h/{code}/ask", json={"category": "water", "text": "Can you test our well?",
+                                                       "reply_pref": "whatsapp", "phone": "9000066666", "consent": True})
+    assert r.status_code == 200 and "WhatsApp" in r.json()["next_en"] and r.json()["eta_en"] == "within 2 days"
+    public.reset_limits()
+    assert client.post(f"/api/public/h/{code}/incident", json={"incident_type": "garbage", "where": "nearby",
+                                                               "seen_on": "2099-01-01"}).status_code == 422
+    public.reset_limits()
+    r = client.post(f"/api/public/h/{code}/incident", json={"incident_type": "garbage", "where": "nearby",
+                                                            "place": "Canal bund", "text": "Plastic dumped"})
+    assert r.status_code == 200 and r.json()["ref"]
+    hd = H(client, "magics.helpdesk")
+    items = {i["ref"]: i for i in client.get("/api/helpdesk/items?status=all", headers=hd).json()["items"]}
+    assert items[r.json()["ref"]]["detail"] == {"where": "nearby", "place": "Canal bund"}
+    meta = client.get("/api/helpdesk/meta", headers=hd).json()
+    assert {"symptoms", "danger", "age_groups", "sex", "onset", "care", "reply_prefs", "where"} <= set(meta)
+    public.reset_limits()
+    ext_queries.reset_caps()
+
+
+def test_seeded_reports_use_the_new_structure(seeded, client):
+    hd = H(client, "magics.helpdesk")
+    items = client.get("/api/helpdesk/items?status=all&kind=symptom", headers=hd).json()["items"]
+    structured = [i for i in items if i["detail"] and i["detail"]["persons"]]
+    assert any(i["danger"] for i in structured) and len(structured) >= 5
+    assert any(len(i["detail"]["persons"]) >= 2 for i in structured)
+    assert seeded["counts"]["danger_report"].startswith("Q-")

@@ -361,7 +361,12 @@
     let firstFu = true;
     const item = (r) => {
       const title = lang === "ml" && r.title_ml ? r.title_ml : r.title_en;
-      const head = `<p><b>${esc(title)}</b>${r.overdue ? " " + pill(t("overdue"), "red") : ""}<br><span class="mut small">${esc(t("due"))} ${esc(r.due || "–")}${r.detail ? " · " + esc(r.detail) : ""}</span></p>`;
+      const x = r.report;
+      const who = x ? [x.name, x.age != null ? x.age + " y" : ({ u5: "<5", "5_14": "5-14", "15_59": "15-59", "60p": "60+" }[x.age_group] || null),
+        x.sex].filter(Boolean).join(", ") : "";
+      const rep = x ? `<br><span class="small">${x.danger ? `<b style="color:#B3261E">⚠ ${esc(lang === "ml" ? "അപകട ലക്ഷണം" : "DANGER SIGNS")}${(x.danger_en || []).length ? ": " + esc((lang === "ml" ? x.danger_ml : x.danger_en).join(", ")) : ""}</b><br>` : ""}` +
+        `${who ? esc(who) + " · " : ""}${esc(((lang === "ml" ? x.symptoms_ml : x.symptoms_en) || []).join(", "))}${x.onset ? " · " + esc(x.onset) : ""}</span>` : "";
+      const head = `<p><b>${esc(title)}</b>${r.overdue ? " " + pill(t("overdue"), "red") : ""}${rep}<br><span class="mut small">${esc(t("due"))} ${esc(r.due || "–")}${r.detail ? " · " + esc(r.detail) : ""}</span></p>`;
       if (r.kind === "verify") {
         return `<li class="epi-task">${head}<div class="chips">
           <button class="btn small ok" type="button" data-act="epi-verify" data-id="${r.id}" data-outcome="confirmed">${esc(t("v_confirmed"))}</button>

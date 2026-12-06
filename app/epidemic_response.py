@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from . import epidemic_draft as drafting
 from . import epidemic_rules as rules
 from .epidemic_models import EpiLog, EpiPlaybook, EpiResponse, EpiRisk, EpiSitrep, EpiTask
+from .reports import CONDITION_LABEL
 from .models import (AddonResponse, Household, HouseholdPII, HouseholdSource, HouseholdSurvey, IdspAlert, IdspCase,
                      IdspOrigin, Person, Report, StationRecord, WaterSource)
 
@@ -697,7 +698,64 @@ def list_tasks(db: Session, p, kind: str | None = None, status: str | None = "op
         ids = [t.hh_id for t in rows if t.hh_id]
         names = {x.hh_id: x for x in db.query(HouseholdPII).filter(HouseholdPII.hh_id.in_(ids or [""]))}
     today = date.today()
-    return [task_view(t, names.get(t.hh_id), today) for t in rows]
+    who = task_reports(db, rows, p.pii)
+    out = []
+    for t in rows:
+        v = task_view(t, names.get(t.hh_id), today)
+        v["report"] = who.get(t.id)
+        v["danger"] = bool(v["report"] and v["report"]["danger"])
+        out.append(v)
+    return out
+
+
+def task_reports(db: Session, rows, pii: bool) -> dict:
+    """For verification and follow-up tasks: who is ill and what was reported (from the IDSP case and the reports
+    behind it, incl. the structured QR report: symptoms, onset, danger signs, care). Member names only when `pii`."""
+    from . import symptom_report as sr
+    from .models import PersonPII
+    case_ids = {t.case_id for t in rows if t.case_id and t.kind in ("verify", "followup")}
+    rep_ids = {t.report_id for t in rows if t.report_id and t.kind in ("verify", "followup")}
+    by_case = defaultdict(list)
+    if case_ids:
+        for o in db.query(IdspOrigin).filter(IdspOrigin.case_id.in_(case_ids), IdspOrigin.kind == "community"):
+            by_case[o.case_id].append(o.key.split(":", 1)[1])
+            rep_ids.add(o.key.split(":", 1)[1])
+    reps = {r.instance_id: r for r in db.query(Report).filter(Report.instance_id.in_(rep_ids or [""]))}
+    cases = {c.id: c for c in db.query(IdspCase).filter(IdspCase.id.in_(case_ids or [0]))}
+    pids = {c.person_id for c in cases.values() if c.person_id} | {r.person_id for r in reps.values() if r.person_id}
+    pnames = {x.person_id: x.name for x in db.query(PersonPII).filter(PersonPII.person_id.in_(pids or [""]))} \
+        if pii else {}
+    out = {}
+    for t in rows:
+        if t.kind not in ("verify", "followup") or not (t.case_id or t.report_id):
+            continue
+        c = cases.get(t.case_id)
+        rs = [reps[i] for i in (by_case.get(t.case_id, []) if c else [t.report_id]) if i in reps]
+        if c is None and not rs:
+            continue
+        first = rs[0] if rs else None
+        data = {}
+        for r in rs:
+            data.update({k: v for k, v in (r.data or {}).items() if v not in (None, [], "")})
+        pid = (c.person_id if c else None) or (first.person_id if first else None)
+        age = c.age if c and c.age is not None else (first.age if first else None)
+        symptoms = data.get("symptoms") or []
+        danger_signs = data.get("danger_signs") or []
+        danger = bool(danger_signs) or bool(c and c.urgent) or any(r.danger for r in rs)
+        out[t.id] = {
+            "name": pnames.get(pid) if pid else None, "member": bool(pid), "age": age,
+            "age_group": data.get("age_group") or sr.age_group_of(age),
+            "sex": (c.sex if c else None) or (first.sex if first else None),
+            "symptoms": symptoms, "symptoms_en": sr.labels(sr.SYMPTOM_LABELS, symptoms),
+            "symptoms_ml": sr.labels(sr.SYMPTOM_LABELS, symptoms, "ml"),
+            "danger_signs": danger_signs, "danger_en": sr.labels(sr.DANGER_LABELS, danger_signs),
+            "danger_ml": sr.labels(sr.DANGER_LABELS, danger_signs, "ml"), "danger": danger,
+            "onset": _iso((c.onset if c else None) or (first.onset if first else None)),
+            "fever_days": data.get("fever_days"), "care": (first.care if first else None),
+            "ill_count": data.get("ill_count"), "query_ref": data.get("query_ref"), "other_text": data.get("other_text"),
+            "syndrome": c.syndrome if c else None, "condition": first.condition if first else None,
+            "source": "public_qr" if data.get("source") == "public_qr" else (first.reporter_role if first else None)}
+    return out
 
 
 def task_view(t: EpiTask, pii=None, today: date | None = None) -> dict:
@@ -801,8 +859,10 @@ def sync_followups(db: Session, today: date | None = None, lookback_days: int = 
         src = "public QR" if (r.reporter_role == "public" or (r.data or {}).get("source") == "public_qr") else \
             (r.reporter_role or "staff")
         t = _task(db, f"verify:report:{r.instance_id}", kind="verify", owner_role="asha", hh_id=r.hh_id,
-                  report_id=r.instance_id, title_en=f"Verify reported illness: {r.condition}",
-                  title_ml="റിപ്പോർട്ട് ചെയ്ത അസുഖം സ്ഥിരീകരിക്കുക",
+                  report_id=r.instance_id,
+                  title_en=f"Verify reported illness: {CONDITION_LABEL.get(r.condition, r.condition).lower()}"
+                           + (" (URGENT)" if r.danger else ""),
+                  title_ml="റിപ്പോർട്ട് ചെയ്ത അസുഖം സ്ഥിരീകരിക്കുക" + (" (അടിയന്തരം)" if r.danger else ""),
                   detail=f"Reported through {src} on {r.reported_on}.", priority=8 if r.danger else 4,
                   due=r.reported_on + timedelta(days=1 if r.danger else 3), **_unit_fields(units, r.hh_id, r.site_code))
         n["verify"] += bool(t)

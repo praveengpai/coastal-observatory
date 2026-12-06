@@ -722,6 +722,7 @@ _NEW_COLUMNS = {
     "water_sample": ["bottle_code", "nio_record_id", "nio_lat", "nio_lon", "source_id"],
     "idsp_alert": ["public"],
     "geo_ward": ["site_code"],
+    "hh_query": ["detail", "danger"],          # app/ext_queries.py (structured household reports)
 }
 _NOW_NULLABLE = [("household", "site_code"), ("water_sample", "site_code"), ("person", "site_code")]
 

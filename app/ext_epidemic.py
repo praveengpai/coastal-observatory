@@ -336,7 +336,8 @@ def followups_due(days_ahead: int = Query(1, ge=0, le=30), p: Principal = Depend
     rows = resp.list_tasks(db, p, kind="followup,verify", status="open")
     for r in rows:
         r["due_now"] = bool(r["due"] and r["due"] <= (today + timedelta(days=days_ahead)).isoformat())
-    rows.sort(key=lambda r: (not r["due_now"], r["kind"] != "verify", r["due"] or "", r["id"]))
+    rows.sort(key=lambda r: (not (r.get("danger") and r["kind"] == "verify"), not r["due_now"], r["kind"] != "verify",
+                             r["due"] or "", r["id"]))
     return {"today": today.isoformat(), "due_now": sum(1 for r in rows if r["due_now"]), "rows": rows}
 
 

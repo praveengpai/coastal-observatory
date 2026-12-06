@@ -913,8 +913,15 @@ def step_epidemic(ctx):
     tok = ctx.c.post(f"/api/public/h/{qr_house}/passcode",
                      json={"passcode": plain, "phone": ctx.houses[qr_house]["phone"]})
     ctx.ok(tok, "household passcode login")
-    r = ctx.c.post(f"/api/public/h/{qr_house}/report-illness", headers={"Authorization": f"Bearer {tok.json()['token']}"},
-                   json={"ill_count": 2, "symptoms": ["diarrhoea", "vomiting"], "days_ill": 1, "workdays_lost": 1})
+    hh_auth = {"Authorization": f"Bearer {tok.json()['token']}"}
+    extra = ctx.c.get(f"/api/public/h/{qr_house}/me/extra", headers=hh_auth)
+    ctx.ok(extra, "household members")
+    refs = [m["ref"] for m in extra.json()["members"] if m.get("ref")][:2]
+    # the structured report: two members ticked, loose stools and vomiting since yesterday, no doctor yet
+    r = ctx.c.post(f"/api/public/h/{qr_house}/report-illness", headers=hh_auth,
+                   json={"persons": [{"member": x} for x in refs] or [{"age_group": "15_59", "sex": "f"}],
+                         "symptoms": ["diarrhoea", "vomiting"], "onset": "yesterday", "danger": [], "care": "none",
+                         "workdays_lost": 1, "lang": "ml"})
     ctx.ok(r, "public illness report")
     public.reset_limits()
     # day-3 follow-up done for two verified cases
@@ -994,9 +1001,9 @@ def step_queries(ctx):
         ("incident", "other", "dead_animals", "Dead fish floating in the canal near the bridge.", True),
         ("incident", "water", "sewage", "Septic tank overflow from the neighbouring house into our well area.", False),
         ("incident", "other", "mosquito", "Stagnant water in the empty plot near the school.", False),
-        ("symptom", "health", None, "2 ill, 1 day(s). Loose stools and vomiting in two children.", False),
-        ("symptom", "health", None, "1 ill, 3 day(s). Fever and body pain after wading in floodwater.", True),
-        ("symptom", "health", None, "1 ill, 2 day(s). Yellow eyes.", False),
+        ("symptom", "health", None, "Loose stools and vomiting in two children.", False),
+        ("symptom", "health", None, "Fever and body pain after wading in floodwater.", True),
+        ("symptom", "health", None, "Yellow eyes.", False),
         ("question", "health", None, "Where can we get the ECG report from the camp?", False),
         ("question", "water", None, "Can you test our well water also, not only the tap?", True),
     ]
@@ -1021,12 +1028,14 @@ def step_queries(ctx):
         code = rnd.choice(active)
         if i in (2, 3, 7, 11, 14) and rnd.random() < 0.6:
             code = rnd.choice([c for c in active if ctx.houses[c]["ward"] in (11, 14)])
-        q = xq.create_query(db, code, kind=kind, category=cat, incident_type=inc, text=text, household=tied,
+        created = now - timedelta(days=rnd.randint(0, 9), hours=rnd.randint(0, 20))
+        detail = _demo_detail(ctx, code, kind, text, tied, created.date()) if kind != "question" or i % 3 == 0 else None
+        q = xq.create_query(db, code, kind=kind, category=cat, incident_type=inc, household=tied,
+                            text=(xq.summary_text(detail) + " " + text).strip() if kind == "symptom" else text,
                             phone=None if tied else (ctx.houses[code]["phone"] if rnd.random() < 0.5 else None),
-                            lang=rnd.choice(["ml", "ml", "en"]), created_at=now - timedelta(days=rnd.randint(0, 9),
-                                                                                           hours=rnd.randint(0, 20)),
-                            symptoms=(["diarrhoea", "vomiting"] if "stools" in text else ["fever"] if "Fever" in text
-                                      else ["jaundice"] if "Yellow" in text else None) if kind == "symptom" else None)
+                            lang=rnd.choice(["ml", "ml", "en"]), created_at=created,
+                            symptoms=detail["symptoms"] if kind == "symptom" else None, detail=detail,
+                            danger=xq.report_danger(detail) if kind == "symptom" else False)
         db.commit()
         made += 1
         if i in replies or rnd.random() < 0.35:
@@ -1036,6 +1045,17 @@ def step_queries(ctx):
         if i in replies:
             ctx.post("magics.helpdesk" if rnd.random() < 0.6 else "magics.coord2", f"/api/helpdesk/items/{q.id}/reply",
                      {"text": replies[i], "status": "answered" if i % 4 else "closed"})
+    # a danger-sign report from an anonymous visitor in ward 14 a few hours ago: a small child who cannot drink
+    code14 = sorted(c for c in active if ctx.houses[c]["ward"] == CLUSTER_WARD)[-1]
+    d = {"persons": [{"member": None, "age": None, "sex": "m", "age_group": "u5"}], "ill_count": 1,
+         "symptoms": ["diarrhoea", "vomiting"], "other_text": None, "onset": "2_3d",
+         "onset_date": (now.date() - timedelta(days=2)).isoformat(), "fever_days": None,
+         "danger": ["not_drinking", "low_urine"], "care": "none", "care_where": None}
+    qd = xq.create_query(db, code14, kind="symptom", category="health", household=False, symptoms=d["symptoms"],
+                         text=xq.summary_text(d) + " Child (2 years) has loose stools since 2 days and is not drinking.",
+                         phone=ctx.houses[code14]["phone"], lang="ml", created_at=now - timedelta(hours=3), detail=d,
+                         danger=True)
+    made += 1
     # the showcase home: an answered question and an open one (logged in)
     q1 = xq.create_query(db, SHOWCASE, kind="question", category="water", household=True, lang="en",
                          text="Our well water report says coliform bacteria were found. What should we do?",
@@ -1051,7 +1071,73 @@ def step_queries(ctx):
         "minute, keep it covered, and clean the well surround. I will visit on Monday to chlorinate the well, and the "
         "NIO team will re-test it. - Sreelekha (ASHA, ward 11)"), "status": "answered"})
     ctx.post("magics.helpdesk", f"/api/helpdesk/items/{q2.id}/assign", {"username": "asha.ward11"})
+    ctx.post("magics.helpdesk", f"/api/helpdesk/items/{qd.id}/assign", {"username": "asha.ward14"})
+    made += _danger_household_report(ctx)
     ctx.counts["helpdesk_items"] = made + 2 + 1      # + the QR illness report filed by public.report_illness
+
+
+def _demo_detail(ctx, code, kind, text, tied, day) -> dict:
+    """The structured detail of a seeded help-desk item (same shape as the QR page sends)."""
+    if kind == "incident":
+        return {"where": "nearby" if "neighbour" in text or "near" in text else "ward", "seen_on": day.isoformat(),
+                "place": "Church junction" if "church" in text else None}
+    if kind == "question":
+        return {"reply_pref": "page" if tied else "call", "consent": True}
+    mbrs = [m for m in ctx.houses[code]["members"] if m.get("person_id")]
+    if "stools" in text:
+        persons = [{"member": None, "age": None, "sex": "m", "age_group": "u5"},
+                   {"member": None, "age": None, "sex": "f", "age_group": "5_14"}]
+        sym, onset, fever, care = ["diarrhoea", "vomiting"], "yesterday", None, "none"
+    elif "Fever" in text:
+        m = mbrs[0] if tied and mbrs else None
+        persons = [{"member": m["person_id"], "age": m["age"], "sex": m["sex"], "age_group": None} if m else
+                   {"member": None, "age": None, "sex": "m", "age_group": "15_59"}]
+        if m:
+            from app.symptom_report import age_group_of
+            persons[0]["age_group"] = age_group_of(m["age"])
+        sym, onset, fever, care = ["fever", "body_ache", "red_eyes"], "2_3d", 3, "pharmacy"
+    else:
+        persons = [{"member": None, "age": None, "sex": "f", "age_group": "15_59"}]
+        sym, onset, fever, care = ["jaundice"], "gt3d", None, "govt"
+    off = {"today": 0, "yesterday": 1, "2_3d": 2, "gt3d": 4}[onset]
+    return {"persons": persons, "ill_count": len(persons), "symptoms": sym, "other_text": None, "onset": onset,
+            "onset_date": (day - timedelta(days=off)).isoformat(), "fever_days": fever, "danger": [], "care": care,
+            "care_where": None}
+
+
+def _danger_household_report(ctx) -> int:
+    """A logged-in home in ward 11 reports a child and a grandmother with fever; the child is very drowsy (danger
+    sign). Goes through the real endpoint: help-desk item at the top of the inbox and an URGENT verification task
+    for the ward 11 ASHA."""
+    from app import public
+    from app.db import SessionLocal
+    from app.ext_passcode import HouseholdPasscode, hash_code
+    houses = sorted(c for c, hs in ctx.houses.items() if hs["ward"] == SHOWCASE_WARD and c != SHOWCASE
+                    and hs.get("status") == "active" and any(m.get("person_id") and m["age"] < 15 for m in hs["members"])
+                    and any(m.get("person_id") and m["age"] >= 60 for m in hs["members"]))
+    if not houses:
+        return 0
+    code = houses[0]
+    db = SessionLocal()
+    row = db.get(HouseholdPasscode, code) or HouseholdPasscode(hh_id=code)
+    row.code_hash = hash_code(code, demo_passcode(code))
+    db.merge(row)
+    db.commit()
+    db.close()
+    public.reset_limits()
+    tok = ctx.c.post(f"/api/public/h/{code}/passcode", json={"passcode": demo_passcode(code), "phone": ctx.houses[code]["phone"]})
+    ctx.ok(tok, "household passcode login (danger report)")
+    auth = {"Authorization": f"Bearer {tok.json()['token']}"}
+    members = ctx.c.get(f"/api/public/h/{code}/me/extra", headers=auth).json()["members"]
+    child = next(m for m in members if m.get("ref") and m["age"] is not None and m["age"] < 15)
+    elder = next(m for m in members if m.get("ref") and m["age"] is not None and m["age"] >= 60)
+    r = ctx.c.post(f"/api/public/h/{code}/report-illness", headers=auth, json={
+        "persons": [{"member": child["ref"]}, {"member": elder["ref"]}], "symptoms": ["fever", "body_ache", "vomiting"],
+        "onset": "2_3d", "fever_days": 3, "danger": ["drowsy"], "care": "pharmacy", "lang": "ml"})
+    ctx.ok(r, "danger-sign illness report")
+    public.reset_limits()
+    ctx.counts["danger_report"] = r.json()["ref"]
+    return 1
 
 
 def step_showcase_followups(ctx):

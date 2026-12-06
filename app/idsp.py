@@ -101,6 +101,10 @@ def _from_condition(condition: str, days_ill):
         "diarrhoea": ("lws", None), "dysentery": ("lws_blood", None), "cholera": ("lws", "cholera"),
         "jaundice": ("jaundice", "hepatitis"), "typhoid": (fever, "typhoid"), "fever": (fever, None),
         "lepto": (fever, "lepto"), "vector": (fever, "dengue"), "resp": ("ili", None),
+        # structured QR illness report (app/symptom_report.conditions)
+        "fever_rash": ("fever_rash", None), "fever_bleed": ("fever_bleed", None),
+        "fever_altered": ("fever_altered", None), "cough_2w": ("cough_2w", None),
+        "cough_fever_2w": ("cough_fever_2w", None), "animal_bite": ("animal_bite", None),
     }.get(condition or "", (None, None))
 
 
@@ -225,6 +229,8 @@ def add_record(db: Session, kind: str, key: str, *, site, hh_id, person_id, age,
             c.syndrome = syndrome                       # the health worker's syndrome is the more exact one
         elif syndrome == "lws_blood" and c.syndrome == "lws":
             c.syndrome = "lws_blood"
+        elif syndrome in ("fever_rash", "fever_altered", "fever_bleed") and c.syndrome in ("fever_lt7", "fever_ge7"):
+            c.syndrome = syndrome                       # a later report adds a sign: the more specific syndrome
         if suspect == "cholera" or (suspect and not c.suspect):
             c.suspect = suspect
         c.person_id = c.person_id or person_id or None

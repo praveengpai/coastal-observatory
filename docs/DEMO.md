@@ -100,6 +100,35 @@ kept in the audit trail.
 | asha | her wards | yes |
 | ward member | own ward (by the ward's site), without phones or household codes | read only |
 
+### Structured reports (who is ill)
+
+- **Illness report.** Logged in: tick the household members who are ill (the page lists them from `/me/extra`, each
+  with a `ref` = person id) and/or "someone else" (age group + sex). Anonymous: "how many people in the house are ill"
+  and, for each, an age group (`u5`, `5_14`, `15_59`, `60p`) and sex; members can never be named. Then symptoms
+  (fever, diarrhoea, vomiting, blood in stool, cough over 2 weeks, breathlessness, rash, yellow eyes, joint pain,
+  headache/body ache, red eyes, dog/animal bite, other + text), onset (today / yesterday / 2-3 days / more than 3 days /
+  a date), fever days, danger signs (drowsy, not drinking, little urine, fits, breathing difficulty, bleeding) and
+  "seen a doctor?" (no / government / private / pharmacy / admitted + where). Any danger sign shows a red
+  "call 108 / go to hospital now" box at once and a full-screen 108 message before the report is sent.
+  Vocabulary: `app/symptom_report.py` (both languages).
+- **Into IDSP (logged-in only).** One `report` row per person and syndrome (`symptom_report.conditions` ->
+  `idsp._from_condition`: lws, lws_blood, jaundice, fever_lt7/ge7, fever_rash, fever_bleed, fever_altered, ili,
+  cough_2w, cough_fever_2w, animal_bite; anything else = `other`, verified on the report). Members carry their
+  person id, so three ill members are three unverified cases (a cluster), not one. A danger sign (or blood in the
+  stool of a child under 5) makes the case urgent: verification within 24 h, first in the ASHA's list.
+  Older clients (`ill_count`, `symptoms`, `days_ill`, `workdays_lost`) still work unchanged.
+- **Question**: category, text, how to reply (on the page - logged in only -, phone call, WhatsApp, no reply) and a
+  consent line; a number without consent is refused. **Incident**: type, where (this house / nearby / elsewhere in
+  the ward + landmark), date seen. Photos: there is no public upload, the page says so.
+- **Confirmation**: every submission answers with the reference number, what happens next and by when (symptoms:
+  the IDSP verification hours, 72 h / 24 h with danger signs; questions 48 h and incidents 72 h, the help desk's
+  working targets in `ext_queries.RESPONSE_HOURS`). Logged in, it is listed at once under "My reports and questions".
+- **Staff**: `hh_query.detail` (JSON) and `hh_query.danger` hold the structure (added to existing databases by
+  `upgrade_schema`). The inbox sorts open danger-sign reports first and shows who is ill (names only for roles that
+  see names), symptoms, onset, fever days, care, reply preference and incident place. Epidemic verification and
+  follow-up tasks (`/api/epidemic/followups/due`, `/api/epidemic/hh/{code}/tasks`) carry a `report` block with the
+  same details and `danger`, and danger-sign verifications come first.
+
 API: `GET /api/helpdesk/meta|items|items/{id}`, `POST /api/helpdesk/items/{id}/assign|reply|status`; public
 `POST /api/public/h/{code}/ask|incident|symptom`, `GET /api/public/h/{code}/queries|me/extra` (household token).
 Tables: `hh_query`, `hh_query_event` (`app/ext_queries.py`).
