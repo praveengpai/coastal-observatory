@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Upgrade a running Observatory (installed with deploy/install_vps.sh) to the household-qr branch.
 # Safe to re-run. Backs up the database first; rolls back the code if the new version does not start.
-#   curl -fsSL https://raw.githubusercontent.com/praveengpai/coastal-observatory/household-qr/deploy/upgrade_household_qr.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/praveengpai/coastal-observatory/household-qr/deploy/upgrade_household_qr.sh -o /root/upgrade.sh && bash /root/upgrade.sh
 set -uo pipefail
 BRANCH=${BRANCH:-household-qr}
 PUBLIC_URL=${PUBLIC_URL:-https://kcoh.in}
@@ -24,7 +24,7 @@ DC="docker compose"; $DC version >/dev/null 2>&1 || DC="docker-compose"
 say "2. Back up the database"
 mkdir -p /root/obs-backups
 B=/root/obs-backups/observatory-$(date +%Y%m%d-%H%M%S).sql.gz
-if $DC exec -T db pg_dump -U observatory observatory | gzip > "$B" && [ "$(stat -c%s "$B")" -gt 1000 ]; then
+if $DC exec -T db pg_dump -U observatory observatory </dev/null | gzip > "$B" && [ "$(stat -c%s "$B")" -gt 1000 ]; then
   echo "backup: $B ($(du -h "$B" | cut -f1))"
 else
   die "database backup failed or is empty; nothing was changed."
@@ -63,11 +63,11 @@ code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/public/o
 [ "$code" = 200 ] || rollback "household QR module not answering (HTTP $code)"
 
 say "6. Load Edavanakkad (16 wards), the 13 Dec Vypin camp and the public health tips (safe to repeat)"
-$DC exec -T app python -m tools.seed_edavanakkad || echo "(seed_edavanakkad reported a problem; the app is running)"
-$DC exec -T app python -m tools.seed_public_content || echo "(seed_public_content reported a problem; the app is running)"
+$DC exec -T app python -m tools.seed_edavanakkad </dev/null || echo "(seed_edavanakkad reported a problem; the app is running)"
+$DC exec -T app python -m tools.seed_public_content </dev/null || echo "(seed_public_content reported a problem; the app is running)"
 
 say "6b. Build the Observatory brain (one observation store across all modules) and run the baseline models"
-$DC exec -T app python -m tools.jobs brain --full || echo "(brain refresh reported a problem; the app is running)"
+$DC exec -T app python -m tools.jobs brain --full </dev/null || echo "(brain refresh reported a problem; the app is running)"
 
 say "7. Web address kcoh.in in Caddy (automatic HTTPS)"
 if [ -f /etc/caddy/Caddyfile ]; then
