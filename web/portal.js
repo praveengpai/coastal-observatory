@@ -127,6 +127,24 @@
       spec: { measures: [{ code: "model.hh_risk_high", agg: "share_true" }, { code: "model.hh_risk_score", agg: "mean", optional: true }], group_by: ["area"] }, chart: "bar" },
   };
 
+  /** Programmes (docs/PROGRAMMES.md): one preset card per programme the role may open, built from the indicators
+      in its definition file (brain codes prog.<key>.* or, for wrapper views like IDSP, the module's own codes). */
+  function programmesSection(only) {
+    const grid = h("div", { class: "pt-grid" }, h("p", { class: "empty" }, "Loading programmes…"));
+    api("/api/programmes").then((d) => {
+      const progs = d.programmes.filter((p) => (p.indicators || []).length && (!only || only.includes(p.key)));
+      if (!progs.length) { grid.replaceChildren(h("p", { class: "empty" }, "No programmes for your role yet.")); return; }
+      grid.replaceChildren(...progs.map((p) => {
+        const labels = {};
+        const measures = p.indicators.map((i) => { labels[i.key] = i.label_en; return Object.assign({}, i.measure, { as: i.key, optional: true }); });
+        return presetCard({ id: "programme-" + p.key, title: (p.short_en || p.name_en) + (p.status === "draft" ? " (draft)" : ""), ml: p.name_ml,
+          spec: { measures, group_by: ["area"] }, chart: "table", showTable: true, total: false, labels,
+          intro: (p.portal && p.portal.name ? "Government portal: " + p.portal.name + ". " : "") + "Manage candidates, enrolments, tasks and exports on the Programmes page." }, { wide: true });
+      }), h("div", { class: "pt-links" }, h("a", { class: "btn", href: "/programmes" }, "Open the Programmes page")));
+    }).catch((e) => grid.replaceChildren(h("p", { class: e.status === 403 ? "empty" : "error" }, e.status === 403 ? "Not available for your role." : e.message)));
+    return grid;
+  }
+
   /** Expected vs observed water-borne episodes for one unit at a time, with the 95% interval and exceedances. */
   function wbCard() {
     const c = card("Water-borne illness: expected vs observed", "പ്രതീക്ഷിച്ചതും കണ്ടതും", { wide: true,
@@ -338,6 +356,7 @@
     main.append(h("div", { class: "pt-links" }, links),
       ...section("Operations", "പ്രവർത്തനങ്ങൾ", h("div", { class: "pt-grid" }, kp, camps, loop, queues, roster, asha)),
       ...section("Water clinics", "ജല ക്ലിനിക്കുകൾ", h("div", { class: "pt-grid" }, presetCard(P.coverage, { wide: true }))),
+      ...section("Programmes", "പരിപാടികൾ", programmesSection()),
       ...section("Brain and data connections", "ഡാറ്റ ബന്ധങ്ങൾ", h("div", { class: "pt-grid" }, brainStatusCard(), datasetsCard(), keysCard(), auditCard())),
       ...section("Explorer", null, explorerCard()));
   }
@@ -373,6 +392,7 @@
       ...section("Surveillance", "നിരീക്ഷണം", h("div", { class: "pt-grid" }, wbShare, byWeek, byArea, wbCard())),
       ...section("Camp findings", "ക്യാമ്പ്", h("div", { class: "pt-grid" }, clin)),
       ...section("Households", "വീടുകൾ", h("div", { class: "pt-grid" }, presetCard(P.riskBands), presetCard(P.riskHighByArea))),
+      ...section("Programmes", "പരിപാടികൾ", programmesSection(["ntep", "senior", "disaster", "idsp", "nutrition"])),
       ...section("Explorer", null, explorerCard()));
   }
 

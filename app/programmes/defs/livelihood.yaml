@@ -1,0 +1,71 @@
+# DRAFT. Livelihood and silver economy: skills / occupation register, SHG linkage, training and job referrals.
+key: livelihood
+version: "0.1"
+status: draft
+entity: person
+name_en: Livelihood and silver economy - draft
+name_ml: ഉപജീവനവും വെള്ളി സമ്പദ്‌വ്യവസ്ഥയും - കരട്
+short_en: Livelihood (draft)
+owner_agency: Kudumbashree; Kerala Knowledge Economy Mission (DWMS); Social Justice Department; LSGI
+portal:
+  name: Kudumbashree NHG / DWMS Connect
+  mode: export_referral
+  ref_label_en: NHG / DWMS registration no.
+  ref_label_ml: എൻഎച്ച്ജി / ഡിഡബ്ല്യുഎംഎസ് നമ്പർ
+summary_en: >-
+  A register of members' skills and occupations, including older people willing to work or volunteer (silver
+  economy), with linkage to Kudumbashree neighbourhood groups, training and job or volunteering referrals.
+magics_role_en: >-
+  MAGICS can match older people with skills to paid or volunteer roles (camp volunteers, peer supporters,
+  mentors), link fisher households to SHG / skill schemes, and track outcomes for funders.
+privacy:
+  name_roles: [admin, coordinator]
+  asha_scope: ward
+  aggregate_roles: [admin, coordinator, ward, scientist]
+roles:
+  screen: [admin, coordinator, asha]
+  review: [admin, coordinator]
+  enrol: [admin, coordinator]
+  record: [admin, coordinator]
+states:
+  - {key: registered, label_en: Skills registered, label_ml: കഴിവുകൾ രേഖപ്പെടുത്തി}
+  - {key: matched, label_en: Referred to training / job / volunteering, label_ml: റഫർ ചെയ്തു}
+  - {key: engaged, label_en: Working, training or volunteering, label_ml: പ്രവർത്തനത്തിൽ}
+  - {key: exited, label_en: Exited, label_ml: പുറത്തായി, terminal: true, requires: [outcome], outcomes: [completed, not_interested, moved_out]}
+initial_state: registered
+transitions:
+  registered: [matched, exited]
+  matched: [engaged, registered, exited]
+  engaged: [exited]
+screening:
+  eligibility: {code: person.age, op: ge, value: 15}
+  form:
+    - {key: occupation, type: select, options: [fishing, fish_processing, manual, home, student, retired, other], label_en: Occupation, label_ml: തൊഴിൽ}
+    - {key: skills, type: multi, options: [tailoring, cooking, net_mending, teaching, care_work, accounts, crafts, farming, driving, other], label_en: Skills, label_ml: കഴിവുകൾ}
+    - {key: willing_to_work, type: bool, label_en: Willing to work, label_ml: ജോലി ചെയ്യാൻ തയ്യാർ}
+    - {key: willing_to_volunteer, type: bool, label_en: Willing to volunteer, label_ml: സേവനത്തിന് തയ്യാർ}
+    - {key: shg_member, type: bool, label_en: Kudumbashree NHG member, label_ml: കുടുംബശ്രീ അംഗം}
+  rules:
+    - {key: wants_work, label_en: Wants work, label_ml: ജോലി വേണം, when: {code: form.willing_to_work, op: "true"}}
+    - {key: volunteer, label_en: Will volunteer, label_ml: സേവനം, when: {code: form.willing_to_volunteer, op: "true"}}
+    - {key: silver, label_en: Older person (60+) offering skills, label_ml: വയോജന കഴിവുകൾ,
+       when: {all: [{code: person.age, op: ge, value: 60}, {code: form.skills, op: exists}]}}
+  propose_when: {min_score: 1}
+referral_targets:
+  - {key: kudumbashree, label_en: Kudumbashree NHG / CDS, label_ml: കുടുംബശ്രീ}
+  - {key: dwms, label_en: DWMS / skill training, label_ml: നൈപുണ്യ പരിശീലനം}
+  - {key: magics_volunteer, label_en: MAGICS volunteer network, label_ml: മാജിക്സ് സന്നദ്ധ ശൃംഖല}
+indicators:
+  - {key: registered, label_en: Skills registered, label_ml: രേഖപ്പെടുത്തി, measure: {code: prog.livelihood.enrolled, agg: count_entities}}
+  - {key: engaged, label_en: Engaged, label_ml: പ്രവർത്തനത്തിൽ, measure: {code: prog.livelihood.state, agg: count_entities, op: eq, value: engaged}}
+exports:
+  - key: ward_summary
+    label_en: Skills register by ward (counts)
+    level: ward
+    roles: [admin, coordinator, ward]
+    columns:
+      - {name: ward, source: ward.label}
+      - {name: wants_work, source: count.factor.wants_work}
+      - {name: volunteer, source: count.factor.volunteer}
+      - {name: silver, source: count.factor.silver}
+      - {name: total, source: count.total}

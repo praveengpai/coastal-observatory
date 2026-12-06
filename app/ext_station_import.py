@@ -408,7 +408,8 @@ def _row_ward_id(db: Session, camp: Camp, hh_id: str | None, ward_no: str | None
         lsgi_ids = [w.lsgi_id] if w else []
     if len(lsgi_ids) != 1:
         return None
-    w = db.query(GeoWard).filter_by(lsgi_id=lsgi_ids[0], ward_no=f"{int(ward_no):03d}").first()
+    w = (db.query(GeoWard).filter(GeoWard.lsgi_id == lsgi_ids[0], GeoWard.ward_no == f"{int(ward_no):03d}",
+                                  GeoWard.active.isnot(False)).first())
     return w.id if w else None
 
 

@@ -86,3 +86,80 @@ class CustomValue(Base):
     entity_id: Mapped[str] = mapped_column(String(64), index=True)
     key: Mapped[str] = mapped_column(String(40))
     value: Mapped[str | None] = mapped_column(Text)
+
+
+# ------------------------------------------------------------------ geography change management
+
+class GeoWardMeta(Base):
+    """Side data for a geo_ward row: which ward set it came from and why/when it was retired."""
+    __tablename__ = "geo_ward_meta"
+    ward_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    set_id: Mapped[int | None] = mapped_column(Integer)                  # ward set that created it (None = original)
+    retired_set_id: Mapped[int | None] = mapped_column(Integer)          # ward set whose delimitation retired it
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class GeoWardSet(Base):
+    """A version of an LSGI's ward list (e.g. the 2025 delimitation). draft -> applied."""
+    __tablename__ = "geo_ward_set"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    lsgi_id: Mapped[int] = mapped_column(Integer, index=True)
+    label: Mapped[str] = mapped_column(String(40))
+    year: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(8), default="draft")       # draft | applied | cancelled
+    created_by: Mapped[str | None] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    applied_by: Mapped[str | None] = mapped_column(String(60))
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime)
+    summary: Mapped[dict] = mapped_column(JSON, default=dict)            # counts from the apply
+
+
+class GeoWardSetWard(Base):
+    """A ward of a draft set. On apply each becomes a geo_ward row."""
+    __tablename__ = "geo_ward_set_ward"
+    __table_args__ = (UniqueConstraint("set_id", "ward_no"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    set_id: Mapped[int] = mapped_column(Integer, index=True)
+    ward_no: Mapped[str] = mapped_column(String(3))
+    name_en: Mapped[str | None] = mapped_column(String(120))
+    name_ml: Mapped[str | None] = mapped_column(String(200))
+    site_code: Mapped[str | None] = mapped_column(String(8))
+    ward_id: Mapped[int | None] = mapped_column(Integer)                 # geo_ward.id once applied
+
+
+class GeoWardMap(Base):
+    """Old ward -> new ward. old_ward_id / new_ward_id are filled when the set is applied (then it is the record of
+    where each old ward went)."""
+    __tablename__ = "geo_ward_map"
+    __table_args__ = (UniqueConstraint("set_id", "old_ward_no", "new_ward_no"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    set_id: Mapped[int] = mapped_column(Integer, index=True)
+    old_ward_no: Mapped[str] = mapped_column(String(3))
+    new_ward_no: Mapped[str] = mapped_column(String(3))
+    old_ward_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    new_ward_id: Mapped[int | None] = mapped_column(Integer, index=True)
+
+
+class GeoChangeLog(Base):
+    """Who changed what in the geography, and when. Never edited or deleted."""
+    __tablename__ = "geo_change_log"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    by_user: Mapped[str | None] = mapped_column(String(60))
+    lsgi_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    ward_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    set_id: Mapped[int | None] = mapped_column(Integer)
+    action: Mapped[str] = mapped_column(String(24), index=True)
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class AshaWardHistory(Base):
+    """An ASHA assignment that ended (removed, moved, ward retired, ASHA deactivated), with its end date."""
+    __tablename__ = "asha_ward_history"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(60), index=True)
+    ward_id: Mapped[int] = mapped_column(Integer, index=True)
+    role: Mapped[str] = mapped_column(String(8))
+    end_date: Mapped[date] = mapped_column(Date)
+    ended_reason: Mapped[str] = mapped_column(String(24))
+    ended_by: Mapped[str | None] = mapped_column(String(60))

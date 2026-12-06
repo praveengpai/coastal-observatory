@@ -1,0 +1,269 @@
+# National TB Elimination Programme (NTEP). Malayalam is machine-assisted; English is the reference.
+key: ntep
+version: "1.0"
+status: active
+entity: person
+name_en: National TB Elimination Programme (NTEP)
+name_ml: ദേശീയ ക്ഷയരോഗ നിർമാർജന പരിപാടി (NTEP)
+short_en: NTEP (TB)
+owner_agency: Central TB Division, MoHFW; Kerala State TB Cell; District TB Centre, Ernakulam
+portal:
+  name: Ni-kshay
+  url: https://nikshay.in
+  mode: export_referral          # MAGICS does not enter Ni-kshay; the STS / TB unit does, from our list
+  ref_label_en: Ni-kshay ID
+  ref_label_ml: നിക്ഷയ് ഐഡി
+  ref_pattern: "^[0-9]{5,12}$"   # open question: confirm the format with the District TB Centre
+summary_en: >-
+  Community screening for presumptive TB (cough 2 weeks or more, fever, weight loss, night sweats, blood in sputum,
+  contact of a TB patient), referral for sputum / NAAT testing, Ni-kshay ID capture, treatment-phase tracking, monthly
+  adherence and side-effect follow-up by the ASHA, household contact tracing and nutrition support linkage.
+summary_ml: >-
+  ക്ഷയരോഗ സാധ്യതയുള്ളവരെ സമൂഹത്തിൽ കണ്ടെത്തൽ, കഫ / NAAT പരിശോധനയ്ക്ക് റഫറൽ, നിക്ഷയ് ഐഡി, ചികിത്സാ ഘട്ടം,
+  ആശയുടെ പ്രതിമാസ സന്ദർശനം, വീട്ടിലെ സമ്പർക്കത്തിലുള്ളവരുടെ പരിശോധന, പോഷകാഹാര സഹായം.
+disclaimer_en: >-
+  Diagnosis and treatment decisions are made by the health system only (medical officer, TB unit, STS). MAGICS
+  screens, refers, accompanies, supports nutrition and follows up. TB status is highly sensitive: names are visible
+  only to health staff and the assigned ASHA, never on public pages; counts below 5 are hidden for everyone else.
+disclaimer_ml: >-
+  രോഗനിർണയവും ചികിത്സാ തീരുമാനവും ആരോഗ്യ വകുപ്പ് മാത്രം. പേരുകൾ ആരോഗ്യ പ്രവർത്തകർക്കും ചുമതലയുള്ള ആശയ്ക്കും മാത്രം.
+magics_role_en: >-
+  Community screening and referral; accompanying patients to the DMC / NAAT site; household contact tracing; MAGICS
+  can register as a Ni-kshay Mitra to give food baskets and support to consenting patients (Pradhan Mantri TB Mukt
+  Bharat Abhiyaan); helping patients get Ni-kshay Poshan Yojana DBT (bank account linkage).
+
+privacy:
+  sensitivity: high
+  name_roles: [admin, mo, doctor, jphn]
+  asha_sees_names: true
+  asha_scope: assigned            # an ASHA sees only the enrolments assigned to her (candidates: her wards)
+  asha_sees_candidates: true
+  aggregate_roles: [admin, coordinator, mo, doctor, jphn, dso, scientist, medcol]
+  suppress_below: 5
+  public: false
+
+roles:
+  screen: [admin, mo, doctor, jphn, asha, medcol]
+  review: [admin, mo, doctor, jphn, asha]
+  enrol: [admin, mo, doctor, jphn, asha]
+  record: [admin, mo, doctor, jphn, asha]
+  run: [admin, coordinator, mo, dso]
+  facilities: [admin, mo, coordinator]
+
+states:
+  - key: screened
+    label_en: Screened (symptom or contact)
+    label_ml: സ്ക്രീൻ ചെയ്തു
+  - key: presumptive
+    label_en: Presumptive TB
+    label_ml: ക്ഷയരോഗ സാധ്യത
+  - key: referred
+    label_en: Referred for sputum / NAAT
+    label_ml: പരിശോധനയ്ക്ക് റഫർ ചെയ്തു
+    requires: [facility]
+  - key: confirmed
+    label_en: TB diagnosed by the health system
+    label_ml: ആരോഗ്യ വകുപ്പ് സ്ഥിരീകരിച്ചു
+    requires: [external_ref]
+    roles: [admin, mo, doctor, jphn]
+  - key: active
+    label_en: On treatment
+    label_ml: ചികിത്സയിൽ
+    requires: [external_ref, field.treatment_start]
+    roles: [admin, mo, doctor, jphn]
+  - key: completed
+    label_en: Treatment outcome recorded
+    label_ml: ചികിത്സ പൂർത്തിയായി
+    terminal: true
+    requires: [outcome]
+    outcomes: [cured, treatment_completed]
+    roles: [admin, mo, doctor, jphn]
+  - key: exited
+    label_en: Exited
+    label_ml: പുറത്തായി
+    terminal: true
+    requires: [outcome]
+    outcomes: [not_tb, screen_negative, tpt_started, declined, moved_out, died, lost_to_follow_up, treatment_failed]
+    roles: [admin, mo, doctor, jphn, asha]
+initial_state: screened
+start_states: [screened, presumptive, confirmed]
+transitions:
+  screened: [presumptive, exited]
+  presumptive: [referred, exited]
+  referred: [confirmed, exited]
+  confirmed: [active, exited]
+  active: [completed, exited]
+
+fields:
+  - {key: tb_site, type: select, options: [pulmonary, extrapulmonary], label_en: Site of disease, label_ml: രോഗം ബാധിച്ച ഭാഗം}
+  - {key: regimen, type: select, options: [ds_tb, dr_tb], label_en: Regimen (health system), label_ml: ചികിത്സാ രീതി}
+  - {key: treatment_start, type: date, label_en: Treatment start date, label_ml: ചികിത്സ തുടങ്ങിയ തീയതി}
+  - {key: phase, type: select, options: [intensive, continuation], label_en: Treatment phase, label_ml: ചികിത്സാ ഘട്ടം}
+  - {key: nikshay_poshan, type: bool, label_en: Ni-kshay Poshan Yojana DBT linked, label_ml: നിക്ഷയ് പോഷൺ യോജന}
+  - {key: bank_linked, type: bool, label_en: Bank account linked for DBT, label_ml: ബാങ്ക് അക്കൗണ്ട് ബന്ധിപ്പിച്ചു}
+  - {key: nikshay_mitra, type: bool, label_en: Ni-kshay Mitra support (food basket), label_ml: നിക്ഷയ് മിത്ര സഹായം}
+  - {key: mitra_is_magics, type: bool, label_en: Ni-kshay Mitra is MAGICS, label_ml: നിക്ഷയ് മിത്ര മാജിക്സ്}
+  - {key: diabetes_tested, type: bool, label_en: Tested for diabetes, label_ml: പ്രമേഹ പരിശോധന}
+
+screening:
+  form:
+    - {key: cough_2w, type: bool, label_en: Cough for 2 weeks or more, label_ml: രണ്ടാഴ്ചയിലേറെ ചുമ}
+    - {key: fever_2w, type: bool, label_en: Fever for 2 weeks or more, label_ml: രണ്ടാഴ്ചയിലേറെ പനി}
+    - {key: weight_loss, type: bool, label_en: Noticeable weight loss, label_ml: ഭാരം കുറയൽ}
+    - {key: night_sweats, type: bool, label_en: Night sweats, label_ml: രാത്രി വിയർപ്പ്}
+    - {key: haemoptysis, type: bool, label_en: Blood in sputum, label_ml: കഫത്തിൽ രക്തം}
+    - {key: tb_contact, type: bool, label_en: Lives with or cares for a TB patient, label_ml: ക്ഷയരോഗിയുമായി സമ്പർക്കം}
+  rules:
+    - key: cough_2w
+      label_en: Cough 2 weeks or more
+      label_ml: രണ്ടാഴ്ചയിലേറെ ചുമ
+      when:
+        any:
+          - {code: idsp.case, op: in, value: [cough_2w, cough_fever_2w], days: 60}
+          - {code: idsp.signal, op: in, value: [cough_2w, cough_fever_2w], days: 60}
+          - {code: form.cough_2w, op: "true", days: 60}
+    - key: fever_2w
+      label_en: Fever 2 weeks or more
+      label_ml: രണ്ടാഴ്ചയിലേറെ പനി
+      when:
+        any:
+          - {code: form.fever_2w, op: "true", days: 60}
+          - {code: idsp.case, op: eq, value: cough_fever_2w, days: 60}
+    - key: weight_loss
+      label_en: Weight loss
+      label_ml: ഭാരം കുറയൽ
+      when: {code: form.weight_loss, op: "true", days: 60}
+    - key: night_sweats
+      label_en: Night sweats
+      label_ml: രാത്രി വിയർപ്പ്
+      when: {code: form.night_sweats, op: "true", days: 60}
+    - key: haemoptysis
+      label_en: Blood in sputum
+      label_ml: കഫത്തിൽ രക്തം
+      when: {code: form.haemoptysis, op: "true", days: 60}
+    - key: household_contact
+      label_en: Household contact of a TB patient
+      label_ml: വീട്ടിൽ ക്ഷയരോഗി
+      when:
+        any:
+          - {household_enrolled: {programme: ntep, states: [confirmed, active]}}
+          - {code: form.tb_contact, op: "true", days: 180}
+    - key: low_bmi
+      label_en: Low BMI at a camp (supporting sign only)
+      label_ml: കുറഞ്ഞ BMI
+      weight: 0.5
+      when: {code: camp.bmi, op: lt, value: 18.5, days: 365}
+  propose_when: {min_score: 1}
+  dismiss_reasons: [not_eligible, already_on_treatment, declined, moved_out, duplicate, data_error]
+
+referral_targets:
+  - {key: dmc, label_en: Designated Microscopy Centre (sputum), label_ml: കഫ പരിശോധനാ കേന്ദ്രം}
+  - {key: naat, label_en: NAAT site (CBNAAT / TrueNat), label_ml: NAAT പരിശോധന കേന്ദ്രം}
+  - {key: phc_fhc, label_en: PHC / FHC medical officer, label_ml: പി.എച്ച്.സി / എഫ്.എച്ച്.സി}
+  - {key: tb_unit, label_en: TB unit / STS, label_ml: ടിബി യൂണിറ്റ്}
+
+tasks:
+  - key: sample_given
+    on_state: referred
+    owner_role: asha
+    first_due_days: 3
+    title_en: Check the sputum / NAAT sample was given
+    title_ml: കഫ / NAAT സാമ്പിൾ നൽകിയോ എന്ന് ഉറപ്പാക്കുക
+    form:
+      - {key: sample_given, type: bool, label_en: Sample given, label_ml: സാമ്പിൾ നൽകി}
+      - {key: accompanied, type: bool, label_en: Accompanied by ASHA / volunteer, label_ml: കൂടെ പോയി}
+  - key: result_check
+    on_state: referred
+    owner_role: jphn
+    first_due_days: 7
+    title_en: Get the test result from the TB unit
+    title_ml: ടിബി യൂണിറ്റിൽ നിന്ന് ഫലം അറിയുക
+    form:
+      - {key: result_known, type: bool, label_en: Result known, label_ml: ഫലം ലഭിച്ചു}
+  - key: contact_tracing
+    on_state: confirmed
+    owner_role: asha
+    first_due_days: 7
+    title_en: Screen household contacts
+    title_ml: വീട്ടിലെ സമ്പർക്കത്തിലുള്ളവരെ പരിശോധിക്കുക
+    form:
+      - {key: contacts_screened, type: num, min: 0, max: 30, label_en: Contacts screened, label_ml: പരിശോധിച്ചവർ}
+      - {key: contacts_symptomatic, type: num, min: 0, max: 30, label_en: Contacts with symptoms, label_ml: ലക്ഷണമുള്ളവർ}
+      - {key: children_under5, type: num, min: 0, max: 10, label_en: Children under 5 (for TPT by MO), label_ml: 5 വയസ്സിൽ താഴെ}
+  - key: nutrition_link
+    on_state: confirmed
+    owner_role: asha                # MAGICS (as Ni-kshay Mitra) receives names only with the patient's consent
+    first_due_days: 14
+    title_en: Ni-kshay Poshan Yojana DBT and Ni-kshay Mitra support
+    title_ml: നിക്ഷയ് പോഷൺ യോജന, നിക്ഷയ് മിത്ര
+    form:
+      - {key: nikshay_poshan, type: bool, updates_field: true, label_en: DBT linked, label_ml: DBT ബന്ധിപ്പിച്ചു}
+      - {key: nikshay_mitra, type: bool, updates_field: true, label_en: Mitra food basket started, label_ml: ഭക്ഷ്യകിറ്റ് തുടങ്ങി}
+  - key: adherence
+    on_state: active
+    owner_role: asha
+    first_due_days: 30
+    every_days: 30
+    count: 6
+    title_en: Monthly adherence and side-effect visit
+    title_ml: പ്രതിമാസ ചികിത്സാ തുടർ സന്ദർശനം
+    form:
+      - {key: doses_missed, type: num, min: 0, max: 31, label_en: Doses missed this month, label_ml: മുടങ്ങിയ ഡോസുകൾ}
+      - {key: side_effects, type: multi, options: [none, nausea_vomiting, jaundice, rash, joint_pain, vision, tingling, other], label_en: Side effects, label_ml: പാർശ്വഫലങ്ങൾ}
+      - {key: weight_kg, type: num, min: 5, max: 200, label_en: Weight (kg), label_ml: ഭാരം}
+      - {key: referred_to_mo, type: bool, label_en: Referred to MO for side effects, label_ml: എംഒയ്ക്ക് റഫർ ചെയ്തു}
+      - {key: phase, type: select, options: [intensive, continuation], updates_field: true, label_en: Phase (as told by the health system), label_ml: ഘട്ടം}
+
+observations:
+  - {code: missed_doses, type: num, label_en: "NTEP: doses missed in the month", task: adherence, answer: doses_missed}
+  - {code: side_effects, type: bool, label_en: "NTEP: side effects reported at a visit", task: adherence, answer: side_effects}
+  - {code: contacts_screened, type: num, label_en: "NTEP: household contacts screened", task: contact_tracing, answer: contacts_screened}
+  - {code: poshan_linked, type: bool, label_en: "NTEP: Ni-kshay Poshan Yojana linked", field: nikshay_poshan}
+  - {code: mitra_linked, type: bool, label_en: "NTEP: Ni-kshay Mitra support", field: nikshay_mitra}
+
+indicators:
+  - {key: presumptive, label_en: People identified as presumptive TB, label_ml: ക്ഷയരോഗ സാധ്യത, measure: {code: prog.ntep.transition, agg: count_entities, op: eq, value: presumptive}}
+  - {key: referred, label_en: Referred for testing, label_ml: റഫർ ചെയ്തു, measure: {code: prog.ntep.transition, agg: count_entities, op: eq, value: referred}}
+  - {key: confirmed, label_en: Diagnosed by the health system, label_ml: സ്ഥിരീകരിച്ചു, measure: {code: prog.ntep.transition, agg: count_entities, op: eq, value: confirmed}}
+  - {key: on_treatment, label_en: On treatment now, label_ml: ചികിത്സയിൽ, measure: {code: prog.ntep.state, agg: count_entities, op: eq, value: active}}
+  - {key: visits_overdue, label_en: Follow-up visits overdue, label_ml: വൈകിയ സന്ദർശനങ്ങൾ, measure: {code: prog.ntep.task, agg: count, op: eq, value: overdue}}
+  - {key: poshan, label_en: Share linked to Ni-kshay Poshan Yojana, label_ml: പോഷൺ യോജന, measure: {code: prog.ntep.poshan_linked, agg: share_true}}
+
+exports:
+  - key: sts_list
+    label_en: Presumptive and diagnosed TB list for the STS / TB unit (for Ni-kshay entry)
+    label_ml: എസ്.ടി.എസ് / ടിബി യൂണിറ്റിനുള്ള പട്ടിക
+    portal: Ni-kshay (entered by the STS / TB unit); TB unit referral register
+    roles: [admin, mo, jphn]
+    pii: true
+    states: [presumptive, referred, confirmed, active]
+    columns:
+      - {name: sl_no, source: row_no}
+      - {name: magics_ref, source: enrolment.id}
+      - {name: name, source: pii.name}
+      - {name: age, source: person.age}
+      - {name: sex, source: person.sex}
+      - {name: phone, source: pii.phone}
+      - {name: ward, source: ward.label}
+      - {name: household_code, source: household.code}
+      - {name: status, source: enrolment.state_label}
+      - {name: referred_on, source: event.referred.on}
+      - {name: facility, source: enrolment.facility}
+      - {name: nikshay_id, source: enrolment.external_ref}
+      - {name: treatment_start, source: field.treatment_start}
+      - {name: phase, source: field.phase}
+      - {name: last_visit, source: tasks.last_done_on}
+      - {name: doses_missed_last_visit, source: answer.adherence.doses_missed}
+      - {name: poshan_linked, source: field.nikshay_poshan}
+  - key: ward_summary
+    label_en: Counts by ward (no names)
+    label_ml: വാർഡ് തിരിച്ചുള്ള എണ്ണം
+    portal: District TB Centre review meeting
+    level: ward
+    roles: [admin, coordinator, mo, jphn, dso]
+    columns:
+      - {name: ward, source: ward.label}
+      - {name: presumptive, source: count.state.presumptive}
+      - {name: referred, source: count.state.referred}
+      - {name: on_treatment, source: count.state.active}
+      - {name: total_open, source: count.total}

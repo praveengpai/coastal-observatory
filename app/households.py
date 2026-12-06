@@ -98,7 +98,8 @@ def ward_id_for(db: Session, district: str, lsgi_no: str, ward_no: str) -> int |
     lsgi = db.query(GeoLsgi).filter_by(district_code=district, lsgi_no=lsgi_no).first()
     if not lsgi:
         return None
-    w = db.query(GeoWard).filter_by(lsgi_id=lsgi.id, ward_no=ward_no).first()
+    w = (db.query(GeoWard).filter(GeoWard.lsgi_id == lsgi.id, GeoWard.ward_no == ward_no,
+                                  GeoWard.active.isnot(False)).first())
     return w.id if w else None
 
 
@@ -945,7 +946,8 @@ async def upload_geo(file: UploadFile = File(...), p: Principal = Depends(requir
         except HTTPException as exc:
             errors.append({"row": i, "field": "ward_no", "message": exc.detail})
             continue
-        ward = db.query(GeoWard).filter_by(lsgi_id=lsgi.id, ward_no=w).first()
+        ward = (db.query(GeoWard).filter(GeoWard.lsgi_id == lsgi.id, GeoWard.ward_no == w,
+                                         GeoWard.active.isnot(False)).first())
         if not ward:
             ward = GeoWard(lsgi_id=lsgi.id, ward_no=w, active=True)
             db.add(ward)

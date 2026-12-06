@@ -1,0 +1,31 @@
+# IDSP as a programme VIEW: wraps the existing IDSP module (app/idsp.py, brain module `idsp`) without duplicating
+# it. No enrolments, no tables of its own; indicators read the existing idsp.* brain codes and the links open the
+# existing IDSP tab and exports.
+key: idsp
+version: "1.0"
+status: active
+entity: person
+brain: false
+name_en: Integrated Disease Surveillance Programme (IDSP / IHIP)
+name_ml: സംയോജിത രോഗനിരീക്ഷണ പരിപാടി (IDSP / IHIP)
+short_en: IDSP
+owner_agency: NCDC / IDSP; District Surveillance Unit, Ernakulam
+wraps: {module: idsp, brain_module: idsp}
+portal:
+  name: IHIP
+  url: https://ihip.mohfw.gov.in
+  mode: reporting                 # weekly S / P / L forms; line list and weekly CSV from the IDSP tab
+summary_en: >-
+  Syndromic (S), presumptive (P) and laboratory (L) surveillance. Community signals are verified by health staff
+  before they count. Runs in the IDSP tab of the dashboard; shown here so all programmes are in one place.
+magics_role_en: Community signals from households and camps, water-quality context, follow-up visits.
+privacy:
+  aggregate_roles: [admin, coordinator, scientist, doctor, asha, jphn, mo, dso, lab, medcol]
+links:
+  - {label_en: IDSP tab (dashboard), href: "/"}
+  - {label_en: Weekly report (CSV), href: /api/idsp/weekly.csv}
+  - {label_en: Line list (CSV), href: /api/idsp/linelist.csv}
+indicators:
+  - {key: cases, label_en: Verified cases (people), label_ml: സ്ഥിരീകരിച്ച കേസുകൾ, measure: {code: idsp.case, agg: count_entities}}
+  - {key: water_borne, label_en: Water-borne syndromes, label_ml: ജലജന്യ രോഗങ്ങൾ, measure: {code: idsp.water_borne_case, agg: count_entities}}
+  - {key: signals, label_en: Unverified community signals, label_ml: സ്ഥിരീകരിക്കാത്ത സൂചനകൾ, measure: {code: idsp.signal, agg: count_entities}}

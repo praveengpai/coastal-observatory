@@ -160,7 +160,7 @@
   const KINDS = { piped: ["Piped supply", "പൈപ്പ് വെള്ളം"], open_well: ["Open well", "തുറന്ന കിണർ"], borewell: ["Borewell", "ബോർവെൽ"],
     public_well: ["Public well", "പൊതു കിണർ"], public_tap: ["Public tap", "പൊതു ടാപ്പ്"], tanker: ["Tanker", "ടാങ്കർ"], sump: ["Sump / tank", "സമ്പ് / ടാങ്ക്"],
     pond: ["Pond", "കുളം"], backwater: ["Backwater", "കായൽ"], packaged: ["Packaged water", "പാക്കേജ്ഡ് വെള്ളം"], other: ["Other", "മറ്റുള്ളവ"] };
-  const ISSUE = { location_pending: ["Location pending", "സ്ഥാനം ബാക്കി"], location_conflict: ["Phone and NIO locations differ", "ഫോൺ, NIO സ്ഥാനങ്ങൾ വ്യത്യസ്തം"],
+  const ISSUE = { location_pending: ["Location pending", "സ്ഥാനം ബാക്കി"], ward_review: ["Ward review (after ward change)", "വാർഡ് പുനഃപരിശോധന"], location_conflict: ["Phone and NIO locations differ", "ഫോൺ, NIO സ്ഥാനങ്ങൾ വ്യത്യസ്തം"],
     unknown_bottle: ["Unknown bottle code", "അറിയാത്ത കുപ്പി കോഡ്"], bottle_reused: ["Bottle code reused", "കുപ്പി കോഡ് വീണ്ടും ഉപയോഗിച്ചു"],
     gps_poor: ["Weak GPS reading", "GPS കൃത്യത കുറവ്"], bad_code: ["Bad code", "തെറ്റായ കോഡ്"], nio_proposed: ["NIO match to confirm", "NIO പൊരുത്തം സ്ഥിരീകരിക്കണം"] };
 

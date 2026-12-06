@@ -26,6 +26,7 @@
     { href: "/onboarding", roles: ["admin", "coordinator"], label: () => "Onboarding / ഓൺബോർഡിങ്" },
     { href: "/station-import", roles: ["admin", "coordinator", "doctor", "scientist", "asha", "ward", "jphn", "mo", "dso", "lab", "medcol"],
       label: (r) => (["admin", "coordinator", "doctor"].includes(r) ? "Camp station import" : "Camp summary") },
+    { href: "/programmes", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol", "lab"], label: () => "Programmes / പരിപാടികൾ" },
     { href: "/epidemic", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol"], label: () => "Epidemic response" },
   ];
   const ANALYSTS = ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"];
@@ -952,7 +953,7 @@
 
   // ---------------------------------------------------------------- households & samples
   const HQ_KINDS = {
-    location_pending: "Location pending", location_conflict: "Phone and NIO locations differ", unknown_bottle: "Unknown bottle code",
+    location_pending: "Location pending", ward_review: "Ward review (after ward change)", location_conflict: "Phone and NIO locations differ", unknown_bottle: "Unknown bottle code",
     bottle_reused: "Bottle code reused", nio_unmatched: "NIO records without a household", nio_proposed: "NIO matches to confirm",
     unlinked_casesheet: "Case sheets not linked (30+ days)", bad_code: "Bad codes", gps_poor: "Weak GPS readings", test_requested: "Water test requested",
   };

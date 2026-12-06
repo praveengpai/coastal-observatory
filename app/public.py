@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from . import config, ids, otp
 from .db import Base, get_db
+from .security import require
 
 def _scrub(request: Request):
     """Runs first on every route: keep the household code out of the audit log, which reads request.url.path
@@ -40,12 +41,24 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 SUPPRESS_BELOW = 5            # fewer tested samples than this in the period: show no numbers
 PERIOD_DAYS = 30
 
-EMERGENCY = [
-    {"label_en": "Ambulance", "label_ml": "ആംബുലൻസ്", "number": "108", "verify": False},
-    {"label_en": "Emergency (police, fire, ambulance)", "label_ml": "അടിയന്തര സഹായം", "number": "112", "verify": False},
+# 108 and 112 are long-established national numbers: shown as verified. 1056 (Kerala DISHA) is kept but marked
+# "to be confirmed" on the page until an admin confirms it (setting `emergency.1056_confirmed`, see
+# POST /api/admin/emergency/1056).
+EMERGENCY_NUMBERS = [
+    {"label_en": "Ambulance", "label_ml": "ആംബുലൻസ്", "number": "108", "verified": True},
+    {"label_en": "Emergency (police, fire, ambulance)", "label_ml": "അടിയന്തര സഹായം", "number": "112", "verified": True},
     {"label_en": "Health helpline (Kerala DISHA)", "label_ml": "ആരോഗ്യ ഹെൽപ്പ്‌ലൈൻ (ദിശ)", "number": "1056",
-     "verify": True},      # TODO(team): confirm before launch
+     "verified": False},
 ]
+DISHA_SETTING = "emergency.1056_confirmed"
+
+
+def emergency_numbers(db) -> list:
+    from .reports import get_setting
+    confirmed = get_setting(db, DISHA_SETTING) == "1"
+    return [{**e, "verified": e["verified"] or (e["number"] == "1056" and confirmed)} for e in EMERGENCY_NUMBERS]
+
+
 GENERIC_ALERT_BODY = {
     "en": "Health officers have been told. Drink boiled or chlorinated water. If anyone at home has loose stools, "
           "vomiting, fever or yellow eyes, go to the nearest health centre.",
@@ -380,7 +393,7 @@ def public_home(code: str, request: Request, _l=Depends(limited("read")), db: Se
     base = {"valid": True, "active": False, "display": display(c), "ward": None,
             "ward_water": {"period": None, "tested": None, "unsafe": None, "status": "collecting", "updated": None},
             "alerts": [], "tips": [], "events": [], "contacts": {"phc_name": None, "phc_phone": None},
-            "emergency": EMERGENCY}
+            "emergency": emergency_numbers(db)}
     from .models import Household
     hh = db.get(Household, c)
     if ids.household_kind(c) == "legacy" and not hh:
@@ -396,6 +409,18 @@ def public_home(code: str, request: Request, _l=Depends(limited("read")), db: Se
         "ward_water": ward_water(db, ward), "alerts": alerts_for(db, ward), "tips": tips_for(db, triggers),
         "events": events_for(db, ward), "contacts": contacts_for(db, ward)})
     return base
+
+
+class EmergencyConfirm(BaseModel):
+    confirmed: bool = True
+
+
+@router.post("/api/admin/emergency/1056")
+def confirm_1056(body: EmergencyConfirm, p=Depends(require("admin")), db: Session = Depends(get_db)):
+    """An admin confirms (or withdraws the confirmation of) the Kerala DISHA number 1056 for the public page."""
+    from .reports import set_setting
+    set_setting(db, DISHA_SETTING, "1" if body.confirmed else "0")
+    return {"number": "1056", "verified": body.confirmed}
 
 
 # ------------------------------------------------------------------ OTP
@@ -421,7 +446,9 @@ def otp_channels():
 def request_otp(code: str, body: OtpRequest, request: Request, _l=Depends(limited("otp")),
                 db: Session = Depends(get_db)):
     c = public_code(code, request)
-    if otp.recent_requests(db, c, body.phone) < 5:        # a fifth request in an hour is silently not sent
+    if not otp.available_channels():                      # e.g. console provider in production: nothing is sent
+        pass
+    elif otp.recent_requests(db, c, body.phone) < 5:      # a fifth request in an hour is silently not sent
         otp.request_otp(db, c, body.phone, channel=body.channel, lang=body.lang)
     return {"ok": True, "message_en": otp.NEUTRAL_EN, "message_ml": otp.NEUTRAL_ML}
 

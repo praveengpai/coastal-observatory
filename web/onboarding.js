@@ -9,7 +9,7 @@
     en: {
       title: "Onboarding", username: "Username", password: "Password", signin: "Sign in", signout: "Sign out", dashboard: "Dashboard",
       ml_note: "Malayalam labels are machine-assisted; English is the reference.",
-      tab_camp: "New camp", tab_geo: "Geography", tab_asha: "ASHA roster", tab_fields: "Custom fields",
+      tab_camp: "New camp", tab_geo: "Geography", tab_asha: "ASHA roster", tab_gchg: "Geography changes", tab_fields: "Custom fields",
       camp_h: "Register a camp or project", camp_help: "The camp ID (C-district-YYMMDD-N) is made from the date and the first LSGI.",
       camp_save: "Register", camp_list: "Registered camps and projects", camp_done: "Registered",
       lsgi_h: "Add an LSGI by LSGD code", lsgi_help: "G07036 = panchayat (LSGI 036); M07xxx = municipality (800 + serial); C07xxx = corporation (900 + serial).",
@@ -34,7 +34,7 @@
     ml: {
       title: "ഓൺബോർഡിങ്", username: "യൂസർനെയിം", password: "പാസ്‌വേഡ്", signin: "സൈൻ ഇൻ", signout: "സൈൻ ഔട്ട്", dashboard: "ഡാഷ്ബോർഡ്",
       ml_note: "മലയാളം ലേബലുകൾ യന്ത്രസഹായത്തോടെ; ഇംഗ്ലീഷ് ആണ് ആധാരം.",
-      tab_camp: "പുതിയ ക്യാമ്പ്", tab_geo: "ഭൂമിശാസ്ത്രം", tab_asha: "ആശ പട്ടിക", tab_fields: "അധിക ഫീൽഡുകൾ",
+      tab_camp: "പുതിയ ക്യാമ്പ്", tab_geo: "ഭൂമിശാസ്ത്രം", tab_asha: "ആശ പട്ടിക", tab_gchg: "ഭൂമിശാസ്ത്ര മാറ്റങ്ങൾ", tab_fields: "അധിക ഫീൽഡുകൾ",
       camp_h: "ക്യാമ്പ് / പ്രോജക്ട് രജിസ്റ്റർ ചെയ്യുക", camp_help: "ക്യാമ്പ് ഐഡി (C-ജില്ല-YYMMDD-N) തീയതിയിൽ നിന്നും ആദ്യ തദ്ദേശ സ്ഥാപനത്തിൽ നിന്നും ഉണ്ടാക്കുന്നു.",
       camp_save: "രജിസ്റ്റർ ചെയ്യുക", camp_list: "രജിസ്റ്റർ ചെയ്ത ക്യാമ്പുകളും പ്രോജക്ടുകളും", camp_done: "രജിസ്റ്റർ ചെയ്തു",
       lsgi_h: "LSGD കോഡ് ഉപയോഗിച്ച് തദ്ദേശ സ്ഥാപനം ചേർക്കുക", lsgi_help: "G07036 = പഞ്ചായത്ത് (036); M07xxx = മുനിസിപ്പാലിറ്റി (800 + ക്രമനമ്പർ); C07xxx = കോർപ്പറേഷൻ (900 + ക്രമനമ്പർ).",
@@ -118,7 +118,7 @@
     document.querySelectorAll("[data-i]").forEach((el) => { el.textContent = t(el.dataset.i); });
     $("#lang-btn").textContent = lang === "ml" ? "English" : "മലയാളം";
     document.title = t("title") + " · Coastal One Health Observatory";
-    if (S.user) { renderForms(); renderTables(); }
+    if (S.user) { renderForms(); renderTables(); if (window.OBS_GEO) window.OBS_GEO.render(); }
   }
 
   // ------------------------------------------------------------ tabs
@@ -221,7 +221,9 @@
     S.lsgis = geo.lsgis; S.sites = geo.sites; S.camps = camps; S.roster = roster; S.fields = fields;
     S.schema = { camp: sc.fields, ward: sw.fields };
     renderForms(); renderTables();
+    if (window.OBS_GEO) await window.OBS_GEO.refresh();
   }
+  window.OBS_ONB = { api, esc, flash, S, T, lang: () => lang, reloadAll: () => loadAll() };
 
   async function start() {
     S.user = await api("/api/me");

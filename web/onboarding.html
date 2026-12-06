@@ -50,6 +50,7 @@
     <button class="btn small" role="tab" data-tab="camp" data-i="tab_camp">New camp</button>
     <button class="btn small" role="tab" data-tab="geo" data-i="tab_geo">Geography</button>
     <button class="btn small" role="tab" data-tab="asha" data-i="tab_asha">ASHA roster</button>
+    <button class="btn small" role="tab" data-tab="gchg" data-i="tab_gchg">Geography changes</button>
     <button class="btn small" role="tab" data-tab="fields" data-i="tab_fields">Custom fields</button>
   </nav>
 
@@ -115,7 +116,11 @@
     <div id="asha-errors"></div>
     <h3 data-i="asha_list">Assignments</h3>
     <div class="scroll"><table id="asha-table"></table></div>
+    <div id="asha-edit"></div>
   </section>
+
+  <!-- Geography changes: renames, ward on/off, delimitation, ward review, history (web/onboarding_geo.js) -->
+  <section class="card" data-panel="gchg" hidden><div id="gchg-root"></div></section>
 
   <!-- Custom fields -->
   <section class="card" data-panel="fields" hidden>
@@ -144,6 +149,7 @@
     <div class="scroll"><table id="field-table"></table></div>
   </section>
 </div>
+<script src="/static/onboarding_geo.js"></script>
 <script src="/static/onboarding.js"></script>
 </body>
 </html>

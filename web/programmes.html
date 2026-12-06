@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programmes · Coastal One Health Observatory</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .pg-wrap{max-width:1200px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+  .pg-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .pg-bar a.btn{display:inline-flex;align-items:center;text-decoration:none}
+  .pg-list{display:flex;flex-wrap:wrap;gap:8px}
+  .pg-list button[aria-current="true"]{outline:2px solid var(--ink)}
+  table.pg{border-collapse:collapse;width:100%;font-size:13px}
+  table.pg th,table.pg td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+  table.pg td.n,table.pg th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+  .badge.draft{border-color:#b45309;color:#b45309}.badge.high{background:#F7D3C4;color:#7A1F0B}
+  .badge.medium,.badge.priority{background:var(--watch,#FBE7B5);color:#6B4A07}.badge.sens{border-color:#7A1F0B;color:#7A1F0B}
+  .ml-t{display:block;color:var(--mut);font-size:12px}
+  .tabs button[aria-selected="true"]{font-weight:700;border-bottom:3px solid var(--ink)}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px}
+  .kpis{display:flex;flex-wrap:wrap;gap:8px}.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:120px}
+  .kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:var(--mut)}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+  .filters label{font-size:12px;display:flex;flex-direction:column}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+  .form-grid label{display:flex;flex-direction:column;font-size:13px}
+  .note{font-size:12px;color:var(--mut)}
+  .warn{border-left:4px solid #b45309;padding:6px 10px;background:#FFF7ED}
+  details>summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="card login-card" autocomplete="on">
+    <p class="lbl">MAGICS / CEDAC · CSIR-NIO</p>
+    <h1>Programmes <span class="ml-t">പരിപാടികൾ</span></h1>
+    <label for="u">Username</label>
+    <input id="u" name="username" autocomplete="username" required>
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="pg-wrap" hidden>
+  <div class="pg-bar">
+    <span><a class="btn small" href="/">Dashboard</a> <a class="btn small" href="/portal">Portal</a>
+      <strong>Programmes</strong> <span class="ml-t" lang="ml">പരിപാടികൾ</span> <span id="who" class="mut"></span></span>
+    <span><button class="btn small" type="button" id="logout">Sign out</button></span>
+  </div>
+  <p class="note">Government portals (Ni-kshay, IHIP, Poshan Tracker, KSDMA) are reached by exports and referrals, not live
+    links. Screening only <em>proposes</em>: a person accepts or dismisses each candidate. Malayalam is machine-assisted;
+    English is the reference.</p>
+  <div id="flash" class="hh-flash" role="status" aria-live="polite"></div>
+  <div class="pg-list" id="prog-list" aria-label="Programmes"></div>
+  <section class="card" id="prog" aria-live="polite"></section>
+  <section class="card" id="mytasks"></section>
+</div>
+<script src="/static/programmes.js"></script>
+</body>
+</html>

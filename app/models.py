@@ -7,7 +7,7 @@ which only the PII roles (security.PII_ROLES) can read. Everything else is keyed
 from datetime import datetime, date
 
 from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text,
-                        UniqueConstraint, func)
+                        UniqueConstraint, func, Index, text)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -455,8 +455,11 @@ class GeoLsgi(Base):
 
 
 class GeoWard(Base):
+    """A ward number is unique among the ACTIVE wards of an LSGI (partial unique index). Retired wards (kept for
+    history after a delimitation) keep their number, so a new ward set may reuse numbers 1..N."""
     __tablename__ = "geo_ward"
-    __table_args__ = (UniqueConstraint("lsgi_id", "ward_no"),)
+    __table_args__ = (Index("uq_geo_ward_active_no", "lsgi_id", "ward_no", unique=True,
+                            sqlite_where=text("active = 1"), postgresql_where=text("active IS TRUE")),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     lsgi_id: Mapped[int] = mapped_column(ForeignKey("geo_lsgi.id"), index=True)
     ward_no: Mapped[str] = mapped_column(String(3))
@@ -619,7 +622,7 @@ class NioRecord(Base):
 # ---- 5.7 data issues (work queues)
 
 ISSUE_KINDS = ("location_pending", "location_conflict", "unknown_bottle", "bottle_reused", "nio_unmatched",
-               "nio_proposed", "unlinked_casesheet", "bad_code", "gps_poor", "test_requested")
+               "nio_proposed", "unlinked_casesheet", "bad_code", "gps_poor", "test_requested", "ward_review")
 
 
 class DataIssue(Base):

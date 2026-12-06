@@ -34,6 +34,7 @@
     call: { en: "Call", ml: "വിളിക്കുക" },
     emerH: { en: "Emergency numbers", ml: "അടിയന്തര നമ്പറുകൾ" },
     verify: { en: "(to be confirmed)", ml: "(സ്ഥിരീകരിക്കാനുണ്ട്)" },
+    verified: { en: "(verified)", ml: "(സ്ഥിരീകരിച്ചത്)" },
     danger: { en: "Trouble breathing, very drowsy, severe bleeding or a seizure: call 108 now.",
               ml: "ശ്വാസംമുട്ടൽ, അമിത മയക്കം, കഠിനമായ രക്തസ്രാവം, ഫിറ്റ്സ് എന്നിവയുണ്ടെങ്കിൽ ഉടൻ 108 വിളിക്കുക." },
     listen: { en: "🔊 Listen", ml: "🔊 കേൾക്കുക" },
@@ -195,7 +196,7 @@
     return h("section", { class: "card", "aria-labelledby": "emh" }, h("h2", { id: "emh" }, t("emerH")),
       h("p", null, t("danger")),
       h("div", { class: "btns" }, (d.emergency || []).map((e) =>
-        telBtn(pick(e, "label") + (e.verify ? " " + t("verify") : ""), e.number, e.number === "108" ? "danger" : ""))));
+        telBtn(pick(e, "label") + " " + (e.verified ? t("verified") : t("verify")), e.number, e.number === "108" ? "danger" : ""))));
   }
   function homeView() {
     const d = S.data;

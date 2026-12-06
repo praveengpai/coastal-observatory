@@ -1,0 +1,251 @@
+# Disaster preparedness: household vulnerability register, evacuation priority, relief camps, alert task lists.
+key: disaster
+version: "1.0"
+status: active
+entity: household
+name_en: Disaster preparedness (household vulnerability register)
+name_ml: ദുരന്ത തയ്യാറെടുപ്പ് (ദുർബല കുടുംബ രജിസ്റ്റർ)
+short_en: Disaster preparedness
+owner_agency: LSGI disaster management committee; Kerala State Disaster Management Authority (KSDMA); DDMA Ernakulam
+portal:
+  name: KSDMA / LSGI disaster management plan
+  url: https://sdma.kerala.gov.in
+  mode: reporting                 # register and ward summary for the LSGI DM plan; no live API
+summary_en: >-
+  A household vulnerability register built from data already collected (older people living alone, frail or
+  bedridden, falls and dementia flags, disability, pregnancy and infants, chronic illness on essential medicines,
+  flood / tide-prone homes, no safe drinking water). Gives ward-level evacuation priority lists, alert task lists for
+  ASHAs when heavy rain or a high tide is forecast, and a relief camp module (open / close, registrations, needs).
+summary_ml: >-
+  ഇതിനകം ശേഖരിച്ച വിവരങ്ങളിൽ നിന്ന് ദുർബല കുടുംബങ്ങളുടെ രജിസ്റ്റർ; വാർഡ് തിരിച്ചുള്ള ഒഴിപ്പിക്കൽ മുൻഗണന;
+  മഴ / വേലിയേറ്റ മുന്നറിയിപ്പിൽ ആശമാർക്ക് ജോലി പട്ടിക; ദുരിതാശ്വാസ ക്യാമ്പ്.
+disclaimer_en: >-
+  The priority score is a transparent sum of factors to help plan, not a guarantee: an unverified household is
+  marked as such until the ASHA visits. Evacuation orders come from the LSGI / DDMA.
+magics_role_en: >-
+  MAGICS keeps the register current with the ASHAs, trains and runs a volunteer network for evacuation help, and
+  supports relief camps (medicines, chronic-disease continuity, older people) with the LSGI.
+
+privacy:
+  sensitivity: normal
+  name_roles: [admin, coordinator, mo, jphn, doctor]
+  asha_sees_names: true
+  asha_scope: ward
+  aggregate_roles: [admin, coordinator, mo, jphn, doctor, ward, dso, scientist, medcol]
+  suppress_below: 5
+
+roles:
+  screen: [admin, coordinator, asha, jphn, mo, doctor, medcol]
+  review: [admin, coordinator, asha, jphn]
+  enrol: [admin, coordinator, asha, jphn]
+  record: [admin, coordinator, asha, jphn, mo]
+  run: [admin, coordinator, mo]
+  facilities: [admin, coordinator]
+  relief_manage: [admin, coordinator, ward, mo]
+  relief_register: [admin, coordinator, ward, asha, jphn, mo]
+
+states:
+  - {key: registered, label_en: On the register (not yet verified), label_ml: രജിസ്റ്ററിൽ (സ്ഥിരീകരിച്ചിട്ടില്ല)}
+  - {key: verified, label_en: Verified by ASHA, label_ml: ആശ സ്ഥിരീകരിച്ചു}
+  - {key: evacuated, label_en: Evacuated / in a relief camp, label_ml: ഒഴിപ്പിച്ചു}
+  - key: exited
+    label_en: Off the register
+    label_ml: രജിസ്റ്ററിൽ നിന്ന് ഒഴിവാക്കി
+    terminal: true
+    requires: [outcome]
+    outcomes: [no_longer_vulnerable, moved_out, died, duplicate]
+initial_state: registered
+start_states: [registered, verified]
+transitions:
+  registered: [verified, exited]
+  verified: [evacuated, exited]
+  evacuated: [verified, exited]
+
+fields:
+  - {key: evacuation_help, type: select, options: [none, walking_help, wheelchair, stretcher, ambulance], label_en: Help needed to evacuate, label_ml: ഒഴിപ്പിക്കാൻ വേണ്ട സഹായം}
+  - {key: has_phone, type: bool, label_en: Household has a working phone, label_ml: ഫോൺ ഉണ്ട്}
+  - {key: meds_stock_7d, type: bool, label_en: Essential medicines for 7 days at home, label_ml: 7 ദിവസത്തെ മരുന്ന്}
+  - {key: volunteer_assigned, type: bool, label_en: A volunteer is assigned to help, label_ml: സന്നദ്ധ പ്രവർത്തകൻ}
+
+screening:
+  form:
+    - {key: disability, type: bool, label_en: Person with disability in the household, label_ml: ഭിന്നശേഷിക്കാർ}
+    - {key: bedbound, type: bool, label_en: Bedridden person, label_ml: കിടപ്പുരോഗി}
+    - {key: pregnant, type: bool, label_en: Pregnant woman, label_ml: ഗർഭിണി}
+    - {key: infant, type: bool, label_en: Infant under 1 year, label_ml: ഒരു വയസ്സിൽ താഴെയുള്ള കുഞ്ഞ്}
+    - {key: dialysis_or_oxygen, type: bool, label_en: On dialysis or home oxygen, label_ml: ഡയാലിസിസ് / ഓക്സിജൻ}
+    - {key: essential_meds, type: bool, label_en: Someone on daily essential medicines, label_ml: ദിവസേന മരുന്ന്}
+    - {key: house_floods, type: bool, label_en: House floods in heavy rain or high tide, label_ml: വീട്ടിൽ വെള്ളം കയറും}
+  rules:
+    - {key: elderly_alone, weight: 2, label_en: Older person living alone, label_ml: ഒറ്റയ്ക്ക് താമസിക്കുന്ന വയോജനം,
+       when: {code: camp.lives_alone, op: "true"}}
+    - {key: needs_evac_help, weight: 3, label_en: Needs help to evacuate, label_ml: ഒഴിപ്പിക്കാൻ സഹായം വേണം,
+       when: {code: camp.needs_evac_help, op: "true"}}
+    - key: bedridden_frail
+      weight: 3
+      label_en: Bedridden or severely frail
+      label_ml: കിടപ്പിലായ / അതീവ ദുർബലർ
+      when: {any: [{code: camp.cfs, op: ge, value: 7}, {code: form.bedbound, op: "true"}]}
+    - {key: frail, weight: 1, label_en: Frail (CFS 5-6), label_ml: ദുർബലർ, when: {code: camp.cfs, op: between, value: [5, 6]}}
+    - key: falls_dementia
+      weight: 1
+      label_en: High fall risk or memory problem
+      label_ml: വീഴ്ച / ഓർമ്മക്കുറവ്
+      when:
+        any:
+          - {code: camp.fall_risk, op: eq, value: high}
+          - {code: camp.falls_12m, op: ge, value: 2}
+          - {code: camp.minicog, op: le, value: 2}
+          - {code: camp.cognitive_concern, op: "true"}
+    - {key: disability, weight: 2, label_en: Person with disability, label_ml: ഭിന്നശേഷി, when: {code: form.disability, op: "true"}}
+    - {key: pregnant, weight: 2, label_en: Pregnant woman, label_ml: ഗർഭിണി, when: {code: form.pregnant, op: "true", days: 280}}
+    - key: young_child
+      weight: 1
+      label_en: Infant or child under 5
+      label_ml: 5 വയസ്സിൽ താഴെയുള്ള കുട്ടി
+      when: {any: [{code: hh.n_under5, op: ge, value: 1}, {code: form.infant, op: "true"}]}
+    - key: older_person
+      weight: 1
+      label_en: Person aged 60+
+      label_ml: 60 വയസ്സിനു മുകളിൽ
+      when: {any: [{code: hh.n_over60, op: ge, value: 1}, {code: person.age, op: ge, value: 60}]}
+    - key: chronic_meds
+      weight: 1
+      label_en: Chronic illness on essential medicines
+      label_ml: സ്ഥിരം മരുന്ന് കഴിക്കുന്ന രോഗം
+      when:
+        any:
+          - {code: camp.dx_htn, op: "true"}
+          - {code: camp.dx_dm, op: "true"}
+          - {code: camp.dx_ckd, op: "true"}
+          - {code: camp.dx_cad, op: "true"}
+          - {code: camp.dx_copd_asthma, op: "true"}
+          - {code: camp.dx_epilepsy, op: "true"}
+          - {code: reg.condition, op: in, value: [htn, dm, ckd, heart, lung]}
+          - {code: form.essential_meds, op: "true"}
+    - {key: dialysis_oxygen, weight: 3, label_en: Dialysis or home oxygen, label_ml: ഡയാലിസിസ് / ഓക്സിജൻ,
+       when: {code: form.dialysis_or_oxygen, op: "true"}}
+    - key: flood_prone
+      weight: 2
+      label_en: Flood or tide-prone home
+      label_ml: വെള്ളം കയറുന്ന വീട്
+      when:
+        any:
+          - {code: wash.flood_prone, op: "true"}
+          - {code: wash.flood_times, op: ge, value: 1}
+          - {code: form.house_floods, op: "true"}
+    - key: no_safe_water
+      weight: 1
+      label_en: No safe drinking water (latest result unsafe)
+      label_ml: സുരക്ഷിത കുടിവെള്ളമില്ല
+      when: {code: water.unsafe, op: "true", latest: true}
+  propose_when: {min_score: 2}
+  bands:
+    - {key: low, min: 0, label_en: Low, label_ml: കുറവ്}
+    - {key: medium, min: 3, label_en: Medium, label_ml: ഇടത്തരം}
+    - {key: high, min: 5, label_en: High (evacuate first), label_ml: ഉയർന്നത് (ആദ്യം ഒഴിപ്പിക്കുക)}
+
+referral_targets:
+  - {key: relief_camp, label_en: Relief camp, label_ml: ദുരിതാശ്വാസ ക്യാമ്പ്}
+  - {key: hospital, label_en: Hospital (dialysis, oxygen, delivery), label_ml: ആശുപത്രി}
+  - {key: palliative, label_en: Palliative care unit (bedridden), label_ml: പാലിയേറ്റീവ് യൂണിറ്റ്}
+
+relief_needs:
+  - {key: medicines, type: bool, label_en: Regular medicines, label_ml: സ്ഥിരം മരുന്നുകൾ}
+  - {key: food, type: bool, label_en: Food, label_ml: ഭക്ഷണം}
+  - {key: drinking_water, type: bool, label_en: Drinking water, label_ml: കുടിവെള്ളം}
+  - {key: baby_food, type: bool, label_en: Baby food / milk, label_ml: കുഞ്ഞുങ്ങൾക്കുള്ള ഭക്ഷണം}
+  - {key: bedding, type: bool, label_en: Bedding / clothes, label_ml: കിടക്ക / വസ്ത്രം}
+  - {key: sanitary, type: bool, label_en: Sanitary pads / hygiene kit, label_ml: ശുചിത്വ കിറ്റ്}
+  - {key: medical_attention, type: num, label_en: People needing a doctor, label_ml: ഡോക്ടറെ കാണേണ്ടവർ}
+  - {key: mobility_aid, type: bool, label_en: Wheelchair / walker, label_ml: വീൽചെയർ / വാക്കർ}
+
+tasks:
+  - key: verify_visit
+    on_state: registered
+    owner_role: asha
+    first_due_days: 14
+    title_en: Visit to verify the household on the vulnerability register
+    title_ml: ദുർബല കുടുംബ രജിസ്റ്റർ സ്ഥിരീകരണ സന്ദർശനം
+    form:
+      - {key: confirmed_vulnerable, type: bool, label_en: Vulnerability confirmed, label_ml: സ്ഥിരീകരിച്ചു}
+      - {key: evacuation_help, type: select, options: [none, walking_help, wheelchair, stretcher, ambulance], updates_field: true, label_en: Help needed to evacuate, label_ml: ഒഴിപ്പിക്കൽ സഹായം}
+      - {key: has_phone, type: bool, updates_field: true, label_en: Working phone, label_ml: ഫോൺ}
+      - {key: meds_stock_7d, type: bool, updates_field: true, label_en: Medicines for 7 days, label_ml: 7 ദിവസത്തെ മരുന്ന്}
+  - key: premonsoon_check
+    on_state: verified
+    owner_role: asha
+    due_month_day: "05-01"
+    count: 1
+    title_en: Pre-monsoon check (medicines, phone, evacuation plan)
+    title_ml: മഴക്കാലത്തിനു മുമ്പുള്ള പരിശോധന
+    form:
+      - {key: meds_stock_7d, type: bool, updates_field: true, label_en: Medicines for 7 days, label_ml: 7 ദിവസത്തെ മരുന്ന്}
+      - {key: volunteer_assigned, type: bool, updates_field: true, label_en: Volunteer assigned, label_ml: സന്നദ്ധ പ്രവർത്തകൻ}
+  - key: alert_check
+    on_state: alert
+    owner_role: asha
+    title_en: Alert - check on this household before the flood / high tide
+    title_ml: മുന്നറിയിപ്പ് - ഈ വീട്ടുകാരെ ബന്ധപ്പെടുക
+    form:
+      - {key: safe, type: bool, label_en: Household is safe, label_ml: സുരക്ഷിതർ}
+      - {key: needs_evacuation, type: bool, label_en: Needs evacuation now, label_ml: ഇപ്പോൾ ഒഴിപ്പിക്കണം}
+      - {key: moved_to_camp, type: bool, label_en: Moved to a relief camp / relatives, label_ml: ക്യാമ്പിലേക്ക് മാറി}
+
+alert_tasks:
+  - {trigger: flood, task: alert_check, bands: [high, medium], include_candidates: true}
+  - {trigger: heat, task: alert_check, bands: [high], include_candidates: false}
+
+observations:
+  - {code: evac_help, type: text, label_en: "Disaster: help needed to evacuate", field: evacuation_help, allowed: [none, walking_help, wheelchair, stretcher, ambulance]}
+  - {code: alert_safe, type: bool, label_en: "Disaster: safe at the alert check", task: alert_check, answer: safe}
+  - {code: alert_needs_evac, type: bool, label_en: "Disaster: needed evacuation at the alert check", task: alert_check, answer: needs_evacuation}
+
+indicators:
+  - {key: on_register, label_en: Households on the register or proposed, label_ml: രജിസ്റ്ററിലെ വീടുകൾ, measure: {code: prog.disaster.score, agg: count_entities}}
+  - {key: high_band, label_en: High priority (evacuate first), label_ml: ഉയർന്ന മുൻഗണന, measure: {code: prog.disaster.band, agg: count_entities, op: eq, value: high}}
+  - {key: verified, label_en: Verified by ASHA, label_ml: സ്ഥിരീകരിച്ചു, measure: {code: prog.disaster.state, agg: count_entities, op: in, value: [verified, evacuated]}}
+  - {key: evacuated, label_en: Evacuated now, label_ml: ഒഴിപ്പിച്ചവർ, measure: {code: prog.disaster.state, agg: count_entities, op: eq, value: evacuated}}
+  - {key: mean_score, label_en: Mean priority score, label_ml: ശരാശരി സ്കോർ, measure: {code: prog.disaster.score, agg: mean}}
+
+exports:
+  - key: lsgi_register
+    label_en: Vulnerability register and evacuation priority list (LSGI DM plan)
+    label_ml: ദുർബല കുടുംബ രജിസ്റ്റർ (തദ്ദേശ സ്ഥാപന ദുരന്ത നിവാരണ പദ്ധതി)
+    portal: LSGI disaster management plan annexure; ward-level evacuation list
+    roles: [admin, coordinator, asha, jphn]
+    pii: true
+    order: score
+    states: [registered, verified, evacuated]
+    columns:
+      - {name: priority_rank, source: row_no}
+      - {name: ward_no, source: ward.no}
+      - {name: household_code, source: household.code}
+      - {name: head_of_household, source: pii.head_name}
+      - {name: phone, source: pii.phone}
+      - {name: address, source: pii.address}
+      - {name: priority_band, source: enrolment.band}
+      - {name: score, source: enrolment.score}
+      - {name: factors, source: enrolment.factors}
+      - {name: help_to_evacuate, source: field.evacuation_help}
+      - {name: verified_status, source: enrolment.state_label}
+      - {name: asha, source: enrolment.asha}
+  - key: ksdma_ward_summary
+    label_en: Ward summary for KSDMA / DDMA (counts only)
+    label_ml: വാർഡ് സംഗ്രഹം (എണ്ണം മാത്രം)
+    portal: KSDMA / DDMA (format to be confirmed)
+    level: ward
+    roles: [admin, coordinator, ward, mo, dso]
+    columns:
+      - {name: lsgi, source: lsgi.name}
+      - {name: ward, source: ward.label}
+      - {name: households_high, source: count.band.high}
+      - {name: households_medium, source: count.band.medium}
+      - {name: elderly_alone, source: count.factor.elderly_alone}
+      - {name: needs_evac_help, source: count.factor.needs_evac_help}
+      - {name: bedridden_frail, source: count.factor.bedridden_frail}
+      - {name: disability, source: count.factor.disability}
+      - {name: pregnant, source: count.factor.pregnant}
+      - {name: dialysis_oxygen, source: count.factor.dialysis_oxygen}
+      - {name: flood_prone, source: count.factor.flood_prone}
+      - {name: households_total, source: count.total}

@@ -18,10 +18,11 @@ from . import ids
 from .db import get_db
 from .models import (Camp, DataIssue, GeoDistrict, GeoLsgi, GeoWard, Household, HouseholdPII, LabResult, SampleLink,
                      Site, User, WardContact, WaterSample)
-from .onboarding_core import (OnboardingError, active_fields, add_lsgi, asha_username, check_field_def, clean_custom,
+from .onboarding_core import (OnboardingError, active_fields, active_ward, add_lsgi, asha_username, check_field_def, clean_custom,
                               custom_values, find_lsgi, initial_password, lsgd_code_of, lsgd_to_lsgi,
                               normalise_phone, pad, save_custom, upsert_ward)
 from .onboarding_models import CUSTOM_ENTITIES, AshaProfile, AshaWard, CustomField, OnbEvent
+from .onboarding_geo import end_assignment, log as geo_log, refresh_user_sites, sync_ward_contact
 from .onboarding_scope import hh_ward, ward_scope
 from .queues import latest_result, location_pending, ward_label
 from .security import Principal, current_user, hash_password, require, verify_password
@@ -107,6 +108,7 @@ TEMPLATES = {          # template name -> (entity for custom columns, base colum
     "wards": ("ward", ["ward_no", "ward_name_en", "ward_name_ml", "site_code"]),
     "asha_roster": ("asha", ["lsgd_code", "ward_no", "ward_name", "asha_name", "asha_phone", "role"]),
     "household_custom": ("household", ["hh_code"]),
+    "ward_map": ("ward_map", ["lsgd_code", "old_ward_no", "new_ward_no"]),
 }
 RESERVED = {e: {f["key"] for f in fs} | {"lsgi_no", "district_code", "ward_name_ml", "camp_id"}
             for e, fs in BASE_FIELDS.items()}
@@ -295,7 +297,8 @@ def _lsgi_out(db: Session, l: GeoLsgi, with_wards: bool = True) -> dict:
     out = {"id": l.id, "lsgd_code": lsgd_code_of(db, l.id), "district": l.district_code, "lsgi_no": l.lsgi_no,
            "lsgi_type": l.lsgi_type, "name_en": l.name_en, "name_ml": l.name_ml, "lgd_code": l.lgd_code}
     if with_wards:
-        wards = db.query(GeoWard).filter_by(lsgi_id=l.id).order_by(GeoWard.ward_no).all()
+        wards = db.query(GeoWard).filter_by(lsgi_id=l.id).order_by(GeoWard.active.desc(), GeoWard.ward_no,
+                                                                     GeoWard.id).all()
         out["wards"] = [_ward_out(db, w) for w in wards]
     return out
 
@@ -304,6 +307,9 @@ def _ward_out(db: Session, w: GeoWard) -> dict:
     wc = db.get(WardContact, w.id)
     n_asha = db.query(AshaWard).filter_by(ward_id=w.id).count()
     return {"id": w.id, "ward_no": w.ward_no, "name_en": w.name_en, "name_ml": w.name_ml, "site_code": w.site_code,
+            "active": w.active is not False, "delimitation_year": w.delimitation_year,
+            "households": db.query(Household).filter(Household.current_ward_id == w.id).count(),
+            "issued": db.query(Household).filter(Household.issued_ward_id == w.id).count(),
             "asha_public_ok": bool(wc and wc.asha_public_ok), "ashas": n_asha,
             "custom": custom_values(db, "ward", w.id)}
 
@@ -356,6 +362,8 @@ def add_ward(lsgi_id: int, body: WardBody, p: Principal = Depends(require(*MANAG
         db.rollback()
         _err(exc)
     save_custom(db, "ward", w.id, vals)
+    if created:
+        geo_log(db, p.username, "ward_added", ward_id=w.id, ward_no=w.ward_no, name_en=w.name_en)
     _refresh_households(db)
     db.commit()
     return {"created": created, **_ward_out(db, w)}
@@ -395,24 +403,7 @@ class PublicOk(BaseModel):
     ok: bool
 
 
-def _primary_asha(db: Session, ward_id: int) -> tuple[User | None, AshaProfile | None]:
-    a = db.query(AshaWard).filter_by(ward_id=ward_id, role="primary").order_by(AshaWard.id).first()
-    if not a:
-        return None, None
-    return db.get(User, a.username), db.get(AshaProfile, a.username)
-
-
-def _sync_ward_contact(db: Session, ward_id: int):
-    """ward_contact shows the primary ASHA's name and phone only when asha_public_ok is set for the ward."""
-    wc = db.get(WardContact, ward_id)
-    if not wc:
-        return
-    if not wc.asha_public_ok:
-        wc.asha_name = wc.asha_phone = None
-        return
-    u, prof = _primary_asha(db, ward_id)
-    if u:
-        wc.asha_name, wc.asha_phone = u.full_name[:200], prof.phone if prof else None
+_sync_ward_contact = sync_ward_contact
 
 
 @router.post("/api/onboarding/wards/{ward_id}/asha-public")
@@ -442,7 +433,10 @@ async def upload_asha_roster(file: UploadFile = File(...), p: Principal = Depend
                              db: Session = Depends(get_db)):
     """ASHA roster CSV. New accounts get a random initial password, returned ONCE in `credentials`
     (only its hash is stored) and flagged must_change_password."""
-    reader = _read_csv(await file.read(MAX_UPLOAD + 1))
+    return import_roster(db, p, _read_csv(await file.read(MAX_UPLOAD + 1)))
+
+
+def import_roster(db: Session, p: Principal, reader: csv.DictReader) -> dict:
     cols = set(reader.fieldnames)
     missing = [c for c in ("ward_no", "asha_name", "asha_phone") if c not in cols]
     if not ({"lsgd_code", "lsgi_no"} & cols):
@@ -473,7 +467,7 @@ async def upload_asha_roster(file: UploadFile = File(...), p: Principal = Depend
         if role not in ROLES_IN_WARD:
             errors.append({"row": i, "field": "role", "message": "primary or backup"})
             continue
-        ward = db.query(GeoWard).filter_by(lsgi_id=lsgi.id, ward_no=ward_no).first()
+        ward = active_ward(db, lsgi.id, ward_no)
         if not ward:
             errors.append({"row": i, "field": "ward_no",
                            "message": f"ward {int(ward_no)} is not set up for {lsgi.name_en} (Geography tab)"})
@@ -516,6 +510,10 @@ async def upload_asha_roster(file: UploadFile = File(...), p: Principal = Depend
         if not a:
             a = AshaWard(username=username, ward_id=ward.id)
             db.add(a)
+            geo_log(db, p.username, "asha_assigned", ward_id=ward.id, username=username, role=role,
+                    new_account=username in seen_new)
+        elif a.role != role:
+            geo_log(db, p.username, "asha_change", ward_id=ward.id, username=username, role=[a.role, role])
         a.role = role
         assignments += 1
         save_custom(db, "asha", username, vals)
@@ -523,9 +521,7 @@ async def upload_asha_roster(file: UploadFile = File(...), p: Principal = Depend
         touched_wards.add(ward.id)
         db.flush()
     for username in users_wards:          # site list follows the wards (site-level dashboards)
-        all_wards = [w for (w,) in db.query(AshaWard.ward_id).filter_by(username=username)]
-        sites = sorted({w.site_code for w in db.query(GeoWard).filter(GeoWard.id.in_(all_wards)) if w.site_code})
-        db.get(User, username).sites = " ".join(sites) or "NOSITE"
+        refresh_user_sites(db, username)
     for wid in touched_wards:
         _sync_ward_contact(db, wid)
     db.commit()
@@ -540,7 +536,7 @@ def list_asha(p: Principal = Depends(require(*MANAGERS)), db: Session = Depends(
     out = []
     for a in db.query(AshaWard).order_by(AshaWard.ward_id, AshaWard.role.desc(), AshaWard.username):
         u, prof = db.get(User, a.username), db.get(AshaProfile, a.username)
-        row = {"id": a.id, "username": a.username, "name": u.full_name if u else None, "role": a.role,
+        row = {"id": a.id, "ward_id": a.ward_id, "username": a.username, "name": u.full_name if u else None, "role": a.role,
                "ward": ward_label(db, a.ward_id), "active": bool(u and u.active),
                "must_change_password": bool(prof and prof.must_change_password),
                "custom": custom_values(db, "asha", a.username)}
@@ -556,8 +552,9 @@ def remove_assignment(assign_id: int, p: Principal = Depends(require(*MANAGERS))
     if not a:
         raise HTTPException(404, "No such assignment.")
     wid = a.ward_id
-    db.delete(a)
-    db.flush()
+    geo_log(db, p.username, "asha_removed", ward_id=wid, username=a.username, role=a.role)
+    end_assignment(db, a, "removed", p.username)
+    refresh_user_sites(db, a.username)
     _sync_ward_contact(db, wid)
     db.commit()
     return {"ok": True}

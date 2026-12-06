@@ -1,0 +1,73 @@
+# DRAFT. Nutrition (Anganwadi / Poshan). Not for field use until the ICDS supervisor and MO agree the flow.
+key: nutrition
+version: "0.1"
+status: draft
+entity: person
+name_en: Nutrition (Anganwadi / Poshan Abhiyaan) - draft
+name_ml: പോഷകാഹാരം (അങ്കണവാടി / പോഷൺ) - കരട്
+short_en: Nutrition (draft)
+owner_agency: Women and Child Development Department (ICDS); NHM (Anaemia Mukt Bharat)
+portal:
+  name: Poshan Tracker
+  url: https://poshantracker.in
+  mode: export_referral           # Anganwadi workers enter Poshan Tracker; MAGICS shares a referral list
+  ref_label_en: Poshan Tracker beneficiary ID
+  ref_label_ml: പോഷൺ ട്രാക്കർ ഐഡി
+summary_en: >-
+  Children under 5 (growth), anaemia from camp haemoglobin, pregnant and lactating women: identify, link to the
+  Anganwadi, monitor. Draft: states and indicators are a starting point for discussion.
+magics_role_en: Camp Hb screening, referral to the Anganwadi and PHC, nutrition counselling at camps.
+privacy:
+  name_roles: [admin, coordinator, mo, doctor, jphn]
+  asha_scope: ward
+  aggregate_roles: [admin, coordinator, mo, doctor, jphn, ward, dso, scientist]
+roles:
+  review: [admin, coordinator, jphn, asha]
+  enrol: [admin, coordinator, jphn, asha]
+  record: [admin, coordinator, jphn, asha, mo]
+states:
+  - {key: identified, label_en: Identified, label_ml: കണ്ടെത്തി}
+  - {key: linked, label_en: Linked to the Anganwadi, label_ml: അങ്കണവാടിയുമായി ബന്ധിപ്പിച്ചു}
+  - {key: monitored, label_en: Monitored, label_ml: നിരീക്ഷണത്തിൽ}
+  - {key: exited, label_en: Exited, label_ml: പുറത്തായി, terminal: true, requires: [outcome], outcomes: [recovered, aged_out, moved_out, declined]}
+initial_state: identified
+transitions:
+  identified: [linked, exited]
+  linked: [monitored, exited]
+  monitored: [exited]
+screening:
+  eligibility:
+    any:
+      - {code: person.age, op: le, value: 5}
+      - {code: form.pregnant, op: "true", days: 280}
+      - {code: form.lactating, op: "true", days: 365}
+      - {code: camp.hb, op: lt, value: 11}
+  form:
+    - {key: pregnant, type: bool, label_en: Pregnant, label_ml: ഗർഭിണി}
+    - {key: lactating, type: bool, label_en: Breastfeeding, label_ml: മുലയൂട്ടുന്നു}
+    - {key: muac_cm, type: num, min: 5, max: 40, label_en: MUAC (cm), label_ml: MUAC}
+  rules:
+    - {key: anaemia, label_en: Anaemia (Hb under 11), label_ml: വിളർച്ച, when: {code: camp.hb, op: lt, value: 11, days: 365}}
+    - {key: wasting, weight: 2, label_en: Low MUAC, label_ml: കുറഞ്ഞ MUAC, when: {code: form.muac_cm, op: lt, value: 12.5}}
+    - {key: pregnant, label_en: Pregnant, label_ml: ഗർഭിണി, when: {code: form.pregnant, op: "true", days: 280}}
+  propose_when: {min_score: 1}
+referral_targets:
+  - {key: anganwadi, label_en: Anganwadi centre, label_ml: അങ്കണവാടി}
+  - {key: nrc, label_en: Nutrition rehabilitation centre, label_ml: പോഷക പുനരധിവാസ കേന്ദ്രം}
+indicators:
+  - {key: identified, label_en: Identified, label_ml: കണ്ടെത്തി, measure: {code: prog.nutrition.transition, agg: count_entities, op: eq, value: identified}}
+  - {key: anaemia, label_en: Anaemia flagged, label_ml: വിളർച്ച, measure: {code: prog.nutrition.factor, agg: count_entities, op: eq, value: anaemia}}
+exports:
+  - key: anganwadi_list
+    label_en: Referral list for the Anganwadi worker / ICDS supervisor
+    portal: Poshan Tracker (entered by the Anganwadi worker)
+    roles: [admin, coordinator, jphn]
+    pii: true
+    columns:
+      - {name: sl_no, source: row_no}
+      - {name: name, source: pii.name}
+      - {name: age, source: person.age}
+      - {name: sex, source: person.sex}
+      - {name: ward, source: ward.label}
+      - {name: reason, source: enrolment.factors}
+      - {name: poshan_tracker_id, source: enrolment.external_ref}

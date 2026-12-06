@@ -20,6 +20,10 @@ def ward_scope(db: Session, p: Principal) -> set[int] | None:
     if p.role not in SCOPED_ROLES:
         return None
     wards = {w for (w,) in db.query(AshaWard.ward_id).filter(AshaWard.username == p.username)}
+    if wards:     # households still waiting in a retired ward that was split between her wards (ward_review)
+        from .onboarding_models import GeoWardMap
+        wards |= {o for (o,) in db.query(GeoWardMap.old_ward_id).filter(GeoWardMap.new_ward_id.in_(wards),
+                                                                          GeoWardMap.old_ward_id.isnot(None))}
     return wards or None
 
 

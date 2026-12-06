@@ -91,7 +91,7 @@ Three pages sit beside the dashboard (links in the dashboard's tab bar, shown by
 
 | Page | Who | What |
 | --- | --- | --- |
-| `/onboarding` (Onboarding / ഓൺബോർഡിങ്) | admin, coordinator | Register camps and projects (IDs like `C-07-261213-1`), add LSGIs by Kerala LSGD code, ward names CSV, ASHA roster CSV (accounts with one-time passwords), custom fields |
+| `/onboarding` (Onboarding / ഓൺബോർഡിങ്) | admin, coordinator | Register camps and projects (IDs like `C-07-261213-1`), add LSGIs by Kerala LSGD code, ward names CSV, ASHA roster CSV (accounts with one-time passwords), custom fields; **Geography changes** tab: rename / switch off wards, delimitation with an old-to-new mapping (dry run, apply, ward review), ASHA edits, ward history ([docs/HOUSEHOLD_QR_MODULE.md](docs/HOUSEHOLD_QR_MODULE.md)) |
 | `/station-import` (Camp station import) | import: admin, coordinator, doctor; camp summary (counts): every signed-in role; follow-up list with names and phones: PII roles (an ASHA sees only her wards) | Registration register and counter tick-sheet uploads (check file, then confirm), camp summary, referral follow-up list. Workflow: [docs/SCAN_TO_EXCEL.md](docs/SCAN_TO_EXCEL.md) |
 | `/epidemic` (Epidemic response) | admin, coordinator, scientist, doctor, asha, jphn, mo, dso, ward, medcol | Weekly ward threat ranking, rules-drafted response plans (MO approves; DSO too for DSO-level alerts), tasks, follow-ups, situation reports, playbooks. [docs/EPIDEMIC_ENGINE_BUILD.md](docs/EPIDEMIC_ENGINE_BUILD.md) |
 

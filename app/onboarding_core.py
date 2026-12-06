@@ -138,6 +138,12 @@ def pad(v, n: int, field: str) -> str:
     return f"{int(s):0{n}d}"
 
 
+def active_ward(db: Session, lsgi_id: int, ward_no: str) -> GeoWard | None:
+    """The ACTIVE ward with this number (retired wards keep their numbers for history)."""
+    return (db.query(GeoWard).filter(GeoWard.lsgi_id == lsgi_id, GeoWard.ward_no == ward_no,
+                                     GeoWard.active.isnot(False)).first())
+
+
 def upsert_ward(db: Session, lsgi: GeoLsgi, ward_no, name_en: str | None = None, name_ml: str | None = None,
                 site_code: str | None = None, delimitation_year: int | None = None) -> tuple[GeoWard, bool]:
     """Create or update one ward. Blank names never wipe names already filled in."""
@@ -145,9 +151,15 @@ def upsert_ward(db: Session, lsgi: GeoLsgi, ward_no, name_en: str | None = None,
     sc = (site_code or "").strip().upper() or None
     if sc and not db.get(Site, sc):
         raise OnboardingError(f"Unknown site code {sc}.")
-    w = db.query(GeoWard).filter_by(lsgi_id=lsgi.id, ward_no=no).first()
+    w = active_ward(db, lsgi.id, no)
     created = w is None
     if created:
+        from .onboarding_models import GeoWardMeta
+        for old in db.query(GeoWard).filter_by(lsgi_id=lsgi.id, ward_no=no):
+            meta = db.get(GeoWardMeta, old.id)
+            if not (meta and meta.retired_set_id):
+                raise OnboardingError(f"Ward {int(no)} exists but is deactivated: reactivate it instead "
+                                      f"(Geography changes tab).", 409)
         w = GeoWard(lsgi_id=lsgi.id, ward_no=no, name_en="", active=True, delimitation_year=delimitation_year)
         db.add(w)
     if name_en and name_en.strip():

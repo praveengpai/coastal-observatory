@@ -1,0 +1,202 @@
+# Senior care: older person register (60+), ICOPE domains, referrals (NPHCE, palliative, Vayomithram), home visits.
+key: senior
+version: "1.0"
+status: active
+entity: person
+name_en: Senior care (older person register)
+name_ml: വയോജന പരിചരണം (വയോജന രജിസ്റ്റർ)
+short_en: Senior care
+owner_agency: NPHCE (MoHFW / NHM Kerala); Social Justice Department and Kerala Social Security Mission (Vayomithram); LSGI
+portal:
+  name: NPHCE / Vayomithram referral; LSGI older person register
+  mode: export_referral
+  ref_label_en: Referral / clinic ID
+  ref_label_ml: റഫറൽ നമ്പർ
+summary_en: >-
+  Everyone aged 60+ on record is proposed for the register. ICOPE domain results from camps (cognition, locomotion,
+  vitality, vision, hearing, mood), functional decline flags, living alone and caregiver availability set the priority.
+  Referral to the NPHCE / geriatric clinic, palliative care, Vayomithram or day care (Pakal Veedu), and a home visit
+  schedule for the ASHA.
+summary_ml: >-
+  60 വയസ്സിനു മുകളിലുള്ള എല്ലാവരും രജിസ്റ്ററിലേക്ക്. ICOPE ഫലങ്ങളും ഒറ്റയ്ക്ക് താമസവും നോക്കി മുൻഗണന;
+  NPHCE / പാലിയേറ്റീവ് / വയോമിത്രം റഫറൽ; ആശയുടെ ഗൃഹസന്ദർശനം.
+disclaimer_en: The priority comes from screening results; clinical assessment and care plans are by doctors.
+magics_role_en: >-
+  MAGICS (CEDAC) runs geriatric camps and the ICOPE screening, keeps the register with the ASHAs, links older people
+  to NPHCE clinics, palliative care and Vayomithram, and can enlist them in the silver economy (livelihood programme).
+
+privacy:
+  sensitivity: normal
+  name_roles: [admin, coordinator, mo, doctor, jphn, medcol]
+  asha_sees_names: true
+  asha_scope: ward
+  aggregate_roles: [admin, coordinator, mo, doctor, jphn, medcol, ward, dso, scientist]
+  suppress_below: 5
+
+roles:
+  screen: [admin, coordinator, doctor, mo, jphn, asha, medcol]
+  review: [admin, coordinator, doctor, mo, asha, medcol]
+  enrol: [admin, coordinator, doctor, mo, asha, medcol]
+  record: [admin, coordinator, doctor, mo, jphn, asha, medcol]
+  run: [admin, coordinator, mo]
+  facilities: [admin, coordinator, mo]
+
+states:
+  - {key: registered, label_en: On the register, label_ml: രജിസ്റ്ററിൽ}
+  - {key: assessed, label_en: ICOPE assessed, label_ml: ICOPE വിലയിരുത്തി}
+  - {key: in_care, label_en: Home visits (care plan), label_ml: ഗൃഹസന്ദർശനം}
+  - {key: referred, label_en: Referred, label_ml: റഫർ ചെയ്തു, requires: [facility]}
+  - key: exited
+    label_en: Off the register
+    label_ml: രജിസ്റ്ററിൽ നിന്ന് ഒഴിവാക്കി
+    terminal: true
+    requires: [outcome]
+    outcomes: [died, moved_out, declined, duplicate]
+initial_state: registered
+start_states: [registered, assessed]
+transitions:
+  registered: [assessed, referred, exited]
+  assessed: [in_care, referred, exited]
+  in_care: [referred, exited]
+  referred: [in_care, exited]
+
+fields:
+  - {key: caregiver, type: select, options: [none, spouse, child, other_family, paid, neighbour], label_en: Main caregiver, label_ml: പരിചരിക്കുന്നയാൾ}
+  - {key: adl_dependent, type: bool, label_en: Needs help with daily activities, label_ml: ദൈനംദിന കാര്യങ്ങൾക്ക് സഹായം}
+  - {key: pension, type: bool, label_en: Receives a social security pension, label_ml: ക്ഷേമ പെൻഷൻ}
+  - {key: willing_to_volunteer, type: bool, label_en: Willing to work or volunteer (silver economy), label_ml: ജോലി / സേവനത്തിന് തയ്യാർ}
+
+screening:
+  eligibility: {code: person.age, op: ge, value: 60}
+  form:
+    - {key: lives_alone, type: bool, label_en: Lives alone, label_ml: ഒറ്റയ്ക്ക് താമസം}
+    - {key: no_caregiver, type: bool, label_en: No one to help when ill, label_ml: അസുഖം വന്നാൽ സഹായിക്കാൻ ആളില്ല}
+    - {key: bedbound, type: bool, label_en: Bedridden / housebound, label_ml: കിടപ്പിലാണ് / വീട്ടിൽ ഒതുങ്ങി}
+  rules:
+    - {key: lives_alone, weight: 2, label_en: Lives alone, label_ml: ഒറ്റയ്ക്ക് താമസം,
+       when: {any: [{code: camp.lives_alone, op: "true"}, {code: form.lives_alone, op: "true"}]}}
+    - {key: no_caregiver, weight: 2, label_en: No caregiver, label_ml: പരിചരിക്കാൻ ആളില്ല, when: {code: form.no_caregiver, op: "true"}}
+    - {key: bedbound, weight: 3, label_en: Bedridden / housebound, label_ml: കിടപ്പിൽ,
+       when: {any: [{code: form.bedbound, op: "true"}, {code: camp.cfs, op: ge, value: 7}]}}
+    - {key: frailty, weight: 2, label_en: Frailty (CFS 5-6), label_ml: ദുർബലത, when: {code: camp.cfs, op: between, value: [5, 6]}}
+    - key: locomotion
+      weight: 1
+      label_en: "ICOPE locomotion: falls or slow walking"
+      label_ml: ചലനശേഷി
+      when:
+        any:
+          - {code: camp.falls_12m, op: ge, value: 2}
+          - {code: camp.fall_risk, op: eq, value: high}
+          - {code: camp.tug_seconds, op: ge, value: 14}
+    - key: cognition
+      weight: 1
+      label_en: "ICOPE cognition: positive screen"
+      label_ml: ഓർമ്മ
+      when: {any: [{code: camp.minicog, op: le, value: 2}, {code: camp.cognitive_concern, op: "true"}]}
+    - {key: mood, weight: 1, label_en: "ICOPE psychological: low mood", label_ml: മാനസികാവസ്ഥ, when: {code: camp.phq2, op: ge, value: 3}}
+    - key: vision
+      weight: 1
+      label_en: "ICOPE vision: cataract or retinopathy"
+      label_ml: കാഴ്ച
+      when: {any: [{code: camp.cataract, op: in, value: [r, l, both]}, {code: camp.retinopathy, op: in, value: [suspect, present]}]}
+    - {key: hearing, weight: 1, label_en: "ICOPE hearing: impaired", label_ml: കേൾവി, when: {code: camp.hearing_impaired, op: "true"}}
+    - key: vitality
+      weight: 1
+      label_en: "ICOPE vitality: low BMI or anaemia"
+      label_ml: പോഷണം
+      when: {any: [{code: camp.bmi, op: lt, value: 18.5}, {code: camp.hb, op: lt, value: 11}]}
+    - {key: needs_evac_help, weight: 1, label_en: Needs help to evacuate, label_ml: ഒഴിപ്പിക്കാൻ സഹായം, when: {code: camp.needs_evac_help, op: "true"}}
+  propose_when: {min_score: 0}      # every 60+ person is proposed; the factors set the priority
+  bands:
+    - {key: routine, min: 0, label_en: Routine, label_ml: സാധാരണ}
+    - {key: priority, min: 2, label_en: Priority, label_ml: മുൻഗണന}
+    - {key: high, min: 4, label_en: High priority, label_ml: ഉയർന്ന മുൻഗണന}
+
+referral_targets:
+  - {key: nphce_clinic, label_en: NPHCE geriatric clinic (CHC / THQ / DH), label_ml: NPHCE വയോജന ക്ലിനിക്}
+  - {key: memory_clinic, label_en: Memory clinic, label_ml: മെമ്മറി ക്ലിനിക്}
+  - {key: palliative, label_en: Palliative care unit (PHC / LSGI), label_ml: പാലിയേറ്റീവ് കെയർ}
+  - {key: vayomithram, label_en: Vayomithram (Kerala Social Security Mission), label_ml: വയോമിത്രം}
+  - {key: pakal_veedu, label_en: Day care centre (Pakal Veedu), label_ml: പകൽ വീട്}
+  - {key: eye_hearing, label_en: Eye / hearing services, label_ml: കണ്ണ് / കേൾവി}
+
+tasks:
+  - key: icope_visit
+    on_state: registered
+    owner_role: asha
+    first_due_days: 30
+    title_en: Home visit to complete the ICOPE screen and caregiver details
+    title_ml: ICOPE പരിശോധന പൂർത്തിയാക്കാൻ ഗൃഹസന്ദർശനം
+    form:
+      - {key: caregiver, type: select, options: [none, spouse, child, other_family, paid, neighbour], updates_field: true, label_en: Main caregiver, label_ml: പരിചരിക്കുന്നയാൾ}
+      - {key: adl_dependent, type: bool, updates_field: true, label_en: Needs help with daily activities, label_ml: സഹായം വേണം}
+      - {key: pension, type: bool, updates_field: true, label_en: Pension, label_ml: പെൻഷൻ}
+  - key: home_visit
+    on_state: in_care
+    owner_role: asha
+    first_due_days: 30
+    every_days: 90
+    count: 4
+    title_en: Quarterly home visit
+    title_ml: ത്രൈമാസ ഗൃഹസന്ദർശനം
+    form:
+      - {key: fell_since_last, type: bool, label_en: Fell since the last visit, label_ml: വീണു}
+      - {key: new_problem, type: bool, label_en: New health problem, label_ml: പുതിയ പ്രശ്നം}
+      - {key: meds_ok, type: bool, label_en: Taking medicines as advised, label_ml: മരുന്ന് കൃത്യം}
+  - key: referral_check
+    on_state: referred
+    owner_role: asha
+    first_due_days: 21
+    title_en: Check the referral was attended
+    title_ml: റഫറൽ പോയോ എന്ന് ഉറപ്പാക്കുക
+    form:
+      - {key: attended, type: bool, label_en: Attended, label_ml: പോയി}
+
+observations:
+  - {code: caregiver, type: text, label_en: "Senior: main caregiver", field: caregiver, allowed: [none, spouse, child, other_family, paid, neighbour]}
+  - {code: adl_dependent, type: bool, label_en: "Senior: needs help with daily activities", field: adl_dependent}
+  - {code: fell, type: bool, label_en: "Senior: fell since the last visit", task: home_visit, answer: fell_since_last}
+  - {code: referral_attended, type: bool, label_en: "Senior: referral attended", task: referral_check, answer: attended}
+
+indicators:
+  - {key: register, label_en: Older people on the register or proposed, label_ml: രജിസ്റ്ററിൽ, measure: {code: prog.senior.score, agg: count_entities}}
+  - {key: high, label_en: High priority, label_ml: ഉയർന്ന മുൻഗണന, measure: {code: prog.senior.band, agg: count_entities, op: eq, value: high}}
+  - {key: alone, label_en: Living alone, label_ml: ഒറ്റയ്ക്ക്, measure: {code: prog.senior.factor, agg: count_entities, op: eq, value: lives_alone}}
+  - {key: referred, label_en: Referred, label_ml: റഫർ ചെയ്തു, measure: {code: prog.senior.transition, agg: count_entities, op: eq, value: referred}}
+  - {key: attended, label_en: Share of referrals attended, label_ml: റഫറൽ പോയവർ, measure: {code: prog.senior.referral_attended, agg: share_true}}
+
+exports:
+  - key: referral_list
+    label_en: Referral list (NPHCE clinic / palliative / Vayomithram)
+    label_ml: റഫറൽ പട്ടിക
+    portal: NPHCE clinic, palliative unit or Vayomithram project (paper / e-mail list)
+    roles: [admin, coordinator, mo, doctor]
+    pii: true
+    states: [referred]
+    columns:
+      - {name: sl_no, source: row_no}
+      - {name: magics_ref, source: enrolment.id}
+      - {name: name, source: pii.name}
+      - {name: age, source: person.age}
+      - {name: sex, source: person.sex}
+      - {name: phone, source: pii.phone}
+      - {name: ward, source: ward.label}
+      - {name: referred_to, source: enrolment.facility}
+      - {name: referred_on, source: event.referred.on}
+      - {name: priority, source: enrolment.band}
+      - {name: icope_flags, source: enrolment.factors}
+      - {name: caregiver, source: field.caregiver}
+  - key: lsgi_summary
+    label_en: Older person register by ward (counts only)
+    label_ml: വാർഡ് തിരിച്ചുള്ള വയോജന എണ്ണം
+    portal: LSGI / Social Justice Department
+    level: ward
+    roles: [admin, coordinator, ward, mo]
+    columns:
+      - {name: ward, source: ward.label}
+      - {name: high_priority, source: count.band.high}
+      - {name: priority, source: count.band.priority}
+      - {name: lives_alone, source: count.factor.lives_alone}
+      - {name: bedbound, source: count.factor.bedbound}
+      - {name: cognition, source: count.factor.cognition}
+      - {name: total, source: count.total}

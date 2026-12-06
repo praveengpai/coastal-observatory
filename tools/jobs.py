@@ -64,6 +64,12 @@ if __name__ == "__main__":
         print("IDSP signals:", idsp.capture_signals(db), idsp.generate_alerts(db, codes))
         print("Epidemic engine:", run_epidemic(db))
         print("Brain:", run_brain(db))
+        try:
+            from app.programmes import jobs as prog_jobs
+            print("Programmes:", prog_jobs.run_all(db))
+        except Exception as exc:   # keep the other hourly jobs running
+            db.rollback()
+            print("Programmes job failed:", exc)
         from app import otp
         print("Expired one-time codes purged:", otp.purge_expired(db))
     elif job == "epidemic":

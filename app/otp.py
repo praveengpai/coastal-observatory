@@ -302,7 +302,8 @@ def available_channels() -> list:
     """Channels the page may offer."""
     ps = get_providers()
     if "any" in ps:
-        return ["sms"]
+        # The console provider only prints the code in the server log: never offer it to the public in production.
+        return [] if config.ENVIRONMENT == "production" and isinstance(ps["any"], ConsoleProvider) else ["sms"]
     return [c for c in CHANNELS if c in ps]
 
 

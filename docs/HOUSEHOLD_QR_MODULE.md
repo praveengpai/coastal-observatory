@@ -225,6 +225,38 @@ home's `/me`, `/report` and `/report-illness`; staff endpoints reject it.
   `hh_code` adds the person to the household. Onboarding (LSGD codes, ward names, ASHA roster): `/onboarding`.
 - Tests: `tests/test_e2e_camp_and_epidemic.py` walks seed -> roster -> camp -> public report -> response.
 
+### Geography change management (`/onboarding`, "Geography changes" tab; admin and coordinator)
+Household codes are permanent: the ward digits are the ward at issue; only `household.current_ward_id` changes
+(`issued_ward_id` is kept). Logic `app/onboarding_geo.py`, routes `app/ext_geo_changes.py`, tables in
+`app/onboarding_models.py` (`geo_ward_meta`, `geo_ward_set`, `geo_ward_set_ward`, `geo_ward_map`, `geo_change_log`,
+`asha_ward_history`).
+- **Ward numbers are unique among active wards only** (partial unique index on `geo_ward`), so a retired ward keeps
+  its row and number and a new ward set may reuse 1..N. Databases created earlier are upgraded in place on the first
+  call to one of these routes (`ensure_schema`, SQLite rebuild / PostgreSQL drop of the old UNIQUE).
+- **Edit a ward** (`PATCH /api/onboarding/wards/{id}`): names EN/ML, site; the number only while no household was
+  issued there. **Deactivate / reactivate** (`POST .../deactivate|reactivate`): deactivating is refused while
+  households or ASHAs are in the ward. Adding wards: Geography tab (`POST /api/onboarding/lsgi/{id}/wards`).
+- **Delimitation**: create a ward set (`POST /api/onboarding/lsgi/{id}/ward-sets`), add its wards (JSON or CSV) and the
+  old-to-new mapping (JSON `PUT .../map` or CSV `lsgd_code, old_ward_no, new_ward_no`, all-or-nothing; one old to
+  several new and several old to one new are both allowed). `GET .../preview` is a dry run (counts, blocking errors:
+  an old ward with households or ASHAs and no mapping; warnings: new wards nobody maps to). `POST .../apply`
+  `{"confirm": true}` in one transaction: old wards inactive (history), new wards created, households' current ward
+  moved by the mapping, ASHA assignments moved (primary unless the new ward already has a primary, then backup;
+  a backup stays backup), public ASHA contact switched off for the old wards, everything logged. A one-to-many
+  old ward sends its households to the **`ward_review`** queue (`GET /api/queues/ward_review`,
+  `GET|POST /api/onboarding/ward-review`); until settled they stay visible to the ASHAs of every candidate ward.
+  GPS-in-polygon assignment is not implemented (no ward polygons yet).
+- **ASHA edits**: add one (`POST /api/onboarding/asha`, same rules and one-time password as the CSV roster), change
+  ward / role (`PATCH /api/onboarding/asha-ward/{id}`), remove an assignment, deactivate (`POST
+  /api/onboarding/asha/{username}/deactivate`: account disabled, assignments ended with an end date in
+  `asha_ward_history`) and reactivate.
+- **History**: `GET /api/onboarding/lsgi/{id}/history[?ward_id=]` returns ward sets (versions), every ward ever, the
+  change log (who, when, what) and ended ASHA assignments.
+- Public page: the "code sent to my phone" option is hidden and `/api/public/otp/channels` returns `{"channels": []}`
+  when the OTP provider is the console one and `OBS_ENVIRONMENT=production` (the passcode stays). Emergency numbers:
+  108 and 112 show as verified; 1056 (Kerala DISHA) shows "to be confirmed" until an admin calls
+  `POST /api/admin/emergency/1056` (`{"confirmed": true}`, setting `emergency.1056_confirmed`).
+
 ### Deployment notes
 - **HTTPS is required.** Phone browsers allow the camera (barcode scanning) and GPS only on HTTPS pages.
 - **Set `OBS_PUBLIC_BASE_URL` before printing any household sticker.** It is printed inside every QR and cannot
