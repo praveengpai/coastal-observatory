@@ -107,6 +107,17 @@ Three pages sit beside the dashboard (links in the dashboard's tab bar, shown by
 - A public illness report (QR page, after the OTP) creates the ASHA's verification task at once.
 - Public ward level: `GET /api/public/epidemic/ward/{ward_id}` (level and advice only, rate-limited).
 
+## The Brain (all modules in one queryable layer)
+
+Every module (households, water, camp counters, registration, IDSP, illness reports, WASH survey, weather, epidemic
+engine, onboarding) declares its observation codes in one file under `app/brain/modules/`; the engine copies their
+coded values (ids only, never names or phones) into one observation store, hourly and on demand. One endpoint,
+`POST /api/brain/query`, answers measures × group-bys × filters × cohorts across modules with role visibility and
+small-cell suppression; `GET /api/brain/catalog` drives filter UIs and sliders. Outside data joins by CSV/XLSX
+upload or partner API keys, and two experimental models (ward-week water-borne illness baseline, household risk
+score) write back as observations. Details: [docs/BRAIN_ARCHITECTURE.md](docs/BRAIN_ARCHITECTURE.md).
+`python -m tools.jobs brain [--full]` refreshes by hand.
+
 ## Workdays lost
 
 Every illness report asks the same questions: days ill, the person's usual work, days unable to work,

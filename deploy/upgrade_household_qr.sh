@@ -66,6 +66,9 @@ say "6. Load Edavanakkad (16 wards), the 13 Dec Vypin camp and the public health
 $DC exec -T app python -m tools.seed_edavanakkad || echo "(seed_edavanakkad reported a problem; the app is running)"
 $DC exec -T app python -m tools.seed_public_content || echo "(seed_public_content reported a problem; the app is running)"
 
+say "6b. Build the Observatory brain (one observation store across all modules) and run the baseline models"
+$DC exec -T app python -m tools.jobs brain --full || echo "(brain refresh reported a problem; the app is running)"
+
 say "7. Web address kcoh.in in Caddy (automatic HTTPS)"
 if [ -f /etc/caddy/Caddyfile ]; then
   if grep -q "kcoh.in" /etc/caddy/Caddyfile; then
