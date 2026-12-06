@@ -1,0 +1,52 @@
+{
+  "key": "diarrhoea",
+  "title": "Acute diarrhoeal disease and suspected cholera",
+  "title_ml": "വയറിളക്ക രോഗവും സംശയിക്കുന്ന കോളറയും",
+  "banner": "DRAFT — must be approved by MO and DSO before use",
+  "diseases": ["add", "cholera"],
+  "alert_kinds": ["add_cluster", "immediate", "water_link", "baseline", "severe"],
+  "references": "IDSP case definitions; Kerala DHS acute diarrhoeal disease and cholera guidelines (to be attached by the MO).",
+  "actions": [
+    {"key": "mo_review", "kind": "office", "owner_role": "mo", "deadline_hours": 6,
+     "text_en": "Review the verified cases and line list; confirm the cluster area and whether stool samples are needed.",
+     "text_ml": "സ്ഥിരീകരിച്ച കേസുകളും ലൈൻ ലിസ്റ്റും പരിശോധിക്കുക; ക്ലസ്റ്റർ പ്രദേശവും മല സാമ്പിൾ ആവശ്യമുണ്ടോ എന്നും തീരുമാനിക്കുക."},
+    {"key": "stool_samples", "kind": "clinical", "owner_role": "mo", "deadline_hours": 24,
+     "text_en": "Stool samples / cholera RDT for new cases: MO to decide per state protocol.",
+     "text_ml": "പുതിയ കേസുകൾക്ക് മല സാമ്പിൾ / കോളറ RDT: സംസ്ഥാന പ്രോട്ടോക്കോൾ പ്രകാരം മെഡിക്കൽ ഓഫീസർ തീരുമാനിക്കും."},
+    {"key": "treatment", "kind": "clinical", "owner_role": "mo", "deadline_hours": 24,
+     "text_en": "Treatment and any chemoprophylaxis for contacts: MO to decide per state protocol (not ordered by this system).",
+     "text_ml": "ചികിത്സയും സമ്പർക്കത്തിലുള്ളവർക്കുള്ള പ്രതിരോധ മരുന്നും: സംസ്ഥാന പ്രോട്ടോക്കോൾ പ്രകാരം മെഡിക്കൽ ഓഫീസർ തീരുമാനിക്കും."},
+    {"key": "field_visit", "kind": "health", "owner_role": "jphn", "deadline_hours": 24,
+     "text_en": "Field visit to the cluster: active case search, check ORS and zinc at home, note the shared water sources.",
+     "text_ml": "ക്ലസ്റ്റർ പ്രദേശം സന്ദർശിക്കുക: പുതിയ രോഗികളെ കണ്ടെത്തുക, വീട്ടിൽ ORS, സിങ്ക് ഉണ്ടോ എന്ന് നോക്കുക, പൊതു ജലസ്രോതസ്സുകൾ രേഖപ്പെടുത്തുക."},
+    {"key": "chlorinate", "kind": "health", "owner_role": "jphn", "deadline_hours": 48,
+     "text_en": "Super-chlorinate the shared wells listed below after sampling; record the date on the well.",
+     "text_ml": "സാമ്പിൾ എടുത്ത ശേഷം താഴെ പറയുന്ന പൊതു കിണറുകൾ സൂപ്പർ ക്ലോറിനേറ്റ് ചെയ്യുക; തീയതി കിണറ്റിൽ രേഖപ്പെടുത്തുക."},
+    {"key": "advisory", "kind": "comms", "owner_role": "mo", "deadline_hours": 24,
+     "text_en": "Approve the Malayalam household advisory for the ward member (boil water, ORS, hand washing). No public message goes out without MO approval.",
+     "text_ml": "വാർഡ് അംഗത്തിനുള്ള മലയാളം അറിയിപ്പ് അംഗീകരിക്കുക (വെള്ളം തിളപ്പിക്കുക, ORS, കൈ കഴുകൽ). മെഡിക്കൽ ഓഫീസറുടെ അംഗീകാരമില്ലാതെ പൊതു അറിയിപ്പ് പോകില്ല."},
+    {"key": "magics_samples", "kind": "magics", "owner_role": "coordinator", "deadline_hours": 48,
+     "text_en": "MAGICS / NIO: collect and deliver water samples from the listed sources to the NIO lab; enter bottle codes.",
+     "text_ml": "MAGICS / NIO: പട്ടികയിലെ സ്രോതസ്സുകളിൽ നിന്ന് വെള്ളം സാമ്പിൾ എടുത്ത് NIO ലാബിൽ എത്തിക്കുക; ബോട്ടിൽ കോഡ് രേഖപ്പെടുത്തുക."},
+    {"key": "magics_stock", "kind": "magics", "owner_role": "coordinator", "deadline_hours": 24,
+     "text_en": "MAGICS: check and move ORS, zinc and chlorine stock to the sub-centre using the estimate below.",
+     "text_ml": "MAGICS: താഴെ നൽകിയ കണക്ക് പ്രകാരം ORS, സിങ്ക്, ക്ലോറിൻ സ്റ്റോക്ക് ഉപകേന്ദ്രത്തിൽ എത്തിക്കുക."},
+    {"key": "review_7d", "kind": "office", "owner_role": "mo", "deadline_hours": 168,
+     "text_en": "Review at 7 days: new cases, water results, follow-up outcomes; decide to close or continue.",
+     "text_ml": "7 ദിവസത്തിന് ശേഷം അവലോകനം: പുതിയ കേസുകൾ, ജല പരിശോധനാ ഫലം, തുടർ സന്ദർശന ഫലം; അവസാനിപ്പിക്കണോ തുടരണോ എന്ന് തീരുമാനിക്കുക."}
+  ],
+  "visit": {"owner_role": "asha", "deadline_hours": 48, "radius_m": 500,
+            "text_en": "Household visit: ask about diarrhoea in the past 2 weeks, give ORS and advice, check drinking water storage.",
+            "text_ml": "ഗൃഹ സന്ദർശനം: കഴിഞ്ഞ 2 ആഴ്ചയിലെ വയറിളക്കം അന്വേഷിക്കുക, ORS-ഉം ഉപദേശവും നൽകുക, കുടിവെള്ള സംഭരണം പരിശോധിക്കുക."},
+  "water_testing": {"owner_role": "jphn", "deadline_hours": 48},
+  "stock": [
+    {"item": "ORS sachets", "unit": "sachets", "per_household": 2, "per_case": 6},
+    {"item": "Zinc tablets (children under 5)", "unit": "strips", "per_child_u5": 1},
+    {"item": "Chlorine tablets", "unit": "tablets", "per_household": 30},
+    {"item": "Bleaching powder for wells", "unit": "kg", "per_source": 1}
+  ],
+  "advisory": {
+    "en": "Diarrhoea cases have been found in this area. Drink only boiled or chlorinated water, wash hands with soap, and start ORS early. Go to the health centre if there is blood in the stool, repeated vomiting or drowsiness.",
+    "ml": "ഈ പ്രദേശത്ത് വയറിളക്ക രോഗം കണ്ടെത്തിയിട്ടുണ്ട്. തിളപ്പിച്ചതോ ക്ലോറിനേറ്റ് ചെയ്തതോ ആയ വെള്ളം മാത്രം കുടിക്കുക, സോപ്പ് ഉപയോഗിച്ച് കൈ കഴുകുക, നേരത്തെ ORS തുടങ്ങുക. മലത്തിൽ രക്തം, ആവർത്തിച്ചുള്ള ഛർദ്ദി, മയക്കം എന്നിവ ഉണ്ടെങ്കിൽ ആരോഗ്യ കേന്ദ്രത്തിൽ പോകുക."
+  }
+}

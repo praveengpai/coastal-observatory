@@ -9,7 +9,8 @@ from datetime import date, datetime, timezone
 import requests
 from sqlalchemy.orm import Session
 
-from . import config, idsp, reports
+from . import config, ids, idsp, reports
+from .ext_contacts import save_whatsapp_choice
 from .models import (HomeVisit, Household, HouseholdSurvey, LabResult, Person, PersonPII, Registration,
                      ReportForm, Site, StationRecord, SyncState, WaterSample)
 
@@ -90,9 +91,17 @@ def _site(db: Session, code: str):
 def _household(db: Session, hh_id: str, site: str, lat=None, lon=None):
     if not hh_id:
         return
+    if ids.parse_household(hh_id):
+        # KL codes: only issued codes become households, and a form's GPS never sets their location
+        # (location comes from obs_tag_house or NIO, brief section 4)
+        from .households import find_or_issue
+        hh = find_or_issue(db, ids.normalise(hh_id), "kl")
+        if hh and not hh.site_code and site and db.get(Site, site):
+            hh.site_code = site
+        return
     hh = db.get(Household, hh_id)
     if not hh:
-        db.add(Household(hh_id=hh_id, site_code=site, lat=lat, lon=lon))
+        db.add(Household(hh_id=hh_id, site_code=site, lat=lat, lon=lon, code_scheme="legacy", status="active"))
         db.flush()
     elif lat and not hh.lat:
         hh.lat, hh.lon = lat, lon
@@ -167,17 +176,175 @@ def ingest_home_visit(db: Session, f: dict):
 
 def ingest_water_sample(db: Session, f: dict):
     site, hh = f.get("camp_site"), f.get("hh_id") if f.get("point_type") == "household" else None
+    if hh and ids.parse_household(hh):
+        hh = ids.normalise(hh)
     _site(db, site)
     lat, lon = _point(f.get("gps"))
     _household(db, hh, site, lat, lon)
-    sid = f.get("sample_id")
-    db.merge(WaterSample(
+    if hh and not db.get(Household, hh):
+        hh = None                                     # KL code that was never issued: not linked
+    sid = f.get("sample_code") or f.get("sample_id")
+    w = ids.parse_bottle(sid or "")
+    if w:
+        sid = w["code"]
+    existing = db.get(WaterSample, sid)
+    row = WaterSample(
         sample_id=sid, instance_id=f["_instance_id"], site_code=site, hh_id=hh, point_type=f.get("point_type"),
         source=f.get("source"), taken_at=f.get("taken_at"), collected_on=_date(f.get("today")), lat=lat, lon=lon,
         tds=_int(f.get("tds")), water_temp=_float(f.get("water_temp")), rain_48h=_bool(f.get("rain_48h")),
-        flooded_7d=_bool(f.get("flooded_7d")), to_lab=_bool(f.get("to_lab"))))
+        flooded_7d=_bool(f.get("flooded_7d")), to_lab=_bool(f.get("to_lab")))
+    if existing:     # keep links made by the household module
+        row.bottle_code, row.nio_record_id = existing.bottle_code, existing.nio_record_id
+        row.nio_lat, row.nio_lon, row.source_id = existing.nio_lat, existing.nio_lon, existing.source_id
+        row.hh_id = row.hh_id or existing.hh_id
+    if w:
+        row.bottle_code = sid
+    db.merge(row)
+    db.flush()
+    if w:
+        from .households import bottle_issued, link_bottle
+        from .queues import open_issue
+        if hh and ids.parse_household(hh):
+            link_bottle(db, db.get(Household, hh), sid, "this_house", "form", "odk", f.get("source"))
+        elif not bottle_issued(db, sid):
+            open_issue(db, "unknown_bottle", sid, {"form": "obs_water_sample"})
     if f.get("aquadip") in ("pos", "neg"):
         upsert_lab(db, sid, "aquadip", positive=f["aquadip"] == "pos", tested_on=_date(f.get("today")))
+
+
+# ------------------------------------------------------------------ household QR forms (brief section 7)
+
+ADDON_FIELDS_INT = ("members_total", "n_under5", "n_over60", "households_sharing", "ill_count", "workdays_lost",
+                    "schooldays_lost")
+
+
+def _geo_with_accuracy(v, acc_field=None):
+    """ODK geopoint as GeoJSON ({coordinates, properties.accuracy}) or as the "lat lon alt accuracy" string."""
+    lat = lon = acc = None
+    if isinstance(v, dict) and v.get("coordinates"):
+        lon, lat = float(v["coordinates"][0]), float(v["coordinates"][1])
+        acc = _float((v.get("properties") or {}).get("accuracy"))
+    elif isinstance(v, str) and v.strip():
+        parts = v.split()
+        if len(parts) >= 2:
+            lat, lon = _float(parts[0]), _float(parts[1])
+            acc = _float(parts[3]) if len(parts) >= 4 else None
+    if _float(acc_field) is not None:
+        acc = _float(acc_field)
+    return lat, lon, acc
+
+
+def _bottles(v) -> list[dict]:
+    if isinstance(v, list):
+        out = []
+        for item in v:
+            if isinstance(item, dict):
+                flat = {}
+
+                def walk(d):
+                    for k, x in d.items():
+                        if isinstance(x, dict):
+                            walk(x)
+                        else:
+                            flat[k] = x
+                walk(item)
+                out.append(flat)
+        return out
+    return []
+
+
+def _ingest_household_form(db: Session, f: dict, on_site: bool, survey: bool = False):
+    """Shared by obs_tag_house, obs_office_entry and the combined obs_household_survey (survey=True).
+    Returns (household, [compact bottle codes linked]) or None when the household code is bad."""
+    from fastapi import HTTPException
+    from .households import (activate, clean_symptoms, find_or_issue, link_bottle, resolve_bottle,
+                             resolve_code, save_addon)
+    from .imports import apply_nio_match
+    from .models import NioRecord
+    from .queues import open_issue
+    who = f.get("collector") or f.get("_submitter") or "odk"
+    code, kind = resolve_code(f.get("hh_code") or "")
+    hh = find_or_issue(db, code, kind) if kind != "invalid" else None
+    if not hh:
+        open_issue(db, "bad_code", (code or "(blank)")[:64], {"reason": "invalid code" if kind == "invalid"
+                                                              else "not issued / not on record",
+                                                              "instance_id": f["_instance_id"], "by": who})
+        return None
+    body = {k: f.get(k) for k in ("sticker_status", "head_name", "phone", "house_name", "landmark", "flat_no",
+                                  "premises_id")}
+    if _bool(f.get("consent")) is False:       # no consent: keep the visit, store no names or phone (as the CSV import)
+        for k in ("head_name", "phone", "house_name", "landmark"):
+            body[k] = None
+    if body.get("sticker_status") not in (None, "", "none", "printed", "pending", "on_wall", "inside_door", "refused"):
+        body["sticker_status"] = None
+    if on_site:
+        lat, lon, acc = _geo_with_accuracy(f.get("loc"), f.get("loc_accuracy_m"))
+        body.update(lat=lat, lon=lon, accuracy_m=acc, captured_at=f.get("end") or f.get("_submitted_at"))
+    try:
+        activate(db, hh, body, who, set_location=on_site)
+    except HTTPException:            # e.g. coordinates out of range: keep the visit, no location
+        activate(db, hh, {**body, "lat": None, "lon": None}, who, set_location=False)
+    if _bool(f.get("consent")) is not False:     # optional WhatsApp number for the one-time code
+        save_whatsapp_choice(db, hh.hh_id, f.get("wa_opt"), f.get("whatsapp"), f.get("phone"))
+    linked = []
+    for b in (_bottles(f.get("bottles")) if f.get("sample_taken") != "no" else []):
+        bc, bk = resolve_bottle(b.get("bottle_code") or "")
+        if bk == "invalid":
+            if b.get("bottle_code"):
+                open_issue(db, "bad_code", str(b["bottle_code"])[:64], {"reason": "invalid bottle code", "hh_id": hh.hh_id})
+            continue
+        scope = b.get("scope") if b.get("scope") in ("this_house", "shared") else "this_house"
+        link_bottle(db, hh, bc, scope, "form", who, b.get("source_kind") or None,
+                    collected_on=_date(f.get("collected_on") or f.get("today")))
+        linked.append(bc)
+    vals = {"collected_on": _date(f.get("collected_on") or f.get("today")) or
+            (_dt(f.get("_submitted_at")) or datetime.utcnow()).date(),
+            "consent": _bool(f.get("consent")), "ill_2wk": _bool(f.get("ill_2wk")),
+            "sampled_source_kind": f.get("sampled_source_kind") or None, "nio_record_ref": f.get("nio_record_ref") or None}
+    for k in ADDON_FIELDS_INT:
+        vals[k] = _int(f.get(k))
+    try:
+        vals["ill_symptoms"] = clean_symptoms(f.get("ill_symptoms"))
+    except ValueError:
+        vals["ill_symptoms"] = None
+    save_addon(db, hh.hh_id, vals, "phone" if on_site else "paper", who, instance_id=f["_instance_id"])
+    if vals["nio_record_ref"]:
+        rec = db.get(NioRecord, vals["nio_record_ref"])
+        if rec and rec.match_status != "matched":
+            apply_nio_match(db, rec, hh, reason="add-on reference", by=who)
+    return hh, linked
+
+
+def ingest_household_survey(db: Session, f: dict):
+    """Combined form: entry_mode on_site | office, form_scope full | addon_only, sample_taken yes | no.
+    Location only for on_site (the office path never reads `loc`). The WashSurvey row exists for full surveys
+    with consent; no consent keeps the visit and the bottles but stores no answers."""
+    from .wash_survey import save_survey
+    on_site = f.get("entry_mode") == "on_site"
+    res = _ingest_household_form(db, f, on_site=on_site, survey=True)
+    if res is None:
+        return
+    hh, bottles = res
+    scope = f.get("form_scope") if f.get("form_scope") in ("full", "addon_only") else "addon_only"
+    if _bool(f.get("consent")) is False:
+        scope = "addon_only"          # no consent: no NIO answers stored (any earlier row of this submission goes)
+    lat = lon = None
+    if on_site:
+        lat, lon, _acc = _geo_with_accuracy(f.get("loc"), f.get("loc_accuracy_m"))
+    save_survey(db, f["_instance_id"], hh.hh_id, f, entry_mode="on_site" if on_site else "office", form_scope=scope,
+                collected_on=_date(f.get("collected_on") or f.get("today")) or
+                (_dt(f.get("_submitted_at")) or datetime.utcnow()).date(),
+                collector=f.get("collector") or f.get("_submitter"), lat=lat, lon=lon, bottles=bottles,
+                submitted_at=_dt(f.get("_submitted_at")))
+
+
+def ingest_tag_house(db: Session, f: dict):
+    _ingest_household_form(db, f, on_site=True)
+
+
+def ingest_office_entry(db: Session, f: dict):
+    """Paper -> office. Never sets a location."""
+    _ingest_household_form(db, f, on_site=False)
 
 
 def upsert_lab(db: Session, sample_id: str, method: str, **values):
@@ -199,7 +366,11 @@ INGESTERS = {
     "obs_household_visit": ingest_home_visit,
     "obs_water_sample": ingest_water_sample,
     idsp.FORM_ID: ingest_idsp_s,
+    "obs_tag_house": ingest_tag_house,
+    "obs_office_entry": ingest_office_entry,
+    "obs_household_survey": ingest_household_survey,
 }
+EXPAND_REPEATS = {"obs_tag_house", "obs_office_entry", "obs_household_survey"}     # ask Central to inline the `bottles` repeat
 
 
 def ingest(db: Session, form_id: str, submission: dict):
@@ -236,6 +407,8 @@ class Central:
     def submissions(self, form_id: str, since: str | None = None, page: int = 500):
         skip = 0
         params = {"$top": page}
+        if form_id in EXPAND_REPEATS:
+            params["$expand"] = "*"
         if since:
             params["$filter"] = f"__system/submissionDate gt {since}"
         while True:

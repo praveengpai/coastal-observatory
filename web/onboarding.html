@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onboarding · Coastal One Health Observatory</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .onb-wrap{max-width:1100px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+  .onb-tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+  .onb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .onb-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500}
+  .onb-grid input,.onb-grid select{min-height:40px;font-size:15px}
+  .onb-grid .req::after{content:" *";color:var(--rust-d)}
+  .onb-cust{font-size:11px;color:var(--teal-d)}
+  .onb-creds{background:#FFF6DD;border:1px solid #E8B45A;padding:10px;border-radius:8px}
+  .onb-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .onb-grid label.onb-check{flex-direction:row;align-items:center;gap:8px}
+  .onb-grid label.onb-check input{min-height:auto;width:auto}
+  .onb-note{font-size:12px;color:#5B6B70}
+</style>
+</head>
+<body class="hhp">
+<div id="login" class="login" hidden>
+  <form id="login-form" class="card login-card" autocomplete="on">
+    <p class="lbl">CSIR-NIO · MAGICS / CEDAC</p>
+    <h1 data-i="title">Onboarding</h1>
+    <label for="u" data-i="username">Username</label>
+    <input id="u" name="username" autocomplete="username" required>
+    <label for="p" data-i="password">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" data-i="signin">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="onb-wrap" hidden>
+  <div class="hh-bar">
+    <a class="btn small" href="/" data-i="dashboard">Dashboard</a>
+    <strong data-i="title">Onboarding</strong>
+    <span class="hh-bar-r">
+      <button class="btn small" type="button" id="lang-btn" aria-label="Language">മലയാളം</button>
+      <button class="btn small" type="button" id="logout-btn" data-i="signout">Sign out</button>
+    </span>
+  </div>
+  <p class="onb-note" data-i="ml_note">Malayalam labels are machine-assisted; English is the reference.</p>
+  <div id="flash" class="hh-flash" role="status" aria-live="polite"></div>
+
+  <nav class="tabs onb-tabs" role="tablist">
+    <button class="btn small" role="tab" data-tab="camp" data-i="tab_camp">New camp</button>
+    <button class="btn small" role="tab" data-tab="geo" data-i="tab_geo">Geography</button>
+    <button class="btn small" role="tab" data-tab="asha" data-i="tab_asha">ASHA roster</button>
+    <button class="btn small" role="tab" data-tab="fields" data-i="tab_fields">Custom fields</button>
+  </nav>
+
+  <!-- New camp / project -->
+  <section class="card" data-panel="camp">
+    <h2 data-i="camp_h">Register a camp or project</h2>
+    <p class="onb-note" data-i="camp_help">The camp ID (C-district-YYMMDD-N) is made from the date and the first LSGI.</p>
+    <form id="camp-form">
+      <div class="onb-grid" id="camp-fields"></div>
+      <div class="onb-acts">
+        <button class="btn primary" type="submit" data-i="camp_save">Register</button>
+        <span id="camp-id-preview" class="mono"></span>
+      </div>
+    </form>
+    <h3 data-i="camp_list">Registered camps and projects</h3>
+    <div class="scroll"><table id="camp-table"></table></div>
+  </section>
+
+  <!-- Geography -->
+  <section class="card" data-panel="geo" hidden>
+    <h2 data-i="lsgi_h">Add an LSGI by LSGD code</h2>
+    <p class="onb-note" data-i="lsgi_help">G07036 = panchayat (LSGI 036); M07xxx = municipality (800 + serial); C07xxx = corporation (900 + serial).</p>
+    <form id="lsgi-form">
+      <div class="onb-grid">
+        <label><span class="req" data-i="lsgd_code">LSGD code</span><input name="lsgd_code" required placeholder="G07036"></label>
+        <label><span data-i="name_en">Name (English)</span><input name="name_en"></label>
+        <label><span data-i="name_ml">Name (Malayalam)</span><input name="name_ml"></label>
+        <label><span data-i="lgd_code">LGD code (optional)</span><input name="lgd_code"></label>
+        <label class="onb-check"><input type="checkbox" name="adopt"> <span data-i="adopt">Adopt an existing LSGI with this number</span></label>
+      </div>
+      <div class="onb-acts"><button class="btn primary" type="submit" data-i="lsgi_save">Save LSGI</button><span id="lsgd-preview" class="mono"></span></div>
+    </form>
+
+    <h2 data-i="wards_h">Wards</h2>
+    <div class="onb-grid">
+      <label><span data-i="pick_lsgi">LSGI</span><select id="geo-lsgi"></select></label>
+    </div>
+    <form id="ward-form">
+      <h3 data-i="ward_one">Add or update one ward</h3>
+      <div class="onb-grid" id="ward-fields"></div>
+      <div class="onb-acts"><button class="btn primary" type="submit" data-i="ward_save">Save ward</button></div>
+    </form>
+    <h3 data-i="ward_csv">Upload wards (CSV)</h3>
+    <div class="onb-acts">
+      <button class="btn small" type="button" data-template="wards" data-i="dl_template">Download template</button>
+      <input type="file" id="ward-file" accept=".csv,text/csv">
+      <button class="btn" type="button" id="ward-upload" data-i="upload">Upload</button>
+    </div>
+    <div id="ward-errors"></div>
+    <div class="scroll"><table id="ward-table"></table></div>
+  </section>
+
+  <!-- ASHA roster -->
+  <section class="card" data-panel="asha" hidden>
+    <h2 data-i="asha_h">ASHA roster</h2>
+    <p class="onb-note" data-i="asha_help">Columns: lsgd_code (or lsgi_no), ward_no, ward_name, asha_name, asha_phone, role (primary or backup). New ASHAs get an account (username asha + phone) and a one-time password shown only once below.</p>
+    <div class="onb-acts">
+      <button class="btn small" type="button" data-template="asha_roster" data-i="dl_template">Download template</button>
+      <input type="file" id="asha-file" accept=".csv,text/csv">
+      <button class="btn" type="button" id="asha-upload" data-i="upload">Upload</button>
+    </div>
+    <div id="asha-creds"></div>
+    <div id="asha-errors"></div>
+    <h3 data-i="asha_list">Assignments</h3>
+    <div class="scroll"><table id="asha-table"></table></div>
+  </section>
+
+  <!-- Custom fields -->
+  <section class="card" data-panel="fields" hidden>
+    <h2 data-i="fields_h">Custom fields</h2>
+    <p class="onb-note" data-i="fields_help">New fields appear on these forms and in the CSV templates from now on.</p>
+    <form id="field-form">
+      <div class="onb-grid">
+        <label><span class="req" data-i="entity">For</span><select name="entity">
+          <option value="camp" data-i="e_camp">Camp</option><option value="ward" data-i="e_ward">Ward</option>
+          <option value="asha" data-i="e_asha">ASHA</option><option value="household" data-i="e_household">Household</option></select></label>
+        <label><span class="req" data-i="key">Key (a-z, 0-9, _)</span><input name="key" required pattern="[a-z][a-z0-9_]{1,39}"></label>
+        <label><span class="req" data-i="label_en">Label (English)</span><input name="label_en" required></label>
+        <label><span data-i="label_ml">Label (Malayalam)</span><input name="label_ml"></label>
+        <label><span data-i="type">Type</span><select name="type">
+          <option value="text">text</option><option value="number">number</option><option value="date">date</option>
+          <option value="yes_no">yes_no</option><option value="select">select</option></select></label>
+        <label><span data-i="options">Options (for select, comma-separated)</span><input name="options"></label>
+        <label><span data-i="order">Order</span><input name="order" type="number" value="0"></label>
+        <label class="onb-check"><input type="checkbox" name="required"> <span data-i="required">Required</span></label>
+      </div>
+      <div class="onb-acts"><button class="btn primary" type="submit" data-i="field_save">Add field</button>
+        <button class="btn small" type="button" data-template="household_custom" data-i="dl_hh_template">Household values template</button>
+        <input type="file" id="hh-file" accept=".csv,text/csv"><button class="btn small" type="button" id="hh-upload" data-i="upload_hh">Upload household values</button></div>
+    </form>
+    <div id="hh-errors"></div>
+    <div class="scroll"><table id="field-table"></table></div>
+  </section>
+</div>
+<script src="/static/onboarding.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "key": "jaundice",
+  "title": "Acute jaundice (hepatitis A / E) and typhoid",
+  "title_ml": "മഞ്ഞപ്പിത്തം (ഹെപ്പറ്റൈറ്റിസ് എ / ഇ), ടൈഫോയ്ഡ്",
+  "banner": "DRAFT — must be approved by MO and DSO before use",
+  "diseases": ["hepatitis", "typhoid"],
+  "alert_kinds": ["jaundice_cluster", "water_link", "severe"],
+  "references": "IDSP case definitions; Kerala DHS viral hepatitis and enteric fever guidelines (to be attached by the MO).",
+  "actions": [
+    {"key": "mo_review", "kind": "office", "owner_role": "mo", "deadline_hours": 12,
+     "text_en": "Review the verified cases; confirm whether hepatitis A/E IgM or blood culture (typhoid) samples are needed.",
+     "text_ml": "സ്ഥിരീകരിച്ച കേസുകൾ പരിശോധിക്കുക; ഹെപ്പറ്റൈറ്റിസ് IgM അല്ലെങ്കിൽ ബ്ലഡ് കൾച്ചർ (ടൈഫോയ്ഡ്) ആവശ്യമുണ്ടോ എന്ന് തീരുമാനിക്കുക."},
+    {"key": "clinical", "kind": "clinical", "owner_role": "mo", "deadline_hours": 24,
+     "text_en": "Testing, treatment, and any vaccination of contacts: MO to decide per state protocol (not ordered by this system).",
+     "text_ml": "പരിശോധന, ചികിത്സ, സമ്പർക്കത്തിലുള്ളവർക്കുള്ള വാക്സിനേഷൻ: സംസ്ഥാന പ്രോട്ടോക്കോൾ പ്രകാരം മെഡിക്കൽ ഓഫീസർ തീരുമാനിക്കും."},
+    {"key": "food_water", "kind": "health", "owner_role": "jphn", "deadline_hours": 48,
+     "text_en": "Inspect shared wells, tanker supply and food / juice stalls used by the cases; chlorinate wells after sampling.",
+     "text_ml": "രോഗികൾ ഉപയോഗിക്കുന്ന പൊതു കിണറുകൾ, ടാങ്കർ വെള്ളം, ഭക്ഷണ / ജ്യൂസ് കടകൾ പരിശോധിക്കുക; സാമ്പിളിന് ശേഷം കിണർ ക്ലോറിനേറ്റ് ചെയ്യുക."},
+    {"key": "case_search", "kind": "health", "owner_role": "jphn", "deadline_hours": 72,
+     "text_en": "Active search for yellow eyes, dark urine or fever over 3 days in the area (incubation is long: repeat after 2 weeks).",
+     "text_ml": "പ്രദേശത്ത് കണ്ണിലെ മഞ്ഞനിറം, ഇരുണ്ട മൂത്രം, 3 ദിവസത്തിലധികം പനി എന്നിവ അന്വേഷിക്കുക (2 ആഴ്ചയ്ക്ക് ശേഷം ആവർത്തിക്കുക)."},
+    {"key": "advisory", "kind": "comms", "owner_role": "mo", "deadline_hours": 24,
+     "text_en": "Approve the Malayalam advisory (boiled water, avoid cut fruit and street drinks, no self-medication).",
+     "text_ml": "മലയാളം അറിയിപ്പ് അംഗീകരിക്കുക (തിളപ്പിച്ച വെള്ളം, മുറിച്ച പഴങ്ങളും വഴിയോര പാനീയങ്ങളും ഒഴിവാക്കുക, സ്വയം ചികിത്സ ഒഴിവാക്കുക)."},
+    {"key": "magics_samples", "kind": "magics", "owner_role": "coordinator", "deadline_hours": 48,
+     "text_en": "MAGICS / NIO: sample the listed sources and deliver to the NIO lab; enter bottle codes.",
+     "text_ml": "MAGICS / NIO: പട്ടികയിലെ സ്രോതസ്സുകളിൽ നിന്ന് സാമ്പിൾ എടുത്ത് NIO ലാബിൽ എത്തിക്കുക; ബോട്ടിൽ കോഡ് രേഖപ്പെടുത്തുക."},
+    {"key": "review_14d", "kind": "office", "owner_role": "mo", "deadline_hours": 336,
+     "text_en": "Review at 14 days (long incubation): new cases, lab results, water results; decide to close or continue.",
+     "text_ml": "14 ദിവസത്തിന് ശേഷം അവലോകനം: പുതിയ കേസുകൾ, ലാബ് ഫലം, ജല പരിശോധന; അവസാനിപ്പിക്കണോ തുടരണോ എന്ന് തീരുമാനിക്കുക."}
+  ],
+  "visit": {"owner_role": "asha", "deadline_hours": 72, "radius_m": 500,
+            "text_en": "Household visit: ask about yellow eyes, dark urine or long fever; advise boiled water; note the drinking-water source.",
+            "text_ml": "ഗൃഹ സന്ദർശനം: കണ്ണിലെ മഞ്ഞനിറം, ഇരുണ്ട മൂത്രം, നീണ്ട പനി എന്നിവ അന്വേഷിക്കുക; തിളപ്പിച്ച വെള്ളം ഉപദേശിക്കുക; കുടിവെള്ള സ്രോതസ്സ് രേഖപ്പെടുത്തുക."},
+  "water_testing": {"owner_role": "jphn", "deadline_hours": 48},
+  "stock": [
+    {"item": "Chlorine tablets", "unit": "tablets", "per_household": 30},
+    {"item": "Bleaching powder for wells", "unit": "kg", "per_source": 1},
+    {"item": "Advisory leaflets (Malayalam)", "unit": "leaflets", "per_household": 1}
+  ],
+  "advisory": {
+    "en": "Jaundice cases have been found in this area. Drink only boiled water, avoid cut fruit and drinks from roadside stalls, and see the health centre for yellow eyes or dark urine. Do not take remedies without advice.",
+    "ml": "ഈ പ്രദേശത്ത് മഞ്ഞപ്പിത്തം കണ്ടെത്തിയിട്ടുണ്ട്. തിളപ്പിച്ച വെള്ളം മാത്രം കുടിക്കുക, മുറിച്ച പഴങ്ങളും വഴിയോര പാനീയങ്ങളും ഒഴിവാക്കുക, കണ്ണിൽ മഞ്ഞനിറമോ ഇരുണ്ട മൂത്രമോ ഉണ്ടെങ്കിൽ ആരോഗ്യ കേന്ദ്രത്തിൽ കാണിക്കുക. ഉപദേശമില്ലാതെ മരുന്നുകൾ കഴിക്കരുത്."
+  }
+}

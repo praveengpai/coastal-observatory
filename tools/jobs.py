@@ -1,13 +1,26 @@
-"""Scheduled jobs, run from cron inside the app container (see deploy/crontab).
+"""Scheduled jobs, run from the scheduler service in docker-compose.yml (loops of sleep + run).
 
     python -m tools.jobs sync      # pull new ODK submissions (every 15 minutes)
     python -m tools.jobs weather   # refresh the 7-day forecast, and IMD once access is set up (twice a day)
-    python -m tools.jobs rules     # draft advisories and ward decisions; IDSP signals and alerts (hourly)
+    python -m tools.jobs rules     # hourly: draft advisories and ward decisions; IDSP signals and alerts; then the
+                                   # epidemic engine (weekly ranking, alerts -> responses, follow-ups, 48 h sitreps,
+                                   # evaluations); expired one-time codes are purged
+    python -m tools.jobs epidemic  # the epidemic engine only (add --rank to force a ranking now)
 """
 import sys
 
 from app import analytics, config, idsp, imd, rules, sources
 from app.db import SessionLocal, init_db
+
+
+def run_epidemic(db, force_rank: bool = False) -> dict:
+    from app import epidemic_jobs
+    try:
+        return epidemic_jobs.run_all(db, force_rank=force_rank)
+    except Exception as exc:          # keep the other hourly jobs independent of the engine
+        db.rollback()
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
 
 if __name__ == "__main__":
     job = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -29,5 +42,10 @@ if __name__ == "__main__":
         codes = [s.code for s in analytics.site_codes(db)]
         print(rules.generate(db, codes))
         print("IDSP signals:", idsp.capture_signals(db), idsp.generate_alerts(db, codes))
+        print("Epidemic engine:", run_epidemic(db))
+        from app import otp
+        print("Expired one-time codes purged:", otp.purge_expired(db))
+    elif job == "epidemic":
+        print(run_epidemic(db, force_rank="--rank" in sys.argv))
     else:
         raise SystemExit(__doc__)

@@ -1,0 +1,2 @@
+camp_id,op_no,sheet_no,row_no,ecg_done,ecg_result,ecg_refer,remarks
+C-07-261213-1,000,1,1,1,normal,0,EXAMPLE ROW - DELETE BEFORE UPLOAD

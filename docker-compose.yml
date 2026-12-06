@@ -19,6 +19,7 @@ services:
       OBS_DATABASE_URL: postgresql+psycopg://observatory:${OBS_DB_PASSWORD}@db:5432/observatory
     depends_on: [db]
     ports: ["127.0.0.1:8000:8000"]     # reached through Caddy (install_vps.sh) or the nginx profile
+    volumes: [uploads:/srv/observatory/uploads]    # bottle photos (household QR module)
     networks: [internal]
 
   jobs:
@@ -60,6 +61,7 @@ services:
 
 volumes:
   dbdata:
+  uploads:
 
 networks:
   internal:

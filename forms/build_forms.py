@@ -3,14 +3,22 @@
 obs_camp_registration : welcome desk + waiting-area questionnaire; adds each person to the phones' household list
 obs_camp_station      : measurements, eye, dental, geriatric and doctor stations
 obs_household_visit   : ASHA and volunteer visits between camps
-obs_water_sample      : water samples and Aquadip results
+obs_water_sample      : water samples and Aquadip results (W and WS- bottle codes)
+obs_tag_house         : on-site household QR tagging, location, bottles and MAGICS add-on questions
+obs_office_entry      : the same, typed from paper at the office (no location)
+obs_household_survey  : ONE form for every household visit, with or without water sampling: on site or office,
+                        NIO's WASH survey (full) or the MAGICS add-on only (questions come from app/nio_schema.py)
 obs_report_*          : household reports (scan the door sticker, pick or add the person, report);
                         report_form_template.xlsx is the starting point for new report forms
 """
+import os
 import sys
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.worksheet.table import Table
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # run as: python forms/build_forms.py DIR
+from app import nio_schema  # noqa: E402  (NIO's question schema; also used by the NIO-format export)
 
 OUT = sys.argv[1]
 
@@ -47,6 +55,29 @@ NONE_MSG_ML = "'ഒന്നുമില്ല' മറ്റ് ഉത്തര�
 
 PERSON_RE = "regex(., '^OBS-P-[0-9]{6}$')"
 HH_RE = "regex(., '^[A-Z]{2,4}-[0-9]{3}$')"
+
+# Household QR module: code normalisation done on the phone (the server re-checks with the Verhoeff digit).
+HHKL_RE = r"^KL[0-9]{13}$|^[A-Z]{2,5}-[0-9]{3,4}$"
+BOTTLE_RE = r"^W[0-9]{9}$|^WS-[0-9]{6}$"
+
+
+LOWER, UPPER = "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+def hh_norm(x):
+    """Strip a scanned QR URL (.../h/CODE) to the code, upper-case it, drop hyphens from KL codes
+    (legacy codes like CVB-014 keep theirs). Only XPath functions that JavaRosa has (no replace())."""
+    after = f"if(contains({x}, '/h/'), substring-after({x}, '/h/'), {x})"
+    core = f"translate(substring-before(concat({after}, '?'), '?'), '{LOWER}/ ', '{UPPER}')"
+    return f"if(starts-with({core}, 'KL'), translate({core}, '-', ''), {core})"
+
+
+def bottle_norm(x):
+    """W26-000123-5 -> W260001235 (upper-cased, spaces dropped); legacy WS-000123 is kept as is."""
+    core = f"translate({x}, '{LOWER} ', '{UPPER}')"
+    return f"if(starts-with({core}, 'WS'), {core}, translate({core}, '-', ''))"
+
+
 
 # ---------------------------------------------------------------- shared blocks
 
@@ -752,13 +783,15 @@ def form_water_sample():
     s += [
         q("begin_group", "sample", "Sample", "സാമ്പിൾ", app="field-list"),
         q("barcode", "sample_id", "Scan the bottle label", "കുപ്പിയിലെ ലേബൽ സ്കാൻ ചെയ്യുക", req="yes",
-          con="regex(., '^WS-[0-9]{6}$')", cmsg_en="This is not a sample bottle label (format WS-000123).",
-          cmsg_ml="ഇത് സാമ്പിൾ കുപ്പിയുടെ ലേബൽ അല്ല (ഉദാ: WS-000123)."),
+          con=f"regex({bottle_norm('.')}, '{BOTTLE_RE}')",
+          cmsg_en="This is not a sample bottle label (format W26-000123-5 or WS-000123).",
+          cmsg_ml="ഇത് സാമ്പിൾ കുപ്പിയുടെ ലേബൽ അല്ല (ഉദാ: W26-000123-5 അല്ലെങ്കിൽ WS-000123)."),
         q("select_one sample_src", "source", "Water source", "വെള്ളത്തിന്റെ ഉറവിടം", req="yes"),
         q("select_one sample_point", "taken_at", "Taken from", "എവിടെ നിന്ന് എടുത്തു", req="yes"),
         q("geopoint", "gps", "Location of the source", "ഉറവിടത്തിന്റെ സ്ഥാനം", req="yes",
           hen="Stand next to the well or tap.", hml="കിണറിനോ ടാപ്പിനോ അടുത്ത് നിൽക്കുക."),
         q("end_group", "sample"),
+        q("calculate", "sample_code", calc=bottle_norm("${sample_id}")),
         q("calculate", "sampled_at", calc="now()"),
         q("begin_group", "field", "Field readings", "സ്ഥലത്തെ അളവുകൾ", app="field-list"),
         q("integer", "tds", "TDS (mg/L)", "TDS (mg/L)", con=". >= 0 and . <= 50000"),
@@ -804,8 +837,344 @@ def form_water_sample():
         ("pos", "Positive (contaminated)", "പോസിറ്റീവ് (മലിനം)"), ("neg", "Negative", "നെഗറ്റീവ്"),
         ("not_done", "Not tested here", "ഇവിടെ പരിശോധിച്ചില്ല")]]
     settings = {"form_title": "Observatory: water sample", "form_id": "obs_water_sample",
-                "version": "2026102401", "default_language": "English (en)",
+                "version": "2026120601", "default_language": "English (en)",
                 "instance_name": "concat(${sample_id}, ' · ', ${camp_site})"}
+    return s, ch, settings
+
+
+# ================================================================ HOUSEHOLD QR FORMS
+
+SOURCE_KINDS = [
+    ("piped", "Piped supply (KWA)", "പൈപ്പ് വെള്ളം (KWA)"), ("open_well", "Open well", "തുറന്ന കിണർ"),
+    ("borewell", "Borewell", "കുഴൽക്കിണർ"), ("public_well", "Public well", "പൊതു കിണർ"),
+    ("public_tap", "Public tap", "പൊതു ടാപ്പ്"), ("tanker", "Tanker", "ടാങ്കർ വെള്ളം"),
+    ("sump", "Sump or tank", "സംപ് / ടാങ്ക്"), ("pond", "Pond", "കുളം"),
+    ("backwater", "Backwater or canal", "കായൽ / കനാൽ"), ("packaged", "Bottled or can water", "കുപ്പി / കാൻ വെള്ളം"),
+    ("other", "Other", "മറ്റുള്ളവ")]
+
+HH_CODE_TXT = "Household code, e.g. KL-07-045-012-0234-4 (hyphens optional) or an older code like CVB-014."
+
+
+def qr_code_block(scan_default, with_scan=True):
+    """Household code: scan (QR URL or barcode) or type; `hh_code` ends up as the clean code."""
+    con = f"regex({hh_norm('.')}, '{HHKL_RE}')"
+    msg_en = "This is not a household code (format KL-07-045-012-0234-4 or CVB-014)."
+    msg_ml = "ഇത് വീടിന്റെ കോഡ് അല്ല (ഉദാ: KL-07-045-012-0234-4 അല്ലെങ്കിൽ CVB-014)."
+    rows = [q("select_one id_method", "hh_method", "Household code: scan or type?",
+              "വീടിന്റെ കോഡ്: സ്കാൻ ചെയ്യണോ ടൈപ്പ് ചെയ്യണോ?", req="yes", default=scan_default)]
+    rows += [
+        q("barcode", "hh_scan", "Scan the household QR sticker", "വീടിന്റെ QR സ്റ്റിക്കർ സ്കാൻ ചെയ്യുക", req="yes",
+          rel="${hh_method}='scan'", con=con, cmsg_en=msg_en, cmsg_ml=msg_ml,
+          hen="The full web address in the QR is fine; the code is picked out automatically.",
+          hml="QR-ലെ മുഴുവൻ വെബ് വിലാസം ആയാലും മതി; കോഡ് തനിയെ എടുക്കും."),
+        q("text", "hh_typed", "Type the household code", "വീടിന്റെ കോഡ് ടൈപ്പ് ചെയ്യുക", hen=HH_CODE_TXT,
+          hml="ഉദാ: KL-07-045-012-0234-4 (ഹൈഫൻ വേണമെന്നില്ല) അല്ലെങ്കിൽ CVB-014", req="yes",
+          rel="${hh_method}='type'", con=con, cmsg_en=msg_en, cmsg_ml=msg_ml),
+        q("calculate", "hh_code", calc=hh_norm("if(${hh_method}='scan', ${hh_scan}, ${hh_typed})")),
+    ]
+    return rows
+
+
+def addon_block():
+    """The MAGICS add-on questions (brief 5.5); flat field names, gated on consent."""
+    G = "${consent}='yes'"
+    ill = "${consent}='yes' and ${ill_2wk}='yes'"
+    return [
+        q("select_one yes_no", "consent",
+          "May we ask a few questions about the household's health and water, and use the answers without names for the study? "
+          "Care and water testing are the same whether or not you agree.",
+          "വീട്ടിലെ ആരോഗ്യത്തെയും വെള്ളത്തെയും കുറിച്ച് ചില ചോദ്യങ്ങൾ ചോദിക്കാനും ഉത്തരങ്ങൾ പേരില്ലാതെ പഠനത്തിന് ഉപയോഗിക്കാനും സമ്മതമാണോ? "
+          "സമ്മതിച്ചാലും ഇല്ലെങ്കിലും ചികിത്സയും ജല പരിശോധനയും ഒരുപോലെ ലഭിക്കും.", req="yes", app="horizontal-compact"),
+        q("integer", "members_total", "Number of people living in this house", "ഈ വീട്ടിൽ താമസിക്കുന്നവരുടെ എണ്ണം",
+          req="yes", rel=G, con=". >= 1 and . <= 60"),
+        q("integer", "n_under5", "How many are under 5 years?", "5 വയസ്സിൽ താഴെയുള്ളവർ എത്ര?", req="yes", rel=G,
+          con=". >= 0 and . <= ${members_total}",
+          cmsg_en="Cannot be more than the number of people in the house.",
+          cmsg_ml="വീട്ടിലെ ആകെ ആളുകളെക്കാൾ കൂടാൻ പാടില്ല."),
+        q("integer", "n_over60", "How many are 60 years or above?", "60 വയസ്സോ അതിനു മുകളിലോ ഉള്ളവർ എത്ര?", req="yes", rel=G,
+          con=". >= 0 and (. + ${n_under5}) <= ${members_total}",
+          cmsg_en="Under-5s plus 60-and-above cannot be more than the number of people in the house.",
+          cmsg_ml="5 വയസ്സിൽ താഴെയുള്ളവരും 60-ന് മുകളിലുള്ളവരും കൂടി ആകെ ആളുകളെക്കാൾ കൂടാൻ പാടില്ല."),
+        q("integer", "households_sharing", "How many households share the main drinking-water source?",
+          "പ്രധാന കുടിവെള്ള ഉറവിടം എത്ര വീടുകൾ പങ്കിടുന്നു?", hen="Enter 1 if only this house uses it.",
+          hml="ഈ വീട് മാത്രമാണെങ്കിൽ 1 നൽകുക.", req="yes", rel=G, con=". >= 1 and . <= 500"),
+        q("select_one source_kind", "sampled_source_kind", "Main source of drinking water",
+          "കുടിവെള്ളത്തിന്റെ പ്രധാന ഉറവിടം", req="yes", rel=G),
+        q("select_one yes_no", "ill_2wk", "Has anyone in the house been ill with diarrhoea, vomiting, fever or jaundice in the past 2 weeks?",
+          "കഴിഞ്ഞ 2 ആഴ്ചയിൽ വീട്ടിൽ ആർക്കെങ്കിലും വയറിളക്കം, ഛർദ്ദി, പനി, മഞ്ഞപ്പിത്തം എന്നിവ ഉണ്ടായോ?",
+          req="yes", rel=G, app="horizontal-compact"),
+        q("integer", "ill_count", "How many people were ill?", "എത്ര പേർക്ക് അസുഖം ഉണ്ടായി?", req="yes", rel=ill,
+          con=". >= 1 and . <= ${members_total}", cmsg_en="Must be between 1 and the number of people in the house.",
+          cmsg_ml="1-നും വീട്ടിലെ ആകെ ആളുകൾക്കും ഇടയിൽ ആയിരിക്കണം."),
+        q("select_multiple symptom", "ill_symptoms", "What illness?", "ഏത് അസുഖം?", req="yes", rel=ill),
+        q("integer", "workdays_lost", "Workdays lost because of illness (all people together)",
+          "അസുഖം കാരണം നഷ്ടപ്പെട്ട ജോലി ദിവസങ്ങൾ (എല്ലാവരും ചേർന്ന്)", req="yes", rel=ill, con=". >= 0 and . <= 1000"),
+        q("integer", "schooldays_lost", "School days lost because of illness (all children together)",
+          "അസുഖം കാരണം നഷ്ടപ്പെട്ട സ്കൂൾ ദിവസങ്ങൾ (എല്ലാ കുട്ടികളും ചേർന്ന്)", req="yes", rel=ill, con=". >= 0 and . <= 1000"),
+    ]
+
+
+def qr_choices():
+    ch = common_choices()
+    ch += [c("sticker", n, en, ml) for n, en, ml in [
+        ("on_wall", "On the outside wall", "പുറം ഭിത്തിയിൽ ഒട്ടിച്ചു"),
+        ("inside_door", "Inside the door", "വാതിലിനകത്ത് ഒട്ടിച്ചു"),
+        ("pending", "Not yet put up", "ഇതുവരെ ഒട്ടിച്ചില്ല"),
+        ("refused", "Household refused", "വീട്ടുകാർ വിസമ്മതിച്ചു")]]
+    ch += [c("wa_opt", "same", "Same as the phone number", "ഫോൺ നമ്പർ തന്നെ"),
+           c("wa_opt", "other", "A different number", "മറ്റൊരു നമ്പർ"),
+           c("wa_opt", "none", "No WhatsApp", "വാട്സ്ആപ്പ് ഇല്ല")]
+    ch += [c("scope", "this_house", "This house only", "ഈ വീട് മാത്രം"),
+           c("scope", "shared", "Shared with other houses", "മറ്റു വീടുകളുമായി പങ്കിടുന്നത്")]
+    ch += [c("source_kind", n, en, ml) for n, en, ml in SOURCE_KINDS]
+    ch += [c("symptom", n, en, ml) for n, en, ml in [
+        ("diarrhoea", "Diarrhoea", "വയറിളക്കം"), ("vomiting", "Vomiting", "ഛർദ്ദി"),
+        ("fever", "Fever", "പനി"), ("jaundice", "Jaundice", "മഞ്ഞപ്പിത്തം")]]
+    return ch
+
+
+def bottles_repeat():
+    con = f"regex({bottle_norm('.')}, '{BOTTLE_RE}')"
+    msg_en = "This is not a bottle label (format W26-000123-5 or WS-000123)."
+    msg_ml = "ഇത് കുപ്പിയുടെ ലേബൽ അല്ല (ഉദാ: W26-000123-5 അല്ലെങ്കിൽ WS-000123)."
+    return [
+        q("begin_repeat", "bottles", "Water-sample bottles", "വെള്ള സാമ്പിൾ കുപ്പികൾ",
+          hen="One entry per bottle left at this house. Skip if no bottle was taken.",
+          hml="ഈ വീട്ടിൽ ഒരു കുപ്പിക്ക് ഒരു എൻട്രി. കുപ്പി എടുത്തില്ലെങ്കിൽ ഒഴിവാക്കുക."),
+        q("select_one id_method", "bottle_method", "Bottle label: scan or type?",
+          "കുപ്പിയിലെ ലേബൽ: സ്കാൻ ചെയ്യണോ ടൈപ്പ് ചെയ്യണോ?", req="yes", default="scan"),
+        q("barcode", "bottle_scan", "Scan the bottle barcode", "കുപ്പിയിലെ ബാർകോഡ് സ്കാൻ ചെയ്യുക", req="yes",
+          rel="${bottle_method}='scan'", con=con, cmsg_en=msg_en, cmsg_ml=msg_ml),
+        q("text", "bottle_typed", "Type the bottle label", "കുപ്പിയിലെ ലേബൽ ടൈപ്പ് ചെയ്യുക",
+          hen="Format: W26-000123-5 (hyphens optional) or WS-000123", hml="ഉദാ: W26-000123-5 അല്ലെങ്കിൽ WS-000123",
+          req="yes", rel="${bottle_method}='type'", con=con, cmsg_en=msg_en, cmsg_ml=msg_ml),
+        q("calculate", "bottle_code", calc=bottle_norm("if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed})")),
+        q("select_one scope", "scope", "Whose water is in this bottle?", "ഈ കുപ്പിയിലെ വെള്ളം ആരുടേതാണ്?",
+          req="yes", default="this_house"),
+        q("select_one source_kind", "source_kind", "Kind of water source", "ജല ഉറവിടത്തിന്റെ തരം", req="yes"),
+        q("end_repeat", "bottles"),
+    ]
+
+
+def household_fields(office):
+    """Fields shared by the on-site and office forms. `office` = no GPS, adds date and collector."""
+    s = []
+    if office:
+        s += [
+            q("date", "collected_on", "Date the paper form was filled", "പേപ്പർ ഫോം പൂരിപ്പിച്ച തീയതി", req="yes",
+              con=". <= today()", cmsg_en="The date cannot be in the future.", cmsg_ml="തീയതി ഭാവിയിലാകാൻ പാടില്ല."),
+            q("text", "collector", "Collector (who filled the paper form)", "ശേഖരിച്ചയാൾ (പേപ്പർ ഫോം പൂരിപ്പിച്ചയാൾ)", req="yes"),
+        ]
+    s += qr_code_block("type" if office else "scan")
+    if not office:
+        s += [
+            q("geopoint", "loc", "Location of the house (stand at the front door)",
+              "വീടിന്റെ സ്ഥാനം (മുൻവാതിലിനടുത്ത് നിൽക്കുക)", req="yes", params="warning-accuracy=50",
+              hen="Tap to read the GPS and wait for a good fix (under 50 m). Coordinates cannot be typed.",
+              hml="GPS വായിക്കാൻ അമർത്തി നല്ല റീഡിംഗിനായി (50 മീറ്ററിൽ താഴെ) കാത്തിരിക്കുക. കോർഡിനേറ്റുകൾ ടൈപ്പ് ചെയ്യാൻ പറ്റില്ല."),
+            q("calculate", "loc_accuracy_m", calc="if(${loc}='', '', selected-at(${loc}, 3))"),
+            q("note", "loc_warn", "GPS accuracy is poor. Move to open ground and read the location again.",
+              "GPS കൃത്യത കുറവാണ്. തുറന്ന സ്ഥലത്തേക്ക് മാറി സ്ഥാനം വീണ്ടും എടുക്കുക.",
+              rel="${loc}!='' and number(${loc_accuracy_m}) > 50"),
+        ]
+    s += [
+        q("select_one sticker", "sticker_status", "Where is the QR sticker?", "QR സ്റ്റിക്കർ എവിടെയാണ്?", req="" if office else "yes"),
+        q("text", "head_name", "Name of the head of the household", "വീട്ടുകാരണവരുടെ പേര്",
+          hen=VOICE_EN, hml=VOICE_ML),
+        q("text", "phone", "Phone number (for results)", "ഫോൺ നമ്പർ (ഫലം അറിയിക്കാൻ)", app="numbers",
+          con="regex(., '^[6-9][0-9]{9}$')", cmsg_en="Enter a 10-digit mobile number.",
+          cmsg_ml="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക."),
+        q("select_one wa_opt", "wa_opt", "WhatsApp number (to receive the one-time code)",
+          "വാട്സ്ആപ്പ് നമ്പർ (ഒറ്റത്തവണ കോഡ് ലഭിക്കാൻ)", app="horizontal-compact",
+          hen="Optional. The household can get its code on WhatsApp instead of SMS.",
+          hml="ഓപ്ഷണൽ. SMS-ന് പകരം വാട്സ്ആപ്പിൽ കോഡ് ലഭിക്കും."),
+        q("text", "whatsapp", "WhatsApp number", "വാട്സ്ആപ്പ് നമ്പർ", app="numbers", rel="${wa_opt}='other'", req="yes",
+          con="regex(., '^[6-9][0-9]{9}$')", cmsg_en="Enter a 10-digit mobile number.",
+          cmsg_ml="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക."),
+        q("text", "house_name", "House name or number", "വീട്ടുപേര് / നമ്പർ"),
+        q("text", "landmark", "Landmark", "അടയാളം", hen=VOICE_EN, hml=VOICE_ML),
+        q("text", "flat_no", "Flat or door number (if in a building)", "ഫ്ലാറ്റ് / ഡോർ നമ്പർ (കെട്ടിടത്തിലെങ്കിൽ)"),
+        q("text", "premises_id", "Building or complex ID (same for all flats in one building)",
+          "കെട്ടിടം / കോംപ്ലക്സ് ഐഡി (ഒരു കെട്ടിടത്തിലെ എല്ലാ ഫ്ലാറ്റുകൾക്കും ഒന്ന്)"),
+    ]
+    s += bottles_repeat()
+    s += [q("text", "nio_record_ref", "NIO app record number (if known)", "NIO ആപ്പ് റെക്കോർഡ് നമ്പർ (അറിയാമെങ്കിൽ)")]
+    s += addon_block()
+    return s
+
+
+def form_tag_house():
+    s = [q("start", "start"), q("end", "end"), q("today", "today"), q("deviceid", "deviceid"),
+         q("note", "tag_note",
+           "Scan the QR sticker, take the house location at the front door, then fill in what you can. "
+           "(Malayalam text is a machine-assisted translation for accessibility; English is the reference.)",
+           "QR സ്റ്റിക്കർ സ്കാൻ ചെയ്യുക, മുൻവാതിലിനടുത്ത് സ്ഥാനം എടുക്കുക, തുടർന്ന് അറിയാവുന്നത് പൂരിപ്പിക്കുക. "
+           "(മലയാളം യന്ത്രസഹായത്തോടെയുള്ള വിവർത്തനമാണ്; ഇംഗ്ലീഷ് പാഠമാണ് ആധികാരികം.)")]
+    s += household_fields(office=False)
+    settings = {"form_title": "Observatory: tag house (on site)", "form_id": "obs_tag_house",
+                "version": "2026120801", "default_language": "English (en)",
+                "instance_name": "concat(${hh_code}, ' · ', ${today})"}
+    return s, qr_choices(), settings
+
+
+def form_office_entry():
+    s = [q("start", "start"), q("end", "end"), q("today", "today"), q("deviceid", "deviceid"),
+         q("note", "office_note",
+           "For typing a paper household form at the office. No location is taken here. "
+           "(Malayalam text is a machine-assisted translation for accessibility; English is the reference.)",
+           "ഓഫീസിൽ പേപ്പർ ഹൗസ്ഹോൾഡ് ഫോം ടൈപ്പ് ചെയ്യാൻ. ഇവിടെ സ്ഥാനം എടുക്കില്ല. "
+           "(മലയാളം യന്ത്രസഹായത്തോടെയുള്ള വിവർത്തനമാണ്; ഇംഗ്ലീഷ് പാഠമാണ് ആധികാരികം.)")]
+    s += household_fields(office=True)
+    settings = {"form_title": "Observatory: office entry (paper form)", "form_id": "obs_office_entry",
+                "version": "2026120801", "default_language": "English (en)",
+                "instance_name": "concat(${hh_code}, ' · ', ${collected_on})"}
+    return s, qr_choices(), settings
+
+
+
+# ================================================================ COMBINED HOUSEHOLD SURVEY
+
+ON_SITE = "${entry_mode}='on_site'"
+OFFICE = "${entry_mode}='office'"
+FULL_GATE = "${form_scope}='full' and ${consent}='yes'"
+
+
+def survey_code_block():
+    """Household code for the combined form: scan or type on site, type at the office (`hh_code` is the clean code)."""
+    con = f"regex({hh_norm('.')}, '{HHKL_RE}')"
+    msg_en = "This is not a household code (format KL-07-045-012-0234-4 or CVB-014)."
+    msg_ml = "ഇത് വീടിന്റെ കോഡ് അല്ല (ഉദാ: KL-07-045-012-0234-4 അല്ലെങ്കിൽ CVB-014)."
+    scan = f"{ON_SITE} and ${{hh_method}}='scan'"
+    return [
+        q("select_one id_method", "hh_method", "Household code: scan or type?",
+          "വീടിന്റെ കോഡ്: സ്കാൻ ചെയ്യണോ ടൈപ്പ് ചെയ്യണോ?", req="yes", default="scan", rel=ON_SITE),
+        q("barcode", "hh_scan", "Scan the household QR sticker", "വീടിന്റെ QR സ്റ്റിക്കർ സ്കാൻ ചെയ്യുക", req="yes",
+          rel=scan, con=con, cmsg_en=msg_en, cmsg_ml=msg_ml,
+          hen="The full web address in the QR is fine; the code is picked out automatically.",
+          hml="QR-ലെ മുഴുവൻ വെബ് വിലാസം ആയാലും മതി; കോഡ് തനിയെ എടുക്കും."),
+        q("text", "hh_typed", "Type the household code", "വീടിന്റെ കോഡ് ടൈപ്പ് ചെയ്യുക", hen=HH_CODE_TXT,
+          hml="ഉദാ: KL-07-045-012-0234-4 (ഹൈഫൻ വേണമെന്നില്ല) അല്ലെങ്കിൽ CVB-014", req="yes",
+          rel=f"{OFFICE} or ${{hh_method}}='type'", con=con, cmsg_en=msg_en, cmsg_ml=msg_ml),
+        q("calculate", "hh_code", calc=hh_norm(f"if({scan}, ${{hh_scan}}, ${{hh_typed}})")),
+    ]
+
+
+def survey_nio_questions():
+    """The 44 NIO questions, in NIO's order, from app/nio_schema.py."""
+    rows, choices = [], []
+    for z in nio_schema.QUESTIONS:
+        en, ml = nio_schema.display(z.shown), z.ml
+        req = "yes" if z.required else ""
+        hint_en = hint_ml = ""
+        if z.kind == "select_multiple":
+            hint_en, hint_ml = "Select all that apply.", "ബാധകമായതെല്ലാം തിരഞ്ഞെടുക്കുക."
+        if z.kind == "integer":
+            con = f". >= {z.lo} and . <= {z.hi}"
+            msg_en, msg_ml = f"Enter a number from {z.lo} to {z.hi}.", f"{z.lo} മുതൽ {z.hi} വരെയുള്ള സംഖ്യ നൽകുക."
+            if z.field == "children_u10":
+                con += " and . <= ${children_home}"
+                msg_en, msg_ml = ("Cannot be more than the number of children at home.",
+                                  "വീട്ടിലെ കുട്ടികളുടെ എണ്ണത്തേക്കാൾ കൂടാൻ പാടില്ല.")
+            rows.append(q("integer", z.field, en, ml, hen=hint_en, hml=hint_ml, req=req, rel=z.rel, con=con,
+                          cmsg_en=msg_en, cmsg_ml=msg_ml))
+        elif z.kind == "text":
+            rows.append(q("text", z.field, en, ml, req=req, rel=z.rel))
+        else:
+            con = cm_en = cm_ml = ""
+            if z.exclusive:
+                con = f"not(selected(., '{z.exclusive}') and count-selected(.) > 1)"
+                lab = nio_schema.display(z.label_of(z.exclusive))
+                cm_en = f"'{lab}' cannot be combined with other answers."
+                cm_ml = "ഈ ഉത്തരം മറ്റ് ഉത്തരങ്ങളോടൊപ്പം തിരഞ്ഞെടുക്കാൻ പാടില്ല."
+            rows.append(q(f"{z.kind} {z.listname}", z.field, en, ml, hen=hint_en, hml=hint_ml, req=req, rel=z.rel,
+                          con=con, cmsg_en=cm_en, cmsg_ml=cm_ml,
+                          app="horizontal-compact" if z.lst == "yes_no" else ""))
+            if z.lst != "yes_no":
+                choices += [c(z.listname, o.name, nio_schema.display(o.label), o.ml) for o in z.opts]
+    return rows, choices
+
+
+def form_household_survey():
+    """One form for every household visit. entry_mode on_site|office, form_scope full|addon_only, sample_taken yes|no.
+    Location: on site only (same GPS rules as obs_tag_house); the office path has no geopoint at all."""
+    addon = addon_block()
+    consent_row, addon_rest = addon[0], addon[1:]
+    s = [q("start", "start"), q("end", "end"), q("today", "today"), q("deviceid", "deviceid"),
+         q("note", "survey_note",
+           "One form for every household visit: on site with the phone, or typed from a paper form at the office. "
+           "Choose how you are entering it and what is being collected. A water sample is optional. "
+           "(Malayalam text is a machine-assisted translation for accessibility; English is the reference.)",
+           "ഓരോ വീട് സന്ദർശനത്തിനും ഒരേ ഫോം: വീട്ടിൽവച്ച് ഫോണിൽ, അല്ലെങ്കിൽ ഓഫീസിൽ പേപ്പർ ഫോം നോക്കി ടൈപ്പ് ചെയ്ത്. "
+           "എങ്ങനെ നൽകുന്നു, എന്താണ് ശേഖരിക്കുന്നത് എന്ന് തിരഞ്ഞെടുക്കുക. വെള്ള സാമ്പിൾ നിർബന്ധമില്ല. "
+           "(മലയാളം യന്ത്രസഹായത്തോടെയുള്ള വിവർത്തനമാണ്; ഇംഗ്ലീഷ് പാഠമാണ് ആധികാരികം.)"),
+         q("select_one entry_mode", "entry_mode", "How are you entering this visit?",
+           "ഈ സന്ദർശനം എങ്ങനെയാണ് നൽകുന്നത്?", req="yes",
+           hen="On site: the phone is at the house, the location is taken. Office: typing a paper form, no location.",
+           hml="വീട്ടിൽ: ഫോൺ വീട്ടിലാണ്, സ്ഥാനം എടുക്കും. ഓഫീസ്: പേപ്പർ ഫോം ടൈപ്പ് ചെയ്യുന്നു, സ്ഥാനം എടുക്കില്ല."),
+         q("select_one form_scope", "form_scope", "What is being collected?", "എന്താണ് ശേഖരിക്കുന്നത്?", req="yes",
+           hen="Full: all of NIO's household survey questions and the MAGICS questions. "
+               "MAGICS questions only: when NIO collects its own survey.",
+           hml="പൂർണ്ണം: NIO-യുടെ ഗൃഹ സർവേ ചോദ്യങ്ങളും MAGICS ചോദ്യങ്ങളും. "
+               "MAGICS ചോദ്യങ്ങൾ മാത്രം: NIO സ്വന്തം സർവേ നടത്തുമ്പോൾ."),
+         q("date", "collected_on", "Date the paper form was filled", "പേപ്പർ ഫോം പൂരിപ്പിച്ച തീയതി", req="yes",
+           rel=OFFICE, con=". <= today()", cmsg_en="The date cannot be in the future.",
+           cmsg_ml="തീയതി ഭാവിയിലാകാൻ പാടില്ല."),
+         q("text", "collector", "Collector (who filled the paper form)", "ശേഖരിച്ചയാൾ (പേപ്പർ ഫോം പൂരിപ്പിച്ചയാൾ)",
+           req="yes", rel=OFFICE)]
+    s += survey_code_block()
+    s += [
+        q("geopoint", "loc", "Location of the house (stand at the front door)",
+          "വീടിന്റെ സ്ഥാനം (മുൻവാതിലിനടുത്ത് നിൽക്കുക)", req="yes", rel=ON_SITE, params="warning-accuracy=50",
+          hen="Tap to read the GPS and wait for a good fix (under 50 m). Coordinates cannot be typed.",
+          hml="GPS വായിക്കാൻ അമർത്തി നല്ല റീഡിംഗിനായി (50 മീറ്ററിൽ താഴെ) കാത്തിരിക്കുക. കോർഡിനേറ്റുകൾ ടൈപ്പ് ചെയ്യാൻ പറ്റില്ല."),
+        q("calculate", "loc_accuracy_m", calc="if(${loc}='', '', selected-at(${loc}, 3))", rel=ON_SITE),
+        q("note", "loc_warn", "GPS accuracy is poor. Move to open ground and read the location again.",
+          "GPS കൃത്യത കുറവാണ്. തുറന്ന സ്ഥലത്തേക്ക് മാറി സ്ഥാനം വീണ്ടും എടുക്കുക.",
+          rel=f"{ON_SITE} and ${{loc}}!='' and number(${{loc_accuracy_m}}) > 50"),
+        q("select_one sticker", "sticker_status", "Where is the QR sticker?", "QR സ്റ്റിക്കർ എവിടെയാണ്?", req="yes",
+          rel=ON_SITE),
+        q("text", "head_name", "Name of the head of the household", "വീട്ടുകാരണവരുടെ പേര്", hen=VOICE_EN, hml=VOICE_ML),
+        q("text", "phone", "Phone number (for results)", "ഫോൺ നമ്പർ (ഫലം അറിയിക്കാൻ)", app="numbers",
+          con="regex(., '^[6-9][0-9]{9}$')", cmsg_en="Enter a 10-digit mobile number.",
+          cmsg_ml="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക."),
+        q("select_one wa_opt", "wa_opt", "WhatsApp number (to receive the one-time code)",
+          "വാട്സ്ആപ്പ് നമ്പർ (ഒറ്റത്തവണ കോഡ് ലഭിക്കാൻ)", app="horizontal-compact",
+          hen="Optional. The household can get its code on WhatsApp instead of SMS.",
+          hml="ഓപ്ഷണൽ. SMS-ന് പകരം വാട്സ്ആപ്പിൽ കോഡ് ലഭിക്കും."),
+        q("text", "whatsapp", "WhatsApp number", "വാട്സ്ആപ്പ് നമ്പർ", app="numbers", rel="${wa_opt}='other'", req="yes",
+          con="regex(., '^[6-9][0-9]{9}$')", cmsg_en="Enter a 10-digit mobile number.",
+          cmsg_ml="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക."),
+        q("text", "house_name", "House name or number", "വീട്ടുപേര് / നമ്പർ"),
+        q("text", "landmark", "Landmark", "അടയാളം", hen=VOICE_EN, hml=VOICE_ML),
+        q("text", "flat_no", "Flat or door number (if in a building)", "ഫ്ലാറ്റ് / ഡോർ നമ്പർ (കെട്ടിടത്തിലെങ്കിൽ)"),
+        q("text", "premises_id", "Building or complex ID (same for all flats in one building)",
+          "കെട്ടിടം / കോംപ്ലക്സ് ഐഡി (ഒരു കെട്ടിടത്തിലെ എല്ലാ ഫ്ലാറ്റുകൾക്കും ഒന്ന്)"),
+        consent_row,
+        q("select_one yes_no", "sample_taken", "Was a water sample taken at this visit?",
+          "ഈ സന്ദർശനത്തിൽ വെള്ള സാമ്പിൾ എടുത്തോ?", req="yes", app="horizontal-compact",
+          hen="Choose No for visits without water testing; everything else works the same.",
+          hml="വെള്ള പരിശോധന ഇല്ലാത്ത സന്ദർശനങ്ങൾക്ക് ഇല്ല എന്ന് തിരഞ്ഞെടുക്കുക; ബാക്കിയെല്ലാം അതേപടി."),
+    ]
+    bottles = bottles_repeat()
+    bottles[0][7] = "${sample_taken}='yes'"          # begin_repeat: only when a sample was taken
+    s += bottles
+    s += [q("text", "nio_record_ref", "NIO app record number (if known)", "NIO ആപ്പ് റെക്കോർഡ് നമ്പർ (അറിയാമെങ്കിൽ)",
+            rel="${sample_taken}='yes'")]
+    s += addon_rest
+    nio_rows, nio_choices = survey_nio_questions()
+    s += [q("begin_group", "nio_survey", "Household WASH survey (CSIR-NIO questions)",
+            "ഗൃഹ WASH സർവേ (CSIR-NIO ചോദ്യങ്ങൾ)", rel=FULL_GATE)]
+    s += nio_rows
+    s += [q("end_group", "nio_survey")]
+    ch = qr_choices() + nio_choices
+    ch += [c("entry_mode", "on_site", "On site (phone at the house)", "വീട്ടിൽ (ഫോൺ വീട്ടിലാണ്)"),
+           c("entry_mode", "office", "Office (typing a paper form)", "ഓഫീസ് (പേപ്പർ ഫോം ടൈപ്പ് ചെയ്യുന്നു)"),
+           c("form_scope", "full", "Full: NIO survey and MAGICS questions", "പൂർണ്ണം: NIO സർവേയും MAGICS ചോദ്യങ്ങളും"),
+           c("form_scope", "addon_only", "MAGICS questions only (NIO collects its own survey)",
+             "MAGICS ചോദ്യങ്ങൾ മാത്രം (NIO സ്വന്തം സർവേ നടത്തുന്നു)")]
+    settings = {"form_title": "Observatory: household survey", "form_id": "obs_household_survey",
+                "version": "2026120801", "default_language": "English (en)",
+                "instance_name": "concat(${hh_code}, ' · ', if(${entry_mode}='office', ${collected_on}, ${today}))"}
     return s, ch, settings
 
 
@@ -1181,6 +1550,9 @@ FORMS = {
     "obs_camp_station": form_station,
     "obs_household_visit": form_home_visit,
     "obs_water_sample": form_water_sample,
+    "obs_tag_house": form_tag_house,
+    "obs_office_entry": form_office_entry,
+    "obs_household_survey": form_household_survey,
     "obs_report_diarrhoea": form_report_diarrhoea,
     "obs_report_health": form_report_health,
     "obs_report_onehealth": form_report_onehealth,

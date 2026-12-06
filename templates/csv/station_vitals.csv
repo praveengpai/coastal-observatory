@@ -1,0 +1,2 @@
+camp_id,op_no,sheet_no,row_no,sbp,dbp,pulse,spo2,temp_c,weight_kg,height_cm,rbs,hb,remarks
+C-07-261213-1,000,1,1,128,82,76,98,36.8,62.5,158,142,11.8,EXAMPLE ROW - DELETE BEFORE UPLOAD

@@ -1,0 +1,44 @@
+{
+  "key": "leptospirosis",
+  "title": "Leptospirosis",
+  "title_ml": "എലിപ്പനി",
+  "banner": "DRAFT — must be approved by MO and DSO before use",
+  "diseases": ["lepto"],
+  "alert_kinds": ["lepto", "severe"],
+  "references": "Kerala DHS leptospirosis guidelines (to be attached by the MO).",
+  "actions": [
+    {"key": "mo_review", "kind": "office", "owner_role": "mo", "deadline_hours": 12,
+     "text_en": "Review the suspected / diagnosed cases and their exposure (floodwater, drains, paddy, fishing).",
+     "text_ml": "സംശയിക്കുന്ന / സ്ഥിരീകരിച്ച കേസുകളും അവരുടെ സമ്പർക്കവും (വെള്ളക്കെട്ട്, ഓട, പാടം, മത്സ്യബന്ധനം) പരിശോധിക്കുക."},
+    {"key": "prophylaxis", "kind": "clinical", "owner_role": "mo", "deadline_hours": 24,
+     "text_en": "Chemoprophylaxis for exposed people: MO to decide per state protocol (not ordered by this system).",
+     "text_ml": "സമ്പർക്കത്തിലുള്ളവർക്കുള്ള പ്രതിരോധ മരുന്ന്: സംസ്ഥാന പ്രോട്ടോക്കോൾ പ്രകാരം മെഡിക്കൽ ഓഫീസർ തീരുമാനിക്കും."},
+    {"key": "exposure_list", "kind": "health", "owner_role": "jphn", "deadline_hours": 48,
+     "text_en": "List high-exposure groups in the ward (MGNREGS / paddy workers, fishers, drain cleaners) for the MO's decision.",
+     "text_ml": "വാർഡിലെ ഉയർന്ന സമ്പർക്ക സാധ്യതയുള്ളവരെ (തൊഴിലുറപ്പ് / പാടത്തെ തൊഴിലാളികൾ, മത്സ്യത്തൊഴിലാളികൾ, ഓട വൃത്തിയാക്കുന്നവർ) മെഡിക്കൽ ഓഫീസർക്കായി പട്ടികപ്പെടുത്തുക."},
+    {"key": "rodent", "kind": "health", "owner_role": "jphn", "deadline_hours": 72,
+     "text_en": "Rodent control and waste clearance with the panchayat; check waterlogged spots.",
+     "text_ml": "പഞ്ചായത്തുമായി ചേർന്ന് എലി നിയന്ത്രണവും മാലിന്യ നീക്കവും; വെള്ളക്കെട്ടുള്ള സ്ഥലങ്ങൾ പരിശോധിക്കുക."},
+    {"key": "advisory", "kind": "comms", "owner_role": "mo", "deadline_hours": 24,
+     "text_en": "Approve the Malayalam advisory (avoid floodwater, boots and gloves, early care for fever).",
+     "text_ml": "മലയാളം അറിയിപ്പ് അംഗീകരിക്കുക (വെള്ളക്കെട്ട് ഒഴിവാക്കുക, ബൂട്ടും കയ്യുറയും, പനിക്ക് നേരത്തെ ചികിത്സ)."},
+    {"key": "magics_ppe", "kind": "magics", "owner_role": "coordinator", "deadline_hours": 72,
+     "text_en": "MAGICS: arrange boots and gloves for listed high-exposure workers where the panchayat cannot.",
+     "text_ml": "MAGICS: പഞ്ചായത്തിന് കഴിയാത്തിടത്ത് ഉയർന്ന സമ്പർക്ക സാധ്യതയുള്ള തൊഴിലാളികൾക്ക് ബൂട്ടും കയ്യുറയും ഏർപ്പാടാക്കുക."},
+    {"key": "review_14d", "kind": "office", "owner_role": "mo", "deadline_hours": 336,
+     "text_en": "Review at 14 days: new cases, lab results, weather; decide to close or continue.",
+     "text_ml": "14 ദിവസത്തിന് ശേഷം അവലോകനം: പുതിയ കേസുകൾ, ലാബ് ഫലം, കാലാവസ്ഥ; അവസാനിപ്പിക്കണോ തുടരണോ എന്ന് തീരുമാനിക്കുക."}
+  ],
+  "visit": {"owner_role": "asha", "deadline_hours": 72, "radius_m": 500,
+            "text_en": "Household visit: ask about fever after floodwater or drain contact; advise early care; note outdoor workers.",
+            "text_ml": "ഗൃഹ സന്ദർശനം: വെള്ളക്കെട്ട് / ഓട സമ്പർക്കത്തിന് ശേഷമുള്ള പനി അന്വേഷിക്കുക; നേരത്തെ ചികിത്സ ഉപദേശിക്കുക; പുറംജോലിക്കാരെ രേഖപ്പെടുത്തുക."},
+  "water_testing": null,
+  "stock": [
+    {"item": "Boots and gloves (high-exposure workers)", "unit": "pairs", "per_household": 0.3},
+    {"item": "Advisory leaflets (Malayalam)", "unit": "leaflets", "per_household": 1}
+  ],
+  "advisory": {
+    "en": "Leptospirosis (rat fever) cases have been found in this area. Avoid wading in floodwater or drains, wear boots and gloves for field, drain or fishing work, and go to the health centre the same day for fever after water contact.",
+    "ml": "ഈ പ്രദേശത്ത് എലിപ്പനി കണ്ടെത്തിയിട്ടുണ്ട്. വെള്ളക്കെട്ടിലും ഓടകളിലും ഇറങ്ങുന്നത് ഒഴിവാക്കുക, പാടത്തും ഓടയിലും മത്സ്യബന്ധനത്തിലും ബൂട്ടും കയ്യുറയും ധരിക്കുക, വെള്ളവുമായി സമ്പർക്കത്തിന് ശേഷം പനി വന്നാൽ അന്നുതന്നെ ആരോഗ്യ കേന്ദ്രത്തിൽ പോകുക."
+  }
+}

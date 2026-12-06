@@ -6,21 +6,28 @@
     token: null, user: null, tab: null, layer: "combined", site: null, includeTest: false,
     scen: { rain_mm: 80, tide_m: 1.1, temp_c: 32, rh: 78 }, dataset: "samples", siteType: "",
     query: null, done: {}, cache: {}, rid: 0, rform: "", rdays: 90, wyear: "",
-    iweek: null, istatus: "verified",
+    iweek: null, istatus: "verified", hq: null, hxLast: null,
   };
   const TABS = { master: "Master dashboard", idsp: "IDSP surveillance", asha: "ASHA / field", ward: "Ward member",
-    science: "Scientist / Health Dept / Medical College", reports: "Household reports", advisories: "Advisories", admin: "Admin" };
+    science: "Scientist / Health Dept / Medical College", reports: "Household reports", hh: "Households & samples", advisories: "Advisories", admin: "Admin" };
   const ROLE_TABS = {
-    admin: ["master", "idsp", "asha", "ward", "science", "reports", "advisories", "admin"],
-    coordinator: ["master", "idsp", "asha", "ward", "science", "reports", "advisories", "admin"],
-    scientist: ["master", "science", "idsp", "reports"], doctor: ["master", "idsp", "reports", "advisories", "asha"],
-    asha: ["asha", "idsp", "reports", "advisories"], ward: ["ward", "reports"],
-    jphn: ["idsp"], mo: ["idsp", "master"], dso: ["idsp", "master"], lab: ["idsp"],
+    admin: ["master", "idsp", "asha", "ward", "science", "reports", "hh", "advisories", "admin"],
+    coordinator: ["master", "idsp", "asha", "ward", "science", "reports", "hh", "advisories", "admin"],
+    scientist: ["master", "science", "idsp", "reports", "hh"], doctor: ["master", "idsp", "reports", "hh", "advisories", "asha"],
+    asha: ["asha", "hh", "idsp", "reports", "advisories"], ward: ["ward", "reports"],
+    jphn: ["idsp", "hh"], mo: ["idsp", "hh", "master"], dso: ["idsp", "master"], lab: ["idsp"],
     medcol: ["master", "asha", "science", "reports", "idsp"],
   };
   const ROLE_NAMES = { admin: "Admin", coordinator: "Coordinator", scientist: "Scientist", doctor: "Doctor",
     asha: "ASHA", ward: "Ward member", jphn: "JPHN / JHI", mo: "Medical officer", dso: "District Surveillance Officer",
     lab: "Laboratory", medcol: "Medical college (Family Adoption Programme)" };
+  // Pages outside this dashboard (each has its own sign-in check on the server).
+  const PAGE_LINKS = [
+    { href: "/onboarding", roles: ["admin", "coordinator"], label: () => "Onboarding / ഓൺബോർഡിങ്" },
+    { href: "/station-import", roles: ["admin", "coordinator", "doctor", "scientist", "asha", "ward", "jphn", "mo", "dso", "lab", "medcol"],
+      label: (r) => (["admin", "coordinator", "doctor"].includes(r) ? "Camp station import" : "Camp summary") },
+    { href: "/epidemic", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol"], label: () => "Epidemic response" },
+  ];
   const ANALYSTS = ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"];
   const LAYERS = [["combined", "Combined"], ["water", "Water"], ["illness", "Illness"], ["salinity", "Salinity"],
     ["heat", "Heat"], ["vulnerability", "Elder vulnerability"]];
@@ -98,12 +105,47 @@
   async function start() {
     S.user = await api("/api/me");
     $("#login").hidden = true; $("#shell").hidden = false;
-    $("#who").textContent = `${S.user.name} · ${ROLE_NAMES[S.user.role] || S.user.role}` + (S.user.sites !== "*" ? ` · sites ${S.user.sites}` : "");
+    $("#who").textContent = `${S.user.name} · ${ROLE_NAMES[S.user.role] || S.user.role}` + (S.user.sites !== "*" && S.user.sites !== "NOSITE" ? ` · sites ${S.user.sites}` : "");
     $("#test-toggle").hidden = !can("admin", "coordinator");
+    let acct = null;
+    try { acct = await api("/api/onboarding/account"); } catch (e) { if (e.message === "Signed out") throw e; acct = null; }
+    if (acct && acct.must_change_password) { showPasswordChange(); return; }
     const tabs = ROLE_TABS[S.user.role] || [];
     S.tab = tabs.includes(S.tab) ? S.tab : tabs[0];
-    $("#tabs").innerHTML = tabs.map((t) => `<button type="button" class="btn" data-tab="${t}" aria-pressed="${t === S.tab}">${TABS[t]}</button>`).join("");
+    const links = PAGE_LINKS.filter((l) => l.roles.includes(S.user.role));
+    $("#tabs").hidden = false;
+    $("#tabs").innerHTML = tabs.map((t) => `<button type="button" class="btn" data-tab="${t}" aria-pressed="${t === S.tab}">${TABS[t]}</button>`).join("") +
+      (links.length ? `<span class="tab-sep" aria-hidden="true"></span>` + links.map((l) => `<a class="btn" href="${l.href}">${esc(l.label(S.user.role))}</a>`).join("") : "");
     render();
+  }
+
+  // ---------------------------------------------------------------- first sign-in: change the one-time password
+  function showPasswordChange() {
+    $("#tabs").hidden = true; $("#tabs").innerHTML = "";
+    view().innerHTML = `
+    <section class="card pw-card" aria-label="Change password">
+      <p class="lbl">First sign-in · ആദ്യ സൈൻ ഇൻ</p>
+      <h2 style="font-size:22px">Choose your own password · സ്വന്തം പാസ്‌വേഡ് തിരഞ്ഞെടുക്കുക</h2>
+      <p class="mut">You signed in with a one-time password. Choose a new one (at least 10 characters) before you continue.<br>
+        ഒറ്റത്തവണ പാസ്‌വേഡ് ഉപയോഗിച്ചാണ് നിങ്ങൾ പ്രവേശിച്ചത്. തുടരുന്നതിന് മുമ്പ് പുതിയ പാസ്‌വേഡ് (കുറഞ്ഞത് 10 അക്ഷരങ്ങൾ) തിരഞ്ഞെടുക്കുക.</p>
+      <form id="pw-form" class="pw-form" autocomplete="off">
+        <label>Current (one-time) password · ഇപ്പോഴത്തെ പാസ്‌വേഡ്<input name="old" type="password" autocomplete="current-password" required></label>
+        <label>New password · പുതിയ പാസ്‌വേഡ്<input name="new1" type="password" autocomplete="new-password" minlength="10" required></label>
+        <label>New password again · പുതിയ പാസ്‌വേഡ് വീണ്ടും<input name="new2" type="password" autocomplete="new-password" minlength="10" required></label>
+        <button class="btn primary" type="submit">Save password · സേവ് ചെയ്യുക</button>
+        <p id="pw-msg" class="error" role="alert"></p>
+      </form>
+    </section>`;
+    $("#pw-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target.elements;
+      if (f.new1.value !== f.new2.value) { $("#pw-msg").textContent = "The two new passwords differ. · രണ്ട് പാസ്‌വേഡുകളും ഒന്നല്ല."; return; }
+      if (f.new1.value.length < 10) { $("#pw-msg").textContent = "Use at least 10 characters. · കുറഞ്ഞത് 10 അക്ഷരങ്ങൾ."; return; }
+      try {
+        await api("/api/onboarding/password", { method: "POST", json: { old_password: f.old.value, new_password: f.new1.value } });
+        await start();
+      } catch (err) { $("#pw-msg").textContent = err.message; }
+    });
   }
   $("#tabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]");
@@ -118,7 +160,7 @@
     view().innerHTML = `<p class="mut">Loading…</p>`;
     try {
       await ({ master: renderMaster, idsp: renderIdsp, asha: renderAsha, ward: renderWard, science: renderScience,
-        reports: renderReports, advisories: renderAdvisories, admin: renderAdmin })[S.tab](rid);
+        reports: renderReports, hh: renderHouseholds, advisories: renderAdvisories, admin: renderAdmin })[S.tab](rid);
     } catch (err) {
       if (err.message !== "Signed out") view().innerHTML = `<p class="error">${esc(err.message)}</p>`;
     }
@@ -346,13 +388,46 @@
   }
 
   // ---------------------------------------------------------------- ASHA view
+  function ashaLanding(mine, fu) {
+    const dispHh = (c) => { const m = /^KL(\d{2})(\d{3})(\d{3})(\d{4})(\d)$/.exec(c || ""); return m ? "KL-" + m.slice(1).join("-") : c; };
+    const hhLink = (code, disp) => `<a class="mono" href="/staff/hh/${encodeURIComponent(code)}">${esc(disp || dispHh(code))}</a>`;
+    const fuRows = (fu && fu.rows) || [];
+    const fuHtml = fuRows.length ? `<ul class="hlist">${fuRows.map((r) => `<li class="${r.due_now ? "due-now" : ""}">
+        <b>${esc(r.title_en)}</b> <span class="mut">${esc(r.title_ml || "")}</span><br>
+        ${r.hh_id ? hhLink(r.hh_id) : ""} ${r.head_name ? "· " + esc(r.head_name) : ""} ${r.house_name ? "· " + esc(r.house_name) : ""}
+        <span class="mut small">· due / അവസാന തീയതി ${esc(r.due || "–")}${r.overdue ? ' · <b class="error">overdue / വൈകി</b>' : ""}</span></li>`).join("")}</ul>`
+      : `<p class="empty">No follow-ups due. · തുടർ സന്ദർശനങ്ങൾ ഇല്ല.</p>`;
+    const hhs = (mine && mine.households) || [];
+    const sm = (mine && mine.summary) || {};
+    const wards = ((mine && mine.wards) || []).map((w) => esc([w.lsgi_name, w.ward_no ? "ward " + Number(w.ward_no) : "", w.ward_name].filter(Boolean).join(" "))).join(", ");
+    const hhHtml = hhs.length ? `<div class="scroll" style="max-height:420px;overflow:auto"><table><tr><th>House · വീട്</th><th>Head · കുടുംബനാഥൻ</th><th>Status</th><th>Location</th><th>Water</th><th>Issues</th></tr>
+        ${hhs.map((h) => `<tr><td>${hhLink(h.code, h.display)}</td><td>${esc(h.head_name || "")} <span class="mut small">${esc(h.house_name || "")}</span></td>
+          <td>${esc(h.status)}</td><td>${h.location_pending ? '<span class="pill warn">pending</span>' : "ok"}</td>
+          <td>${h.latest_water ? (h.latest_water.positive || (h.latest_water.ecoli_cfu || 0) > 0 ? '<span class="pill red">unsafe</span>' : "safe") + ` <span class="mut small">${esc(h.latest_water.tested_on || "")}</span>` : '<span class="mut">–</span>'}</td>
+          <td class="small">${esc((h.open_issues || []).join(", "))}</td></tr>`).join("")}</table></div>`
+      : `<p class="empty">${esc((mine && mine.note) || "No households yet. · വീടുകൾ ഇല്ല.")}</p>`;
+    return `<div class="row">
+      <section class="card grow" aria-label="Follow-ups due"><p class="lbl">Follow-ups due · തുടർ സന്ദർശനങ്ങൾ</p>
+        <h2 style="font-size:20px">${esc((fu && fu.due_now) || 0)} due now · ഇപ്പോൾ ചെയ്യേണ്ടവ</h2>
+        <p class="mut small">Open the house (scan the sticker or tap the code) to record the visit. · വീട് തുറന്ന് സന്ദർശനം രേഖപ്പെടുത്തുക.</p>${fuHtml}</section>
+      <section class="card grow" aria-label="My households"><p class="lbl">My households · എന്റെ വീടുകൾ</p>
+        <h2 style="font-size:20px">${esc(sm.households || 0)} houses${wards ? " · " + wards : ""}</h2>
+        <p class="mut small">${esc(sm.location_pending || 0)} location pending · ${esc(sm.with_issues || 0)} with issues · ${esc(sm.unsafe_water || 0)} unsafe water</p>${hhHtml}</section>
+    </div>`;
+  }
+
   async function renderAsha(rid) {
+    let landing = "";
+    if (S.user.role === "asha") {
+      const [mine, fu] = await Promise.all([get("/api/my/households").catch(() => null), get("/api/epidemic/followups/due").catch(() => null)]);
+      landing = ashaLanding(mine, fu);
+    }
     const tasks = await get("/api/tasks");
     const groups = { report: "Illness reported this week", referral: "Referral follow-ups", advice: "Give water results and advice",
       resample: "Repeat water samples", elder: "Elder checks before tide or heat" };
     const done = tasks.filter((t, i) => S.done[taskKey(t, i)]).length;
     if (rid !== S.rid) return;
-    view().innerHTML = `
+    view().innerHTML = landing + `
     <div class="row">
       <section class="card grow" aria-label="Today's tasks"><p class="lbl">Field view</p><h2 style="font-size:22px">Tasks for your sites</h2>
         <p class="mut">${done} of ${tasks.length} ticked on this device. Record each visit in the ODK household-visit form; the task closes automatically after the next sync.</p>
@@ -840,6 +915,248 @@
     });
   }
 
+
+  // ---------------------------------------------------------------- households & samples
+  const HQ_KINDS = {
+    location_pending: "Location pending", location_conflict: "Phone and NIO locations differ", unknown_bottle: "Unknown bottle code",
+    bottle_reused: "Bottle code reused", nio_unmatched: "NIO records without a household", nio_proposed: "NIO matches to confirm",
+    unlinked_casesheet: "Case sheets not linked (30+ days)", bad_code: "Bad codes", gps_poor: "Weak GPS readings", test_requested: "Water test requested",
+  };
+  const HX_ACTORS = ["admin", "coordinator", "doctor", "asha", "jphn", "mo"];
+  const geoNorm = (g) => {
+    // Accepts nested (districts[].lsgis[].wards[]) or flat lists. Returns [{code,name,lsgis:[{no,name,wards:[{no,name}]}]}].
+    if (!g) return [];
+    const ds = g.districts || g.geo_district || (Array.isArray(g) ? g : []);
+    const flatL = g.lsgis || g.lsgi || g.geo_lsgi || [], flatW = g.wards || g.geo_ward || [];
+    return ds.map((d) => {
+      const code = String(d.code || d.district_code || "");
+      let ls = d.lsgis || d.lsgi || flatL.filter((l) => String(l.district_code) === code);
+      return { code, name: d.name_en || d.name || code, lsgis: ls.map((l) => {
+        let ws = l.wards || flatW.filter((w) => (w.lsgi_id != null && w.lsgi_id === l.id) || (w.lsgi_no != null && String(w.lsgi_no) === String(l.lsgi_no) && String(w.district_code || code) === code));
+        return { no: String(l.lsgi_no || l.no || ""), name: l.name_en || l.lsgi_name_en || l.name || l.lsgi_no, type: l.lsgi_type || "",
+          wards: ws.map((w) => ({ no: String(w.ward_no || w.no || ""), name: w.name_en || w.ward_name_en || w.name || "" })) };
+      }) };
+    });
+  };
+  const detailText = (d) => {
+    if (d == null || typeof d !== "object") return d == null ? "" : String(d);
+    const hidePii = !(S.user && S.user.pii);
+    return Object.entries(d).filter(([k]) => !(hidePii && /name|phone|address|landmark|head/i.test(k)))
+      .map(([k, v]) => `${k}: ${v !== null && typeof v === "object" ? JSON.stringify(v) : v}`).join("\n");
+  };
+  const wardRows = (w) => (Array.isArray(w) ? w : (w && (w.wards || w.rows || w.items)) || []);
+
+  async function renderHouseholds(rid) {
+    const actor = can(...HX_ACTORS), manager = can("admin", "coordinator");
+    const [queues, water] = await Promise.all([
+      get("/api/queues").catch((e) => ({ _err: e.message })),
+      get("/api/wards/water").catch((e) => ({ _err: e.message })),
+    ]);
+    if (rid !== S.rid) return;
+    const qerr = queues && queues._err;
+    const kinds = qerr ? [] : Object.keys(queues).filter((k) => typeof queues[k] === "number");
+    kinds.sort((a, b) => (queues[b] > 0) - (queues[a] > 0) || a.localeCompare(b));
+    if (!S.hq || !kinds.includes(S.hq)) S.hq = kinds.find((k) => queues[k] > 0) || kinds[0] || null;
+    const rows = wardRows(water);
+    const werr = water && water._err;
+    view().innerHTML = `
+    <div id="flash" class="mut" role="status" style="font-weight:600"></div>
+    <section class="card" aria-label="Household lookup"><p class="lbl">Household</p><h2>Open a household</h2>
+      <form id="hx-lookup" class="form-row"><label>Household code (type, or paste the scanned link)<input id="hx-code" autocomplete="off" autocapitalize="characters" placeholder="KL-07-045-012-0234-4" style="min-width:260px"></label>
+        <button class="btn primary" type="submit">Open</button></form>
+      <p class="mut small">Opens the phone page for that house. Scan the wall sticker with the phone camera to get there directly.</p></section>
+    <section class="card" aria-label="Data-quality queues"><p class="lbl">Data quality</p><h2>Work queues</h2>
+      ${qerr ? `<p class="empty">Queues are not available yet (${esc(qerr)}).</p>` : `
+      <div class="hx-grid">${kinds.map((k) => `<button type="button" class="hx-q ${queues[k] > 0 ? "has" : ""}" data-act="hq" data-id="${esc(k)}" aria-pressed="${k === S.hq}"><b>${esc(queues[k])}</b><span>${esc(HQ_KINDS[k] || k.replace(/_/g, " "))}</span></button>`).join("") || `<p class="empty">No open issues.</p>`}</div>
+      <div id="hq-list"></div>`}
+    </section>
+    <section class="card" aria-label="Ward water picture"><p class="lbl">Water</p><h2>Ward water picture</h2>
+      ${werr ? `<p class="empty">Ward water is not available yet (${esc(werr)}).</p>` : wardWaterTable(rows)}
+    </section>
+    ${manager ? `<div class="row">
+      <section class="card third" aria-label="Bottle batch"><p class="lbl">Batches</p><h2>New bottle batch</h2>
+        <p class="mut">Reserves a run of bottle codes (W + year + serial). A code counts as issued only if it is in a batch.</p>
+        <form id="hx-bb" class="form-row"><label>How many bottles<input name="count" type="number" min="1" max="100000" required value="300"></label>
+          <label>Year (2 digits, optional)<input name="year2" type="number" min="0" max="99" placeholder="26"></label>
+          <button class="btn primary" type="submit">Create</button></form>
+        <div id="hx-bb-out"></div></section>
+      <section class="card third" aria-label="Household batch"><p class="lbl">Batches</p><h2>New household batch</h2>
+        <p class="mut">Reserves house numbers in one ward so their QR stickers can be printed.</p>
+        <form id="hx-hb" class="form-row" style="flex-direction:column;align-items:stretch"><p class="mut small" id="hx-geo-note">Loading geography…</p>
+          <label>District<select name="district" id="hb-d" required></select></label>
+          <label>LSGI (panchayat / municipality / corporation)<select name="lsgi_no" id="hb-l" required></select></label>
+          <label>Ward<select name="ward_no" id="hb-w" required></select></label>
+          <label>First house number (optional)<input name="start_house" type="number" min="1" max="9999"></label>
+          <label>How many houses<input name="count" type="number" min="1" max="9999" required value="100"></label>
+          <button class="btn primary" type="submit">Create</button></form>
+        <div id="hx-hb-out"></div></section>
+      <section class="card third" aria-label="Printing"><p class="lbl">Batches</p><h2>Batches made here</h2>
+        <div id="hx-batches"><p class="empty">None created in this session.</p></div>
+        <p class="mut small">The server keeps the batch record. Print on the machine that has the field pack:<br>
+        <code class="hx-code">python -m tools.field_pack bottles FIRST LAST --year 26</code><br>
+        <code class="hx-code">python -m tools.stickers kl DISTRICT LSGI WARD FIRST LAST</code></p></section></div>
+    <section class="card" aria-label="Imports"><p class="lbl">Imports</p><h2>Upload CSV files</h2>
+      <p class="mut">Each file is checked row by row. Rows with problems are listed below and the rest are saved.</p>
+      <div class="row">${[["addon", "Add-on questions CSV", "One row per household visit (templates/csv/addon_entry.csv).", "/api/import/addon"],
+        ["nio", "NIO app export CSV", "The export from NIO's app. New rows are matched to households by bottle code, household code or place and date.", "/api/import/nio"],
+        ["geo", "Geography CSV", "Districts, LSGIs and wards (district_code, lsgi_no, lsgi_type, lsgi_name_en, ward_no, ...).", "/api/geo/upload"]].map(([k, title, help, path]) => `
+        <form class="card third hx-imp" data-path="${path}" data-k="${k}" style="background:var(--bg)"><h2>${title}</h2><p class="mut small">${help}</p>
+          <input type="file" name="file" accept=".csv,text/csv" required><button class="btn primary" type="submit">Upload</button><div class="hx-res" aria-live="polite"></div></form>`).join("")}</div>
+    </section>` : ""}
+    ${can("admin", "coordinator", "scientist") ? `<section class="card" aria-label="Download for NIO"><p class="lbl">Sharing with CSIR-NIO</p><h2>Download for NIO</h2>
+      <p class="mut">Household surveys collected with MAGICS' combined form, in NIO's own column order. "Sample ID" holds our bottle code; one row per bottle. No names, phone numbers or household codes. Leave the dates empty for everything.</p>
+      <form id="hx-nio-dl" class="form-row"><label>From<input name="from" type="date"></label><label>To<input name="to" type="date"></label>
+        <button class="btn primary" type="submit" data-fmt="xlsx">Download for NIO (xlsx)</button>
+        <button class="btn" type="submit" data-fmt="csv">CSV</button></form></section>` : ""}
+    ${actor || manager ? "" : `<p class="mut small">Your role can view queues and ward results but not act on them.</p>`}`;
+    if (S.hq && !qerr) loadQueue(S.hq, rid);
+    if (manager) loadGeo();
+    renderBatchLog();
+  }
+
+  function wardWaterTable(rows) {
+    if (!rows.length) return `<p class="empty">No ward results yet.</p>`;
+    const pick = (r, ...ks) => { for (const k of ks) if (r[k] != null) return r[k]; return null; };
+    const out = rows.map((r) => {
+      // /api/wards/water rows: {ward_id, district, district_name, lsgi_no, lsgi_name, ward_no, ward_name, period, tested, unsafe, status, updated}
+      const label = [pick(r, "lsgi_name", "lsgi_name_en"), pick(r, "ward_no") != null ? "ward " + Number(pick(r, "ward_no")) : "", pick(r, "ward_name", "ward_name_en")].filter(Boolean).join(" · ") || pick(r, "label") || (r.ward_id != null ? "ward id " + r.ward_id : "–");
+      const tested = pick(r, "tested", "n", "samples"), unsafe = pick(r, "unsafe", "positive");
+      const collecting = r.status === "collecting" || tested == null || unsafe == null;
+      return { label, tested, unsafe, collecting, status: r.status, period: pick(r, "period"), updated: pick(r, "updated") };
+    });
+    const W = 220, H = 14;
+    const barSvg = (o) => {
+      if (o.collecting) return `<span class="mut small">collecting (fewer than 5 samples)</span>`;
+      const f = o.tested ? o.unsafe / o.tested : 0, w = Math.round(f * W);
+      const fill = f >= 0.5 ? "#D9642F" : f >= 0.2 ? "#E8B45A" : "#0E7C86";
+      return `<svg class="hx-wbar" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(Math.round(f * 100))}% of ${esc(o.tested)} samples unsafe" preserveAspectRatio="none"><rect width="${W}" height="${H}" rx="3" fill="#DCE5E6"></rect><rect width="${Math.max(w, f > 0 ? 3 : 0)}" height="${H}" rx="3" fill="${fill}"></rect></svg>`;
+    };
+    const pill = (o) => o.collecting ? `<span class="pill">collecting</span>` : o.status ? `<span class="pill ${o.status === "red" ? "red" : o.status === "amber" ? "amber" : "green"}">${esc(o.status)}</span>` : "";
+    return `<div class="scroll"><table><tr><th>Ward</th><th>Period</th><th>Tested</th><th>Unsafe</th><th>Share unsafe</th><th></th></tr>
+      ${out.map((o) => `<tr><td><b>${esc(o.label)}</b></td><td class="mut small">${esc(o.period || "")}</td><td class="n">${o.collecting ? "–" : esc(o.tested)}</td><td class="n">${o.collecting ? "–" : esc(o.unsafe)}</td><td style="min-width:150px">${barSvg(o)}</td><td>${pill(o)}</td></tr>`).join("")}</table></div>
+      <p class="mut small">A ward shows numbers only once at least 5 samples have been tested in the period.</p>`;
+  }
+
+  async function loadQueue(kind, rid) {
+    const box = $("#hq-list");
+    if (!box) return;
+    box.innerHTML = `<p class="mut">Loading…</p>`;
+    let items;
+    try { items = await get("/api/queues/" + encodeURIComponent(kind)); }
+    catch (err) { if (rid === S.rid) box.innerHTML = `<p class="error">${esc(err.message)}</p>`; return; }
+    if (rid !== S.rid) return;
+    items = Array.isArray(items) ? items : (items && items.issues) || [];
+    const actor = can(...HX_ACTORS);
+    if (!items.length) { box.innerHTML = `<p class="empty">Nothing open in this queue.</p>`; return; }
+    const hhDisp = (c) => { const m = /^KL(\d{2})(\d{3})(\d{3})(\d{4})(\d)$/.exec(String(c || "")); return m ? "KL-" + m.slice(1).join("-") : String(c || ""); };
+    box.innerHTML = `<div class="scroll"><table><tr><th>Item and action</th><th>Detail</th><th>Opened</th></tr>${items.map((i) => {
+      const d = i.detail || {};
+      const hh = d.hh_id || d.proposed_hh_id || (/^(KL|[A-Z]{2,5}-)/.test(String(i.ref || "")) ? i.ref : "");
+      const proposal = kind === "nio_proposed" || i.kind === "nio_proposed";
+      const nioFree = kind === "nio_unmatched" || i.kind === "nio_unmatched";
+      const dist = d.distance_m != null ? `${Math.round(d.distance_m)} m` : d.distance != null ? `${Math.round(d.distance)} m` : "";
+      const when = d.date || d.collected_at || d.nio_date || "";
+      const summary = proposal ? `<b>${esc(i.ref || "")}</b> → <span class="hx-code">${esc(hh ? hhDisp(hh) : "?")}</span><br><span class="mut">${dist ? "Distance " + esc(dist) : ""}${dist && when ? " · " : ""}${when ? "Date " + esc(String(when).slice(0, 16).replace("T", " ")) : ""}${(d.match_score ?? d.score) != null ? " · score " + esc(d.match_score ?? d.score) : ""}${d.reason || d.match_reason ? " · " + esc(d.reason || d.match_reason) : ""}</span>` : `<b class="hx-code">${esc(i.display || hhDisp(i.ref))}</b>`;
+      const extra = detailText(Object.fromEntries(Object.entries(d).filter(([k, v]) => v != null && !(proposal && ["nio_id", "match_status", "matched_hh_id", "hh_id", "match_score", "match_reason", "distance_m", "date"].includes(k)))));
+      const link = hh ? ` <a class="btn small" href="/staff/hh/${encodeURIComponent(String(hh).replace(/-/g, ""))}" style="text-decoration:none;display:inline-flex;align-items:center">Open house</a>` : "";
+      // actions sit in the first cell so they stay on screen on a phone (the table scrolls sideways)
+      return `<tr><td>${summary}<div class="hx-acts">${link}${actor ? (proposal ? `<button type="button" class="btn small ok" data-act="hq-do" data-id="${esc(i.id)}" data-do="confirm_match" data-hh="${esc(hh || "")}">Confirm match</button> <button type="button" class="btn small" data-act="hq-do" data-id="${esc(i.id)}" data-do="reject_match">Reject</button> ` : nioFree ? `<button type="button" class="btn small ok" data-act="hq-do" data-id="${esc(i.id)}" data-do="confirm_match" data-hh="">Match to household</button> <button type="button" class="btn small" data-act="hq-do" data-id="${esc(i.id)}" data-do="dismiss">Dismiss</button>` : `<button type="button" class="btn small" data-act="hq-do" data-id="${esc(i.id)}" data-do="resolve">Resolve</button> <button type="button" class="btn small" data-act="hq-do" data-id="${esc(i.id)}" data-do="dismiss">Dismiss</button>`) : ""}</div></td>
+        <td>${extra ? `<pre class="hx-pre">${esc(extra)}</pre>` : ""}</td><td class="mut small nw">${esc(i.created_at ? fmtDT(i.created_at) : "")}</td></tr>`;
+    }).join("")}</table></div>`;
+  }
+
+  async function loadGeo() {
+    const note = $("#hx-geo-note");
+    try {
+      const geo = geoNorm(await get("/api/geo"));
+      S.cache.geo = geo;
+      if (!geo.length) throw new Error("No geography loaded. Upload the geography CSV below.");
+      const d = $("#hb-d");
+      d.innerHTML = `<option value="">Choose…</option>` + geo.map((x) => `<option value="${esc(x.code)}">${esc(x.code)} · ${esc(x.name)}</option>`).join("");
+      if (note) note.hidden = true;
+      fillLsgi();
+    } catch (err) { if (note) note.textContent = err.message; }
+  }
+  function fillLsgi() {
+    const geo = S.cache.geo || [], d = geo.find((x) => x.code === $("#hb-d").value);
+    $("#hb-l").innerHTML = `<option value="">Choose…</option>` + (d ? d.lsgis.map((l) => `<option value="${esc(l.no)}">${esc(l.no)} · ${esc(l.name)}${l.type ? " (" + esc(l.type) + ")" : ""}</option>`).join("") : "");
+    fillWard();
+  }
+  function fillWard() {
+    const geo = S.cache.geo || [], d = geo.find((x) => x.code === $("#hb-d").value);
+    const l = d && d.lsgis.find((x) => x.no === $("#hb-l").value);
+    $("#hb-w").innerHTML = `<option value="">Choose…</option>` + (l ? l.wards.map((w) => `<option value="${esc(w.no)}">${esc(w.no)}${w.name ? " · " + esc(w.name) : ""}</option>`).join("") : "");
+  }
+  function renderBatchLog() {
+    const box = $("#hx-batches");
+    if (!box || !S.hxLast || !S.hxLast.length) return;
+    box.innerHTML = `<table><tr><th>Kind</th><th>Batch</th><th>Range</th></tr>${S.hxLast.map((b) => `<tr><td>${esc(b.kind)}</td><td class="n">${esc(b.id)}</td><td class="hx-code">${esc(b.range)}</td></tr>`).join("")}</table>`;
+  }
+  function importResult(r) {
+    const counts = Object.entries(r).filter(([, v]) => typeof v === "number").map(([k, v]) => `<span class="pill">${esc(k)}: ${esc(v)}</span>`).join(" ");
+    const errs = Array.isArray(r.errors) ? r.errors : [];
+    return `<div class="chips">${counts}</div>${errs.length ? `<p class="error">${errs.length} row problem(s):</p><div class="scroll"><table class="hx-errs"><tr><th>Row</th><th>Field</th><th>Problem</th></tr>${errs.slice(0, 200).map((e) => `<tr><td class="n">${esc(e.row)}</td><td>${esc(e.field || "")}</td><td>${esc(e.message || "")}</td></tr>`).join("")}</table></div>${errs.length > 200 ? `<p class="mut small">Showing the first 200.</p>` : ""}` : `<p class="mut small">No row problems.</p>`}`;
+  }
+
+  view().addEventListener("submit", async (e) => {
+    const f = e.target;
+    if (f.id === "hx-lookup") {
+      e.preventDefault();
+      let c = $("#hx-code").value.trim();
+      if (c.includes("/h/")) c = c.split("/h/").pop().split("?")[0];
+      c = c.replace(/[\s_/.]/g, "").toUpperCase();
+      if (/^KL[-\d]+$/.test(c)) c = c.replace(/-/g, "");
+      if (c) location.href = "/staff/hh/" + encodeURIComponent(c);
+    } else if (f.id === "hx-bb") {
+      e.preventDefault();
+      const out = $("#hx-bb-out"), body = { count: Number(f.count.value) };
+      if (f.year2.value !== "") body.year2 = Number(f.year2.value);
+      out.innerHTML = `<p class="mut">Creating…</p>`;
+      try {
+        const r = await api("/api/bottles/batches", { method: "POST", json: body });
+        const ser = (v) => { const m = /^W?\d{2}-?(\d{6})-?\d$/i.exec(String(v).replace(/\s/g, "")); return m ? Number(m[1]) : Number(v); };
+        const a = ser(r.first), z = ser(r.last), yr = body.year2 != null ? body.year2 : (/^W?(\d{2})/i.exec(String(r.first)) || [])[1] || 26;
+        const shownB = r.first_display && r.last_display ? `${r.first_display} to ${r.last_display}` : `${r.first} to ${r.last}`;
+        S.hxLast = [{ kind: "bottles", id: r.batch_id, range: shownB }].concat(S.hxLast || []);
+        out.innerHTML = `<p class="good-t" style="color:var(--teal-d);font-weight:600">Batch ${esc(r.batch_id)}: ${esc(shownB)}</p>${isFinite(a) && isFinite(z) ? `<p class="mut small">Print with:<br><code class="hx-code">python -m tools.field_pack bottles ${a} ${z} --year ${Number(yr)}</code></p>` : ""}`;
+        renderBatchLog();
+      } catch (err) { out.innerHTML = `<p class="error">${esc(err.message)}</p>`; }
+    } else if (f.id === "hx-hb") {
+      e.preventDefault();
+      const out = $("#hx-hb-out");
+      const body = { district: f.district.value, lsgi_no: f.lsgi_no.value, ward_no: f.ward_no.value, count: Number(f.count.value) };
+      if (f.start_house.value !== "") body.start_house = Number(f.start_house.value);
+      out.innerHTML = `<p class="mut">Creating…</p>`;
+      try {
+        const r = await api("/api/households/batches", { method: "POST", json: body });
+        const range = r.first && r.last ? `${r.first} to ${r.last}` : `houses ${r.start_house || "?"} to ${r.end_house || "?"}`;
+        S.hxLast = [{ kind: "households", id: r.batch_id || r.id, range: r.first_display && r.last_display ? `${r.first_display} to ${r.last_display}` : range }].concat(S.hxLast || []);
+        const shown = r.first_display && r.last_display ? `${r.first_display} to ${r.last_display}` : range;
+        out.innerHTML = `<p style="color:var(--teal-d);font-weight:600">Batch ${esc(r.batch_id || r.id || "")}: ${esc(shown)}</p>${r.district && r.start_house ? `<p class="mut small">Print the QR stickers with:<br><code class="hx-code">python -m tools.stickers kl ${esc(r.district)} ${esc(r.lsgi_no)} ${esc(r.ward_no)} ${esc(r.start_house)} ${esc(r.end_house)}</code></p>` : ""}`;
+        renderBatchLog();
+      } catch (err) { out.innerHTML = `<p class="error">${esc(err.message)}</p>`; }
+    } else if (f.id === "hx-nio-dl") {
+      e.preventDefault();
+      const fmt = (e.submitter && e.submitter.dataset.fmt) || "xlsx";
+      const qsd = ["from", "to"].filter((k) => f[k].value).map((k) => `${k}=${encodeURIComponent(f[k].value)}`).join("&");
+      if (f.from.value && f.to.value && f.from.value > f.to.value) { alertMsg("The start date is after the end date."); return; }
+      await download(`/api/export/nio-format.${fmt}${qsd ? "?" + qsd : ""}`,
+        `nio-format${f.from.value ? "_" + f.from.value : ""}${f.to.value ? "_" + f.to.value : ""}.${fmt}`);
+    } else if (f.classList.contains("hx-imp")) {
+      e.preventDefault();
+      const res = f.querySelector(".hx-res"), file = f.querySelector("input[type=file]").files[0];
+      if (!file) return;
+      const fd = new FormData(); fd.append("file", file);
+      res.innerHTML = `<p class="mut">Uploading…</p>`;
+      try { res.innerHTML = importResult(await api(f.dataset.path, { method: "POST", body: fd })); f.querySelector("input[type=file]").value = ""; }
+      catch (err) { res.innerHTML = `<p class="error">${esc(err.message)}</p>`; }
+    }
+  });
+  view().addEventListener("change", (e) => {
+    if (e.target.id === "hb-d") fillLsgi();
+    else if (e.target.id === "hb-l") fillWard();
+  });
+
   // ---------------------------------------------------------------- events
   view().addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]");
@@ -847,6 +1164,24 @@
     const act = b.dataset.act, id = b.dataset.id;
     try {
       if (act === "layer") { S.layer = id; render(); }
+      else if (act === "hq") {
+        S.hq = id;
+        document.querySelectorAll('[data-act="hq"]').forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.id === id)));
+        loadQueue(id, S.rid);
+      }
+      else if (act === "hq-do") {
+        const action = b.dataset.do, body = { action };
+        let hh = b.dataset.hh;
+        if (action === "confirm_match" && !hh) { hh = window.prompt("Which household code does this record belong to?"); if (!hh) return; }
+        if (hh && action === "confirm_match") {
+          hh = hh.trim().toUpperCase();
+          if (hh.includes("/H/")) hh = hh.split("/H/").pop().split("?")[0];
+          body.hh_id = /^KL[\s\d-]+$/.test(hh) ? hh.replace(/[\s-]/g, "") : hh.replace(/\s/g, "");   // legacy CVB-014 keeps its hyphen
+        }
+        b.disabled = true;
+        await api(`/api/queues/${id}`, { method: "POST", json: body });
+        await render(); alertMsg(`Issue ${id}: ${action.replace("_", " ")} done.`);
+      }
       else if (act === "site") { S.site = id; render(); }
       else if (act === "query") {
         S.query = id;

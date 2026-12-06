@@ -118,3 +118,72 @@ details summary{cursor:pointer;color:var(--teal-d);font-weight:600;padding:4px 0
 .thgrid input{font:inherit;min-height:40px;padding:0 10px;border:1.5px solid #9FB3B7;border-radius:8px}
 td.nw{white-space:nowrap}
 .actbox{display:flex;flex-direction:column;gap:8px;padding:8px 0;min-width:300px}
+
+/* ---- Households & samples (dashboard tab) ---- */
+.hx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.hx-q{font:inherit;text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;min-height:64px;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.hx-q[aria-pressed="true"]{border-color:var(--ink);border-width:2.5px}
+.hx-q b{font-family:ui-monospace,Consolas,monospace;font-size:22px;font-weight:500}
+.hx-q span{font-size:12px;color:var(--mut)}
+.hx-q.has{background:var(--watch)}
+.hx-wbar{display:block;min-width:120px;width:100%;height:14px}
+.hx-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hx-acts .btn{white-space:nowrap}
+.hx-pre{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--bg);border-radius:8px;padding:8px;margin:0;max-height:220px;overflow:auto}
+.hx-errs td,.hx-errs th{font-size:12px}
+.hx-code{font-family:ui-monospace,Consolas,monospace}
+.pill.green{background:var(--low);color:var(--teal-d)}
+.pill.amber{background:var(--watch);color:#6B4A07}
+
+/* ---- Staff household page (phone first) ---- */
+.hhp .hh-wrap{max-width:640px;margin:0 auto;padding:10px 12px 40px;display:flex;flex-direction:column;gap:12px}
+.hh-bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hh-bar-r{display:flex;gap:8px}
+.hh-bar a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.hh-flash{min-height:0;font-weight:600;border-radius:8px;padding:0}
+.hh-flash.good,.hh-flash.bad{padding:10px 12px;position:sticky;top:6px;z-index:5}
+.hh-flash.good{background:var(--low);color:var(--teal-d)}
+.hh-flash.bad{background:#F7D3C4;color:var(--rust-d)}
+.hhp h3{margin:6px 0 2px;font-size:14px;font-weight:600}
+.codeh{font-family:ui-monospace,Consolas,monospace;font-size:21px;word-break:break-all}
+.btn.big{min-height:52px;font-size:16px;width:100%}
+.btn.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+.fgrid{display:grid;grid-template-columns:1fr;gap:12px}
+.fgrid.inner{padding:0}
+.fgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500}
+.fgrid label.check{flex-direction:row;font-size:14px}
+.fgrid input:not([type=checkbox]),.fgrid select,.form-row input,.form-row select{width:100%;min-height:48px;font-size:16px}
+.fgrid fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0}
+.fgrid legend{font-size:13px;font-weight:600;padding:0 4px}
+.hh-full{grid-column:1/-1}
+.grow-l{flex:1 1 220px}
+.readout .big-acc{font-size:26px;margin:0;font-family:ui-monospace,Consolas,monospace}
+.readout .big-acc.bad{color:var(--rust-d)}.readout .big-acc.good{color:var(--teal-d)}
+.good-t{color:var(--teal-d);font-weight:600}
+.hlist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.mono{font-family:ui-monospace,Consolas,monospace}
+#scan-box{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#scan-video{width:100%;max-height:300px;background:#000;border-radius:10px;object-fit:cover}
+.hhp details>summary{font-size:16px}
+@media (min-width:560px){.fgrid{grid-template-columns:1fr 1fr}.fgrid .btn.big{grid-column:1/-1}.fgrid .inner{grid-column:1/-1}}
+@media (prefers-color-scheme:dark){
+  body.hhp{--ink:#E8F0F1;--ink2:#C9D6D9;--mut:#A4B6BA;--line:#2B4048;--bg:#0E1A1F;--card:#15262D;--teal:#2AA6B0;--teal-d:#7CC7C4;--tint:#1B3A40;--rust:#E07A4A;--rust-d:#F2B193;--low:#1B3A40;--watch:#5A4516;--high:#6B3A22}
+  .hhp .btn{border-color:#5E7A82;background:var(--card);color:var(--ink)}
+  .hhp .btn.primary,.hhp .btn[aria-pressed="true"]{background:#2AA6B0;border-color:#2AA6B0;color:#06161A}
+  .hhp .btn.ok{background:#2AA6B0;color:#06161A}
+  .hhp input,.hhp select{background:#0E1A1F!important;color:var(--ink)!important;border-color:#5E7A82!important}
+  .hhp .hh-flash.bad{background:#4A2415;color:#F7D3C4}
+  .hhp .pill.warn{color:#F6D9A8}.hhp .pill.red{background:#4A2415;color:#F7D3C4}
+  .hhp td,.hhp th{border-color:var(--line)}
+}
+.fgrid input:not([type=checkbox]),.fgrid select,.fl select{font:inherit;font-size:16px;padding:0 12px;border:1.5px solid #9FB3B7;border-radius:8px;background:#fff;color:var(--ink)}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500}
+.fl select{width:100%;min-height:48px}
+/* dashboard: links to the separate pages, first-sign-in password change, ASHA landing */
+.tabs a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.tab-sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.pw-card{max-width:560px}
+.pw-form{display:grid;gap:10px;margin-top:8px}
+.pw-form label{display:grid;gap:4px;font-size:14px}
+.pw-form input{font:inherit;min-height:44px;padding:0 10px;border:1.5px solid #9FB3B7;border-radius:8px}
+.hlist li.due-now{border-left:4px solid #C8553D;padding-left:8px}

@@ -1,8 +1,8 @@
 """Database tables.
 
-Identifiable data (names, phones, addresses) lives ONLY in person_pii, which only
-admin, coordinator, doctor and ASHA roles can read. Everything else is keyed by
-sticker IDs (person OBS-P-000123, household CVB-014, sample WS-000123).
+Identifiable data (names, phones, addresses) lives ONLY in person_pii, household_pii and casesheet_pii,
+which only the PII roles (security.PII_ROLES) can read. Everything else is keyed by sticker IDs
+(person OBS-P-000123, household KL0704501202344 or legacy CVB-014, bottle W260001235 or legacy WS-000123).
 """
 from datetime import datetime, date
 
@@ -24,18 +24,31 @@ class Site(Base):
 
 
 class Household(Base):
+    """hh_id holds the compact code: KL0704501202344 (code_scheme kl) or a legacy sticker like CVB-014."""
     __tablename__ = "household"
     hh_id: Mapped[str] = mapped_column(String(16), primary_key=True)
-    site_code: Mapped[str] = mapped_column(ForeignKey("site.code"), index=True)
+    site_code: Mapped[str | None] = mapped_column(ForeignKey("site.code"), index=True, nullable=True)
     lat: Mapped[float | None] = mapped_column(Float)
     lon: Mapped[float | None] = mapped_column(Float)
+    code_scheme: Mapped[str | None] = mapped_column(String(8))                 # kl | legacy
+    issued_ward_id: Mapped[int | None] = mapped_column(Integer, index=True)     # geo_ward.id at time of issue
+    current_ward_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    status: Mapped[str | None] = mapped_column(String(10), default="issued")    # issued|active|migrated|merged|inactive
+    sticker_status: Mapped[str | None] = mapped_column(String(12))   # none|printed|pending|on_wall|inside_door|refused
+    location_source: Mapped[str | None] = mapped_column(String(6), default="none")   # phone | nio | none
+    loc_accuracy_m: Mapped[float | None] = mapped_column(Float)
+    located_at: Mapped[datetime | None] = mapped_column(DateTime)
+    located_by: Mapped[str | None] = mapped_column(String(60))
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    premises_id: Mapped[str | None] = mapped_column(String(40), index=True)    # shared building / flat complex
+    flat_no: Mapped[str | None] = mapped_column(String(20))
 
 
 class Person(Base):
     __tablename__ = "person"
     person_id: Mapped[str] = mapped_column(String(16), primary_key=True)
-    hh_id: Mapped[str | None] = mapped_column(String(16), index=True)
-    site_code: Mapped[str] = mapped_column(String(8), index=True)
+    hh_id: Mapped[str | None] = mapped_column(String(16), index=True)          # current household (shortcut)
+    site_code: Mapped[str | None] = mapped_column(String(8), index=True, nullable=True)   # null for KL-only people
     sex: Mapped[str | None] = mapped_column(String(2))
     age: Mapped[int | None] = mapped_column(Integer)
     resident: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -136,7 +149,7 @@ class WaterSample(Base):
     __tablename__ = "water_sample"
     sample_id: Mapped[str] = mapped_column(String(12), primary_key=True)
     instance_id: Mapped[str | None] = mapped_column(String(64), unique=True)
-    site_code: Mapped[str] = mapped_column(String(8), index=True)
+    site_code: Mapped[str | None] = mapped_column(String(8), index=True, nullable=True)  # null for KL households
     hh_id: Mapped[str | None] = mapped_column(String(16), index=True)
     point_type: Mapped[str | None] = mapped_column(String(12))
     source: Mapped[str | None] = mapped_column(String(16))
@@ -149,6 +162,11 @@ class WaterSample(Base):
     rain_48h: Mapped[bool | None] = mapped_column(Boolean)
     flooded_7d: Mapped[bool | None] = mapped_column(Boolean)
     to_lab: Mapped[bool | None] = mapped_column(Boolean)
+    bottle_code: Mapped[str | None] = mapped_column(String(12), unique=True)   # W codes: equals sample_id
+    nio_record_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    nio_lat: Mapped[float | None] = mapped_column(Float)
+    nio_lon: Mapped[float | None] = mapped_column(Float)
+    source_id: Mapped[str | None] = mapped_column(String(12), index=True)
 
 
 class LabResult(Base):
@@ -385,6 +403,7 @@ class IdspAlert(Base):
     closed_by: Mapped[str | None] = mapped_column(String(60))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime)
     action_taken: Mapped[str | None] = mapped_column(String(500))
+    public: Mapped[bool | None] = mapped_column(Boolean)      # DSO/MO marked it for the public QR page
 
 
 class Setting(Base):
@@ -401,3 +420,341 @@ class SourceStatus(Base):
     last_ok: Mapped[datetime | None] = mapped_column(DateTime)
     last_error: Mapped[str | None] = mapped_column(String(300))
     detail: Mapped[str | None] = mapped_column(String(300))
+
+
+# ================================================================== household QR module (docs/HOUSEHOLD_QR_BRIEF.md)
+
+# ---- 5.1 geography
+
+DISTRICTS = [  # south to north; the number is part of every KL household code
+    ("01", "Thiruvananthapuram", "തിരുവനന്തപുരം"), ("02", "Kollam", "കൊല്ലം"),
+    ("03", "Pathanamthitta", "പത്തനംതിട്ട"), ("04", "Alappuzha", "ആലപ്പുഴ"), ("05", "Kottayam", "കോട്ടയം"),
+    ("06", "Idukki", "ഇടുക്കി"), ("07", "Ernakulam", "എറണാകുളം"), ("08", "Thrissur", "തൃശ്ശൂർ"),
+    ("09", "Palakkad", "പാലക്കാട്"), ("10", "Malappuram", "മലപ്പുറം"), ("11", "Kozhikode", "കോഴിക്കോട്"),
+    ("12", "Wayanad", "വയനാട്"), ("13", "Kannur", "കണ്ണൂർ"), ("14", "Kasaragod", "കാസർഗോഡ്"),
+]
+
+
+class GeoDistrict(Base):
+    __tablename__ = "geo_district"
+    code: Mapped[str] = mapped_column(String(2), primary_key=True)
+    name_en: Mapped[str] = mapped_column(String(60))
+    name_ml: Mapped[str | None] = mapped_column(String(120))
+
+
+class GeoLsgi(Base):
+    __tablename__ = "geo_lsgi"
+    __table_args__ = (UniqueConstraint("district_code", "lsgi_no"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    district_code: Mapped[str] = mapped_column(ForeignKey("geo_district.code"), index=True)
+    lsgi_no: Mapped[str] = mapped_column(String(3))
+    lsgi_type: Mapped[str] = mapped_column(String(12))        # gp | municipality | corporation
+    name_en: Mapped[str] = mapped_column(String(120))
+    name_ml: Mapped[str | None] = mapped_column(String(200))
+    lgd_code: Mapped[str | None] = mapped_column(String(20))
+
+
+class GeoWard(Base):
+    __tablename__ = "geo_ward"
+    __table_args__ = (UniqueConstraint("lsgi_id", "ward_no"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    lsgi_id: Mapped[int] = mapped_column(ForeignKey("geo_lsgi.id"), index=True)
+    ward_no: Mapped[str] = mapped_column(String(3))
+    name_en: Mapped[str] = mapped_column(String(120))
+    name_ml: Mapped[str | None] = mapped_column(String(200))
+    delimitation_year: Mapped[int | None] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    site_code: Mapped[str | None] = mapped_column(String(8), index=True)   # project site this ward belongs to
+
+
+# ---- 5.2 household extras
+
+class HouseholdPII(Base):
+    __tablename__ = "household_pii"
+    hh_id: Mapped[str] = mapped_column(ForeignKey("household.hh_id"), primary_key=True)
+    head_name: Mapped[str | None] = mapped_column(String(200))
+    phone: Mapped[str | None] = mapped_column(String(15))
+    house_name: Mapped[str | None] = mapped_column(String(200))
+    landmark: Mapped[str | None] = mapped_column(String(200))
+    address: Mapped[str | None] = mapped_column(Text)
+
+
+class HouseholdBatch(Base):
+    __tablename__ = "household_batch"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    district_code: Mapped[str] = mapped_column(String(2), index=True)
+    lsgi_no: Mapped[str] = mapped_column(String(3))
+    ward_no: Mapped[str] = mapped_column(String(3))
+    start_house: Mapped[int] = mapped_column(Integer)
+    end_house: Mapped[int] = mapped_column(Integer)
+    printed_on: Mapped[date | None] = mapped_column(Date)
+    printed_by: Mapped[str | None] = mapped_column(String(60))
+    note: Mapped[str | None] = mapped_column(String(200))
+
+
+# ---- 5.3 water sources and samples
+
+SOURCE_KINDS = ("piped", "open_well", "borewell", "public_well", "public_tap", "tanker", "sump", "pond",
+                "backwater", "packaged", "other")
+
+
+class WaterSource(Base):
+    __tablename__ = "water_source"
+    source_id: Mapped[str] = mapped_column(String(12), primary_key=True)      # SRC-000123
+    kind: Mapped[str] = mapped_column(String(12))
+    shared: Mapped[bool] = mapped_column(Boolean, default=False)
+    label: Mapped[str | None] = mapped_column(String(120))
+    lat: Mapped[float | None] = mapped_column(Float)
+    lon: Mapped[float | None] = mapped_column(Float)
+    ward_id: Mapped[int | None] = mapped_column(Integer, index=True)
+
+
+class HouseholdSource(Base):
+    __tablename__ = "household_source"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    hh_id: Mapped[str] = mapped_column(String(16), index=True)
+    source_id: Mapped[str] = mapped_column(String(12), index=True)
+    use: Mapped[str] = mapped_column(String(10), default="drinking")         # drinking | other
+
+
+class SampleLink(Base):
+    __tablename__ = "sample_link"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sample_id: Mapped[str] = mapped_column(String(12), index=True)
+    hh_id: Mapped[str | None] = mapped_column(String(16), index=True)
+    source_id: Mapped[str | None] = mapped_column(String(12))
+    scope: Mapped[str] = mapped_column(String(10), default="this_house")      # this_house | shared
+    method: Mapped[str] = mapped_column(String(10))           # scan|photo|manual|nio_match|form|csv
+    linked_by: Mapped[str | None] = mapped_column(String(60))
+    linked_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    photo_path: Mapped[str | None] = mapped_column(String(300))
+    verified: Mapped[bool] = mapped_column(Boolean, default=True)    # False: bottle not in an issued batch
+
+
+class BottleBatch(Base):
+    __tablename__ = "bottle_batch"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    year2: Mapped[str] = mapped_column(String(2), index=True)
+    start_serial: Mapped[int] = mapped_column(Integer)
+    end_serial: Mapped[int] = mapped_column(Integer)
+    printed_on: Mapped[date | None] = mapped_column(Date)
+    printed_by: Mapped[str | None] = mapped_column(String(60))
+    note: Mapped[str | None] = mapped_column(String(200))
+
+
+# ---- 5.4 people
+
+class PersonHousehold(Base):
+    __tablename__ = "person_household"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    person_id: Mapped[str] = mapped_column(String(16), index=True)
+    hh_id: Mapped[str] = mapped_column(String(16), index=True)
+    from_date: Mapped[date | None] = mapped_column(Date)
+    to_date: Mapped[date | None] = mapped_column(Date)
+    relation: Mapped[str | None] = mapped_column(String(20))
+    verified_by: Mapped[str | None] = mapped_column(String(60))
+
+
+# ---- 5.5 MAGICS add-on questions
+
+class AddonResponse(Base):
+    __tablename__ = "addon_response"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    hh_id: Mapped[str] = mapped_column(String(16), index=True)
+    collected_on: Mapped[date | None] = mapped_column(Date, index=True)
+    mode: Mapped[str] = mapped_column(String(6))                  # phone | paper | csv
+    collector: Mapped[str | None] = mapped_column(String(60))
+    consent: Mapped[bool | None] = mapped_column(Boolean)
+    members_total: Mapped[int | None] = mapped_column(Integer)
+    n_under5: Mapped[int | None] = mapped_column(Integer)
+    n_over60: Mapped[int | None] = mapped_column(Integer)
+    households_sharing: Mapped[int | None] = mapped_column(Integer)
+    ill_2wk: Mapped[bool | None] = mapped_column(Boolean)
+    ill_count: Mapped[int | None] = mapped_column(Integer)
+    ill_symptoms: Mapped[str | None] = mapped_column(String(100))     # diarrhoea vomiting fever jaundice
+    workdays_lost: Mapped[int | None] = mapped_column(Integer)
+    schooldays_lost: Mapped[int | None] = mapped_column(Integer)
+    sampled_source_kind: Mapped[str | None] = mapped_column(String(12))
+    nio_record_ref: Mapped[str | None] = mapped_column(String(64))
+    instance_id: Mapped[str | None] = mapped_column(String(64), unique=True)   # ODK submission (idempotent sync)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class WashSurvey(Base):
+    """One household WASH survey visit entered with the combined form `obs_household_survey` (form_scope full).
+    `data` holds CSIR-NIO's survey answers keyed by the stable field names of app/nio_schema.py. No names or
+    phones are kept here (those live in household_pii); the NIO-format export joins on sample_ids only."""
+    __tablename__ = "wash_survey"
+    instance_id: Mapped[str] = mapped_column(String(64), primary_key=True)     # ODK submission (idempotent sync)
+    hh_id: Mapped[str] = mapped_column(String(16), index=True)
+    collected_on: Mapped[date | None] = mapped_column(Date, index=True)
+    collector: Mapped[str | None] = mapped_column(String(60))
+    entry_mode: Mapped[str] = mapped_column(String(8))                          # on_site | office
+    form_scope: Mapped[str] = mapped_column(String(10))                         # full | addon_only
+    lat: Mapped[float | None] = mapped_column(Float)                            # on_site only
+    lon: Mapped[float | None] = mapped_column(Float)
+    sample_ids: Mapped[str | None] = mapped_column(Text)                        # compact bottle codes, space-separated
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)   # ODK submission time
+
+
+# ---- 5.6 NIO app export
+
+class NioRecord(Base):
+    __tablename__ = "nio_record"
+    nio_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    collected_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    lat: Mapped[float | None] = mapped_column(Float)
+    lon: Mapped[float | None] = mapped_column(Float)
+    bottle_code: Mapped[str | None] = mapped_column(String(12), index=True)
+    phone_hash: Mapped[str | None] = mapped_column(String(64))
+    raw: Mapped[dict] = mapped_column(JSON, default=dict)                 # without phone or name columns
+    match_status: Mapped[str] = mapped_column(String(10), default="unmatched", index=True)  # matched|proposed|unmatched
+    matched_hh_id: Mapped[str | None] = mapped_column(String(16), index=True)
+    matched_sample_id: Mapped[str | None] = mapped_column(String(12))
+    match_score: Mapped[float | None] = mapped_column(Float)
+    match_reason: Mapped[str | None] = mapped_column(String(120))
+
+
+# ---- 5.7 data issues (work queues)
+
+ISSUE_KINDS = ("location_pending", "location_conflict", "unknown_bottle", "bottle_reused", "nio_unmatched",
+               "nio_proposed", "unlinked_casesheet", "bad_code", "gps_poor", "test_requested")
+
+
+class DataIssue(Base):
+    __tablename__ = "data_issue"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String(24), index=True)
+    ref: Mapped[str] = mapped_column(String(64), index=True)       # household code, bottle code, nio_id, camp/op
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(10), default="open", index=True)   # open | resolved | dismissed
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    resolved_by: Mapped[str | None] = mapped_column(String(60))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+# ---- 5.8 public content
+
+class HealthTip(Base):
+    __tablename__ = "health_tip"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    months: Mapped[str] = mapped_column(String(40), default="1 2 3 4 5 6 7 8 9 10 11 12")
+    trigger: Mapped[str | None] = mapped_column(String(20))        # flood | dengue | heat ...
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_ml: Mapped[str | None] = mapped_column(String(400))
+    body_en: Mapped[str] = mapped_column(Text)
+    body_ml: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class WardEvent(Base):
+    __tablename__ = "ward_event"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ward_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    site_code: Mapped[str | None] = mapped_column(String(8), index=True)
+    event_date: Mapped[date] = mapped_column(Date, index=True)
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_ml: Mapped[str | None] = mapped_column(String(400))
+    venue: Mapped[str | None] = mapped_column(String(200))
+
+
+class WardContact(Base):
+    __tablename__ = "ward_contact"
+    ward_id: Mapped[int] = mapped_column(ForeignKey("geo_ward.id"), primary_key=True)
+    phc_name: Mapped[str | None] = mapped_column(String(200))
+    phc_phone: Mapped[str | None] = mapped_column(String(15))
+    asha_name: Mapped[str | None] = mapped_column(String(200))
+    asha_phone: Mapped[str | None] = mapped_column(String(15))
+    asha_public_ok: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class ScanCount(Base):
+    """Anonymous QR scans per ward per day. Nothing else is logged about a scan."""
+    __tablename__ = "scan_count"
+    __table_args__ = (UniqueConstraint("ward_id", "day"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ward_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    day: Mapped[date] = mapped_column(Date)
+    n: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# ---- 5.9 camp case sheets (model only for now)
+
+class Camp(Base):
+    __tablename__ = "camp"
+    camp_id: Mapped[str] = mapped_column(String(24), primary_key=True)       # C-07-261213-1
+    name: Mapped[str | None] = mapped_column(String(200))
+    camp_date: Mapped[date | None] = mapped_column(Date)
+    site_code: Mapped[str | None] = mapped_column(String(8))
+    ward_id: Mapped[int | None] = mapped_column(Integer)
+
+
+class CampCasesheet(Base):
+    __tablename__ = "camp_casesheet"
+    __table_args__ = (UniqueConstraint("camp_id", "op_no"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    camp_id: Mapped[str] = mapped_column(String(24), index=True)
+    op_no: Mapped[int] = mapped_column(Integer)                  # 1-999
+    person_id: Mapped[str | None] = mapped_column(String(16), index=True)
+    age: Mapped[int | None] = mapped_column(Integer)
+    sex: Mapped[str | None] = mapped_column(String(2))
+    registered_at: Mapped[datetime | None] = mapped_column(DateTime, default=datetime.utcnow)
+    linked_hh_id: Mapped[str | None] = mapped_column(String(16), index=True)
+    link_status: Mapped[str] = mapped_column(String(10), default="unlinked")    # unlinked | person | household
+
+
+class CasesheetPII(Base):
+    __tablename__ = "casesheet_pii"
+    casesheet_id: Mapped[int] = mapped_column(ForeignKey("camp_casesheet.id"), primary_key=True)
+    name: Mapped[str | None] = mapped_column(String(200))
+    phone: Mapped[str | None] = mapped_column(String(15))
+
+
+# ---- start-up helpers (called from main.lifespan)
+
+_NEW_COLUMNS = {
+    "household": ["code_scheme", "issued_ward_id", "current_ward_id", "status", "sticker_status", "location_source",
+                  "loc_accuracy_m", "located_at", "located_by", "activated_at", "premises_id", "flat_no"],
+    "water_sample": ["bottle_code", "nio_record_id", "nio_lat", "nio_lon", "source_id"],
+    "idsp_alert": ["public"],
+    "geo_ward": ["site_code"],
+}
+_NOW_NULLABLE = [("household", "site_code"), ("water_sample", "site_code"), ("person", "site_code")]
+
+
+def upgrade_schema(engine):
+    """Add the household-QR columns to tables that already exist (create_all never alters a table).
+    Idempotent; safe on SQLite and PostgreSQL. New databases get everything from create_all."""
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    tables = set(insp.get_table_names())
+    with engine.begin() as conn:
+        for table, cols in _NEW_COLUMNS.items():
+            if table not in tables:
+                continue
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name in cols:
+                if name in have:
+                    continue
+                col = Base.metadata.tables[table].c[name]
+                ddl = col.type.compile(dialect=engine.dialect)
+                conn.execute(text(f'ALTER TABLE {table} ADD COLUMN "{name}" {ddl}'))
+                if table == "water_sample" and name == "bottle_code":
+                    conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_water_sample_bottle_code "
+                                      "ON water_sample (bottle_code)"))
+        if engine.dialect.name == "postgresql":
+            for table, name in _NOW_NULLABLE:
+                if table in tables:
+                    conn.execute(text(f'ALTER TABLE {table} ALTER COLUMN "{name}" DROP NOT NULL'))
+
+
+def seed_districts(db):
+    """The 14 districts, south to north. Idempotent."""
+    changed = False
+    for code, en, ml in DISTRICTS:
+        if not db.get(GeoDistrict, code):
+            db.add(GeoDistrict(code=code, name_en=en, name_ml=ml))
+            changed = True
+    if changed:
+        db.commit()

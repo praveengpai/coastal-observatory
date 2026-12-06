@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epidemic response · Coastal One Health Observatory</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .ep-wrap{max-width:1180px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+  .ep-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .ep-bar a.btn{display:inline-flex;align-items:center;text-decoration:none}
+  table.ep{border-collapse:collapse;width:100%;font-size:13px}
+  table.ep th,table.ep td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+  .lvl{display:inline-block;padding:2px 8px;border-radius:10px;font-weight:600;font-size:12px;text-transform:uppercase}
+  .lvl.high{background:#F7D3C4;color:#7A1F0B}.lvl.watch{background:var(--watch);color:#6B4A07}.lvl.low{background:var(--low)}
+  .draft{border:2px solid #b45309;color:#b45309;padding:2px 8px;border-radius:6px;font-weight:600;font-size:12px}
+  .ok-l{border:2px solid #0f766e;color:#0f766e;padding:2px 8px;border-radius:6px;font-weight:600;font-size:12px}
+  .grid2{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:12px}
+  @media (max-width:800px){.grid2{grid-template-columns:1fr}}
+  .resp-item{cursor:pointer;padding:8px;border:1px solid var(--line);border-radius:8px}
+  .resp-item[aria-current="true"]{border-color:var(--ink);background:var(--tint)}
+  .ed input[type=text],.ed textarea,.ed select{font:inherit;font-size:13px;width:100%}
+  .ed textarea{min-height:60px}
+  .ed select{min-width:118px}
+  .ed td:last-child input[type=text]{min-width:150px}
+  .btn[aria-pressed="true"] .ml-t{color:#D6E6E8}
+  .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .sitrep-html{border:1px solid var(--line);padding:12px;border-radius:8px;background:#fff;overflow:auto}
+  .sitrep-html table{border-collapse:collapse}.sitrep-html td,.sitrep-html th{border:1px solid #999;padding:2px 6px}
+  .ml-t{display:block;color:var(--mut);font-size:12px}
+  details>summary{cursor:pointer;font-weight:600}
+  pre.log{font-size:11px;max-height:240px;overflow:auto;background:#f6f6f6;padding:8px}
+  @media print{.ep-bar,.tabs,#tab-risk,#tab-tasks,#tab-playbooks,#tab-settings,.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="card login-card" autocomplete="on">
+    <p class="lbl">CSIR-NIO · MAGICS / CEDAC · IDSP</p>
+    <h1>Epidemic response <span class="ml-t">പകർച്ചവ്യാധി പ്രതിരോധം</span></h1>
+    <label for="u">Username</label>
+    <input id="u" name="username" autocomplete="username" required>
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="ep-wrap" hidden>
+  <div class="ep-bar">
+    <span><a class="btn small" href="/">Dashboard</a> <strong>Epidemic response</strong> <span id="who" class="mut"></span></span>
+    <span class="acts">
+      <button class="btn small" type="button" id="lang-btn">മലയാളം</button>
+      <button class="btn small" type="button" id="logout">Sign out</button>
+    </span>
+  </div>
+  <p class="mut small">Advise, never decide: drafts are rules/template-based and marked <span class="draft">AI-drafted (rules/template)</span> until the medical officer (and the DSO where required) approves. Only the DSO declares an outbreak. Malayalam text is machine-assisted; English is the reference.</p>
+  <div id="flash" class="hh-flash" role="status" aria-live="polite"></div>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button class="btn small" data-tab="risk" aria-pressed="true">Ward risk</button>
+    <button class="btn small" data-tab="responses">Responses</button>
+    <button class="btn small" data-tab="tasks">Tasks &amp; follow-ups <span class="ml-t">ജോലികൾ</span></button>
+    <button class="btn small" data-tab="playbooks">Playbooks</button>
+    <button class="btn small" data-tab="settings">Settings</button>
+  </nav>
+
+  <section class="card" id="tab-risk" aria-label="Ward risk"></section>
+  <section id="tab-responses" hidden></section>
+  <section class="card" id="tab-tasks" hidden aria-label="Tasks"></section>
+  <section class="card" id="tab-playbooks" hidden aria-label="Playbooks"></section>
+  <section class="card" id="tab-settings" hidden aria-label="Settings"></section>
+</div>
+<script src="/static/epidemic.js"></script>
+</body>
+</html>

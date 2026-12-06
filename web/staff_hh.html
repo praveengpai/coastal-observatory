@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Household · Coastal One Health Observatory</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="hhp">
+<div id="login" class="login" hidden>
+  <form id="login-form" class="card login-card" autocomplete="on">
+    <p class="lbl">CSIR-NIO · MAGICS / CEDAC</p>
+    <h1 data-i="title">Household visit</h1>
+    <label for="u" data-i="username">Username</label>
+    <input id="u" name="username" autocomplete="username" required>
+    <label for="p" data-i="password">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" data-i="signin">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="hh-wrap" hidden>
+  <div class="hh-bar">
+    <a class="btn small" href="/" data-i="dashboard">Dashboard</a>
+    <span class="hh-bar-r">
+      <button class="btn small" type="button" data-act="lang" id="lang-btn" aria-label="Language">മലയാളം</button>
+      <button class="btn small" type="button" data-act="logout" data-i="signout">Sign out</button>
+    </span>
+  </div>
+
+  <div id="flash" class="hh-flash" role="status" aria-live="polite"></div>
+
+  <section class="card" id="sec-head" aria-label="Household"></section>
+
+  <section class="card" id="sec-epi" hidden aria-label="Health follow-up"></section>
+
+  <section class="card" id="sec-lookup" hidden>
+    <h2 data-i="find_house">Find a household</h2>
+    <form id="lookup-form" class="form-row">
+      <label class="grow-l"><span data-i="code_lbl">Household code</span><input id="lookup-code" autocomplete="off" autocapitalize="characters" placeholder="KL-07-045-012-0234-4"></label>
+      <button class="btn primary" type="submit" data-i="open">Open</button>
+    </form>
+  </section>
+
+  <section class="card" id="sec-loc" hidden aria-label="Location">
+    <p class="lbl" data-i="loc_lbl">Location</p>
+    <div id="loc-state"></div>
+    <button class="btn primary big" type="button" data-act="capture" id="btn-capture" data-i="capture">Capture location here (on site)</button>
+    <div id="loc-read" class="readout" aria-live="polite"></div>
+    <button class="btn ok" type="button" data-act="send-loc" id="btn-send-loc" hidden data-i="send_loc">Save this location</button>
+  </section>
+
+  <section class="card" id="sec-activate" hidden aria-label="Activate">
+    <p class="lbl" data-i="act_lbl">First visit</p>
+    <h2 data-i="act_title">Activate this house</h2>
+    <p class="mut" data-i="act_help">Stand at the house, capture the location above, then fill what you know. Location is sent with this form.</p>
+    <form id="activate-form" class="fgrid" autocomplete="off">
+      <label><span data-i="sticker">Sticker status</span>
+        <select name="sticker_status" required>
+          <option value="on_wall" data-i="st_on_wall">On the wall</option>
+          <option value="inside_door" data-i="st_inside_door">Inside the door</option>
+          <option value="pending" data-i="st_pending">To be put up later</option>
+          <option value="refused" data-i="st_refused">Refused</option>
+          <option value="printed" data-i="st_printed">Printed, not yet placed</option>
+          <option value="none" data-i="st_none">None</option>
+        </select></label>
+      <label class="pii"><span data-i="head">Head of household</span><input name="head_name"></label>
+      <label class="pii"><span data-i="phone">Phone</span><input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>
+      <label class="pii"><span data-i="whatsapp">WhatsApp (optional, only if the family agrees)</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="10 digits"></label>
+      <label class="pii"><span data-i="house_name">House name</span><input name="house_name"></label>
+      <label class="pii"><span data-i="landmark">Landmark</span><input name="landmark"></label>
+      <label><span data-i="flat">Flat no.</span><input name="flat_no"></label>
+      <label><span data-i="premises">Premises (shared building)</span><input name="premises_id"></label>
+      <button class="btn primary big" type="submit" data-i="act_btn">Activate house</button>
+    </form>
+  </section>
+
+  <section class="card" id="sec-sample" hidden aria-label="Water sample">
+    <p class="lbl" data-i="water">Water</p>
+    <h2 data-i="link_sample">Link a water sample</h2>
+    <div class="chips">
+      <button class="btn" type="button" data-act="scan-start" id="btn-scan" data-i="scan">Scan bottle barcode</button>
+      <label class="btn filebtn"><span data-i="photo">Photo of barcode</span><input type="file" accept="image/*" capture="environment" id="photo-in" hidden></label>
+    </div>
+    <div id="scan-box" hidden>
+      <video id="scan-video" playsinline muted></video>
+      <button class="btn small" type="button" data-act="scan-stop" data-i="cancel">Cancel</button>
+    </div>
+    <form id="sample-form" class="fgrid" autocomplete="off">
+      <label><span data-i="bottle_code">Bottle code (type if scan fails)</span>
+        <input name="bottle_code" id="bottle-code" autocapitalize="characters" autocomplete="off" placeholder="W26-000123-5"></label>
+      <p id="bottle-check" class="mut small hh-full" aria-live="polite"></p>
+      <label><span data-i="scope">Whose water</span>
+        <select name="scope"><option value="this_house" data-i="sc_this">This house only</option><option value="shared" data-i="sc_shared">Shared source</option></select></label>
+      <label><span data-i="src_kind">Source</span>
+        <select name="source_kind" id="src-kind"></select></label>
+      <label id="src-existing-l" hidden><span data-i="src_existing">Existing source</span><select name="source_id" id="src-existing"></select></label>
+      <button class="btn primary big" type="submit" data-i="link_btn">Link sample</button>
+    </form>
+  </section>
+
+  <section class="card" id="sec-member" hidden aria-label="Members">
+    <p class="lbl" data-i="people">People</p>
+    <h2 data-i="add_member">Add member</h2>
+    <label class="fl"><span data-i="how">How</span>
+      <select id="mem-mode"><option value="camp" data-i="m_camp">Camp ID + OP number</option><option value="person" data-i="m_person">Person ID</option><option value="new" data-i="m_new">New person</option></select></label>
+    <form id="member-form" class="fgrid" autocomplete="off">
+      <div class="mm mm-camp fgrid inner">
+        <label><span data-i="camp_id">Camp ID</span><input name="camp_id" placeholder="C-07-261213-1" autocapitalize="characters"></label>
+        <label><span data-i="op_no">OP number (1-999)</span><input name="op_no" type="number" min="1" max="999" inputmode="numeric"></label>
+      </div>
+      <div class="mm mm-person fgrid inner" hidden>
+        <label><span data-i="person_id">Person ID</span><input name="person_id" placeholder="OBS-P-000123" autocapitalize="characters"></label>
+      </div>
+      <div class="mm mm-new fgrid inner" hidden>
+        <label><span data-i="age">Age (years)</span><input name="age" type="number" min="0" max="120" inputmode="numeric"></label>
+        <label><span data-i="sex">Sex</span><select name="sex"><option value="">–</option><option value="f" data-i="female">Female</option><option value="m" data-i="male">Male</option><option value="o" data-i="other">Other</option></select></label>
+        <label class="pii"><span data-i="name">Name</span><input name="name"></label>
+        <label class="pii"><span data-i="phone">Phone</span><input name="mphone" type="tel" inputmode="tel"></label>
+      </div>
+      <button class="btn primary big" type="submit" data-i="add_btn">Add to household</button>
+    </form>
+  </section>
+
+  <section class="card" id="sec-addon" hidden aria-label="Extra questions">
+    <details>
+      <summary data-i="extra">Extra questions</summary>
+      <form id="addon-form" class="fgrid" autocomplete="off">
+        <label class="check hh-full"><input type="checkbox" name="consent"> <span data-i="consent">Household agrees (consent)</span></label>
+        <label><span data-i="members_total">People living here</span><input name="members_total" type="number" min="0" inputmode="numeric"></label>
+        <label><span data-i="n_under5">Children under 5</span><input name="n_under5" type="number" min="0" inputmode="numeric"></label>
+        <label><span data-i="n_over60">People aged 60+</span><input name="n_over60" type="number" min="0" inputmode="numeric"></label>
+        <label><span data-i="hh_sharing">Households sharing the source</span><input name="households_sharing" type="number" min="0" inputmode="numeric"></label>
+        <label><span data-i="sampled_kind">Source sampled</span><select name="sampled_source_kind" class="kind-sel"></select></label>
+        <label class="check hh-full"><input type="checkbox" name="ill_2wk" id="ill-2wk"> <span data-i="ill2">Anyone ill in the last 2 weeks</span></label>
+        <div id="ill-more" class="fgrid inner hh-full" hidden>
+          <label><span data-i="ill_count">How many ill</span><input name="ill_count" type="number" min="0" inputmode="numeric"></label>
+          <fieldset class="hh-full"><legend data-i="symptoms">Symptoms</legend>
+            <div class="chips">
+              <label class="check"><input type="checkbox" name="sym" value="diarrhoea"> <span data-i="s_diarrhoea">Diarrhoea</span></label>
+              <label class="check"><input type="checkbox" name="sym" value="vomiting"> <span data-i="s_vomiting">Vomiting</span></label>
+              <label class="check"><input type="checkbox" name="sym" value="fever"> <span data-i="s_fever">Fever</span></label>
+              <label class="check"><input type="checkbox" name="sym" value="jaundice"> <span data-i="s_jaundice">Jaundice</span></label>
+            </div></fieldset>
+          <label><span data-i="workdays">Work days lost</span><input name="workdays_lost" type="number" min="0" inputmode="numeric"></label>
+          <label><span data-i="schooldays">School days lost</span><input name="schooldays_lost" type="number" min="0" inputmode="numeric"></label>
+        </div>
+        <label class="hh-full"><span data-i="nio_ref">NIO record reference (if any)</span><input name="nio_record_ref"></label>
+        <button class="btn primary big" type="submit" data-i="save">Save</button>
+      </form>
+    </details>
+  </section>
+
+  <section class="card" id="sec-hist" hidden aria-label="History"></section>
+  <footer class="mut small" data-i="foot">Malayalam text is a machine-assisted translation; English is the reference. Every page you open is recorded in the audit log.</footer>
+</div>
+<script src="/static/staff_hh.js"></script>
+</body>
+</html>

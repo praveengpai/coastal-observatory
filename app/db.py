@@ -22,4 +22,9 @@ def get_db():
 
 def init_db():
     from . import models, translate  # noqa: F401  (registers tables)
+    import importlib, pkgutil
+    from pathlib import Path
+    for m in pkgutil.iter_modules([str(Path(__file__).parent)]):   # extension modules' tables
+        if m.name.startswith("ext_"):
+            importlib.import_module(f"{__package__}.{m.name}")
     Base.metadata.create_all(engine)

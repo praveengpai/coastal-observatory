@@ -13,6 +13,10 @@ TOKEN_HOURS = _env("OBS_TOKEN_HOURS", "8", int)
 ENVIRONMENT = _env("OBS_ENVIRONMENT", "development")  # development | staging | production
 DEMO_MODE = _env("OBS_DEMO_MODE", "") == "1"         # public demo with invented data: shows a banner
 
+# Household QR stickers encode {PUBLIC_BASE_URL}/h/{compact code}; nothing personal is in the QR.
+PUBLIC_BASE_URL = _env("OBS_PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+UPLOAD_DIR = _env("OBS_UPLOAD_DIR", "./uploads")   # bottle photos from the staff app
+
 FORM_SERVER = _env("OBS_FORM_SERVER", "odk")   # odk (ODK Central) | kobo (KoboToolbox)
 
 # ODK Central

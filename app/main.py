@@ -12,8 +12,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from . import analytics, config, idsp, reports, rules, sources, sync_odk, translate, weather
-from .db import SessionLocal, get_db, init_db
+from . import analytics, config, ids, idsp, models, reports, rules, sources, sync_odk, translate, weather
+from .db import SessionLocal, engine, get_db, init_db
 from .models import (Advisory, AuditLog, Decision, HomeVisit, Household, HouseholdSurvey, IdspAlert, IdspCase,
                      LabResult, Person, PersonPII, Registration, Report, ReportForm, Site, StationRecord, SyncState,
                      User, WaterSample)
@@ -30,9 +30,11 @@ MANAGERS = ("admin", "coordinator")
 @asynccontextmanager
 async def lifespan(_app):
     init_db()
+    models.upgrade_schema(engine)
     db = SessionLocal()
     try:
         reports.ensure_defaults(db)
+        models.seed_districts(db)
     finally:
         db.close()
     yield
@@ -40,6 +42,29 @@ async def lifespan(_app):
 
 app = FastAPI(title="Kerala Coastal One Health Observatory", version="1.0.0", lifespan=lifespan,
               docs_url="/api/docs" if config.ENVIRONMENT != "production" else None, redoc_url=None)
+
+from .households import router as households_router  # noqa: E402
+from .imports import router as imports_router  # noqa: E402
+from .queues import router as queues_router  # noqa: E402
+from .wash_survey import router as wash_survey_router  # noqa: E402
+app.include_router(households_router)
+app.include_router(imports_router)
+app.include_router(queues_router)
+app.include_router(wash_survey_router)      # registered before the generic /api/export/{dataset}.csv
+try:
+    from .public import router as public_router  # noqa: E402
+    app.include_router(public_router)
+except ImportError:   # public module still being built
+    pass
+
+# Extension modules: every app/ext_*.py that defines `router` is registered automatically, and its tables
+# (declared on the shared Base) are created by init_db. New modules need no edit here.
+import importlib  # noqa: E402
+import pkgutil  # noqa: E402
+for _m in sorted(m.name for m in pkgutil.iter_modules([str(Path(__file__).parent)]) if m.name.startswith("ext_")):
+    _mod = importlib.import_module(f".{_m}", __package__)
+    if hasattr(_mod, "router"):
+        app.include_router(_mod.router)
 
 
 @app.middleware("http")
@@ -56,8 +81,11 @@ async def audit_and_headers(request: Request, call_next):
     if request.url.path.startswith("/api/") and request.url.path != "/api/health":
         db = SessionLocal()
         try:
+            path = str(request.url.path)
+            if path.startswith("/api/public/h/"):      # never store the household code
+                path = "/api/public/h/*"
             db.add(AuditLog(username=getattr(request.state, "username", None), method=request.method,
-                            path=str(request.url.path)[:300], status=response.status_code,
+                            path=path[:300], status=response.status_code,
                             ip=request.client.host if request.client else None))
             db.commit()
         finally:
@@ -383,7 +411,7 @@ def export(dataset: str, include_test: bool = False,
 # ------------------------------------------------------------------ imports and admin
 
 async def _read_csv(file: UploadFile) -> str:
-    raw = await file.read()
+    raw = await file.read(5_000_001)
     if len(raw) > 5_000_000:
         raise HTTPException(413, "File too large (5 MB maximum).")
     return raw.decode("utf-8-sig")
@@ -397,6 +425,8 @@ async def import_lab(file: UploadFile = File(...), p: Principal = Depends(requir
     n, skipped = 0, []
     for i, row in enumerate(csv.DictReader(io.StringIO(text)), start=2):
         sid, method = (row.get("sample_id") or "").strip(), (row.get("method") or "nio_lab").strip()
+        if ids.parse_bottle(sid):          # W bottle codes, typed compact or as printed (W26-000123-5)
+            sid = ids.normalise(sid)
         if not sid or method not in ("nio_lab", "aquadip") or row.get("result", "").strip() not in ("pos", "neg"):
             skipped.append(i)
             continue
@@ -545,7 +575,7 @@ async def upload_report_form(file: UploadFile = File(...), visible_roles: str = 
                              db: Session = Depends(get_db)):
     """Publish a new or changed report form (an XLSForm) to ODK Central and register who may see its reports."""
     from openpyxl import load_workbook
-    raw = await file.read()
+    raw = await file.read(5_000_001)
     if len(raw) > 5_000_000:
         raise HTTPException(413, "File too large (5 MB maximum).")
     try:
@@ -792,6 +822,12 @@ app.mount("/static", StaticFiles(directory=WEB), name="static")
 @app.get("/")
 def index():
     return FileResponse(WEB / "index.html")
+
+
+@app.get("/staff/hh/{code}")
+def staff_household_page(code: str):
+    """Staff household page; the page reads the code from the URL and calls /api/hh/{code} with the login token."""
+    return FileResponse(WEB / "staff_hh.html")
 
 
 @app.get("/install")

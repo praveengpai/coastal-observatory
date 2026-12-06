@@ -1,0 +1,2 @@
+camp_id,op_no,sheet_no,row_no,htn,dm,copd_asthma,cad,ckd,anaemia,thyroid,arthritis,epilepsy,mental_health,other_dx,genmed_refer,remarks
+C-07-261213-1,000,1,1,1,1,0,0,0,0,0,1,0,0,0,0,EXAMPLE ROW - DELETE BEFORE UPLOAD

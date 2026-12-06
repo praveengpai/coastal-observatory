@@ -90,7 +90,22 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> Principal:
     if not user or not user.active:
         raise HTTPException(401, "Account disabled.")
     request.state.username = user.username
+    if user.role == "asha" and request.url.path not in PASSWORD_CHANGE_PATHS and _must_change(db, user.username):
+        raise HTTPException(403, "Change your one-time password first (Dashboard: first sign-in).")
     return Principal(user.username, user.role, user.sites)
+
+
+# A roster-made account signs in with a one-time password; until it is changed only these paths answer.
+PASSWORD_CHANGE_PATHS = {"/api/me", "/api/onboarding/account", "/api/onboarding/password"}
+
+
+def _must_change(db: Session, username: str) -> bool:
+    try:
+        from .onboarding_models import AshaProfile
+    except ImportError:          # onboarding module not installed
+        return False
+    prof = db.get(AshaProfile, username)
+    return bool(prof and prof.must_change_password)
 
 
 def require(*roles):

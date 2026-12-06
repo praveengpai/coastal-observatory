@@ -1,0 +1,3 @@
+hh_code,collected_on,collector,mode,consent,head_name,phone,house_name,landmark,members_total,n_under5,n_over60,households_sharing,sampled_source_kind,bottle_codes,ill_2wk,ill_count,ill_symptoms,workdays_lost,schooldays_lost,nio_record_ref
+KL0704501200018,2026-12-07,EXAMPLE - delete,paper,1,Example Head,,Example House,Near example temple,4,1,0,1,open_well,W260000010,1,1,diarrhoea vomiting,2,0,
+KL0704501200025,2026-12-07,EXAMPLE - delete,paper,1,Example Head 2,,Example House 2,Near example school,3,0,1,2,piped,W260000023,0,0,,0,0,

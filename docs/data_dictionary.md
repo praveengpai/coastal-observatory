@@ -153,6 +153,95 @@ Generated from the ODK forms in `forms/dist`. Field names here are the column na
 | `ref_reason` | text | Reason for referral | ${doc_referral}!='none' |  |
 | `followup` | select_one yes_no | Follow-up needed by ASHA? |  |  |
 
+## obs_household_survey
+
+| Field | Type | Question (English) | Shown when | Calculation |
+| --- | --- | --- | --- | --- |
+| `entry_mode` | select_one entry_mode | How are you entering this visit? |  |  |
+| `form_scope` | select_one form_scope | What is being collected? |  |  |
+| `collected_on` | date | Date the paper form was filled | ${entry_mode}='office' |  |
+| `collector` | text | Collector (who filled the paper form) | ${entry_mode}='office' |  |
+| `hh_method` | select_one id_method | Household code: scan or type? | ${entry_mode}='on_site' |  |
+| `hh_scan` | barcode | Scan the household QR sticker | ${entry_mode}='on_site' and ${hh_method}='scan' |  |
+| `hh_typed` | text | Type the household code | ${entry_mode}='office' or ${hh_method}='type' |  |
+| `hh_code` | calculate |  |  | if(starts-with(translate(substring-before(concat(if(contains(if(${entry_mode}='on_site' and ${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), substring-after(if(${entry_mode}='on_site' and ${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), if(${entry_mode}='on_site' and ${hh_method}='scan', ${hh_scan}, ${hh_typed})), '?'), '?'), 'abcdefghijklmnopqrstuvwxyz/ ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'KL'), translate(translate(substring-before(concat(if(contains(if(${entry_mode}='on_site' and ${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), substring-after(if(${entry_mode}='on_site' and ${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), if(${entry_mode}='on_site' and ${hh_method}='scan', ${hh_scan}, ${hh_typed})), '?'), '?'), 'abcdefghijklmnopqrstuvwxyz/ ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), '-', ''), translate(substring-before(concat(if(contains(if(${entry_mode}='on_site' and ${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), substring-after(if(${entry_mode}='on_site' and ${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), if(${entry_mode}='on_site' and ${hh_method}='scan', ${hh_scan}, ${hh_typed})), '?'), '?'), 'abcdefghijklmnopqrstuvwxyz/ ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')) |
+| `loc` | geopoint | Location of the house (stand at the front door) | ${entry_mode}='on_site' |  |
+| `loc_accuracy_m` | calculate |  | ${entry_mode}='on_site' | if(${loc}='', '', selected-at(${loc}, 3)) |
+| `sticker_status` | select_one sticker | Where is the QR sticker? | ${entry_mode}='on_site' |  |
+| `head_name` | text | Name of the head of the household |  |  |
+| `phone` | text | Phone number (for results) |  |  |
+| `wa_opt` | select_one wa_opt | WhatsApp number (to receive the one-time code) |  |  |
+| `whatsapp` | text | WhatsApp number | ${wa_opt}='other' |  |
+| `house_name` | text | House name or number |  |  |
+| `landmark` | text | Landmark |  |  |
+| `flat_no` | text | Flat or door number (if in a building) |  |  |
+| `premises_id` | text | Building or complex ID (same for all flats in one building) |  |  |
+| `consent` | select_one yes_no | May we ask a few questions about the household's health and water, and use the answers without names for the study? Care and water testing are the same whether or not you agree. |  |  |
+| `sample_taken` | select_one yes_no | Was a water sample taken at this visit? |  |  |
+| `bottles` | begin_repeat | Water-sample bottles | ${sample_taken}='yes' |  |
+| `bottle_method` | select_one id_method | Bottle label: scan or type? |  |  |
+| `bottle_scan` | barcode | Scan the bottle barcode | ${bottle_method}='scan' |  |
+| `bottle_typed` | text | Type the bottle label | ${bottle_method}='type' |  |
+| `bottle_code` | calculate |  |  | if(starts-with(translate(if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed}), 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'WS'), translate(if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed}), 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), translate(translate(if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed}), 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), '-', '')) |
+| `scope` | select_one scope | Whose water is in this bottle? |  |  |
+| `source_kind` | select_one source_kind | Kind of water source |  |  |
+| `bottles` | end_repeat |  |  |  |
+| `nio_record_ref` | text | NIO app record number (if known) | ${sample_taken}='yes' |  |
+| `members_total` | integer | Number of people living in this house | ${consent}='yes' |  |
+| `n_under5` | integer | How many are under 5 years? | ${consent}='yes' |  |
+| `n_over60` | integer | How many are 60 years or above? | ${consent}='yes' |  |
+| `households_sharing` | integer | How many households share the main drinking-water source? | ${consent}='yes' |  |
+| `sampled_source_kind` | select_one source_kind | Main source of drinking water | ${consent}='yes' |  |
+| `ill_2wk` | select_one yes_no | Has anyone in the house been ill with diarrhoea, vomiting, fever or jaundice in the past 2 weeks? | ${consent}='yes' |  |
+| `ill_count` | integer | How many people were ill? | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `ill_symptoms` | select_multiple symptom | What illness? | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `workdays_lost` | integer | Workdays lost because of illness (all people together) | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `schooldays_lost` | integer | School days lost because of illness (all children together) | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `adults_home` | integer | Adults at home (no.) |  |  |
+| `children_home` | integer | Children at home (no.) |  |  |
+| `children_u10` | integer | Children <10 yrs (no.) |  |  |
+| `grandparents` | select_one yes_no | Have any grandparents ? |  |  |
+| `safe_water_access` | select_one yes_no | Accessibility to safe drinking water |  |  |
+| `drinking_source` | select_multiple n_drinking_source | Source of drinking water |  |  |
+| `other_water_source` | select_multiple n_other_water_source | Source of water (other household activities) |  |  |
+| `water_sufficient` | select_one n_water_sufficient | Is water available in sufficient quantity from main source ? |  |  |
+| `supply_hours` | select_one n_supply_hours | How many hours/day is water supplied (avg.) ? |  |  |
+| `water_storage` | select_multiple n_water_storage | Storing of water |  |  |
+| `tank_cleaning` | select_one n_tank_cleaning | Do you chlorinate or clean your storage tanks/wells ? | not(selected(${water_storage}, 'no_storage')) |  |
+| `test_frequency` | select_one n_test_frequency | Frequency of water quality test |  |  |
+| `test_type` | select_multiple n_test_type | Type of test done | ${test_frequency}!='never_tested' |  |
+| `drinking_treatment` | select_multiple n_drinking_treatment | Procedure before drinking water |  |  |
+| `water_acceptable` | select_one n_water_acceptable | Is the water supplied usually acceptable ? |  |  |
+| `water_problem_other` | text | If other, specify | ${water_acceptable}!='yes' |  |
+| `problem_frequency` | select_one n_problem_frequency | How often do you encounter such problems in the water ? |  |  |
+| `open_defecation` | select_one n_open_defecation | Do you practice open defecation ? |  |  |
+| `od_distance` | select_one n_od_distance | If yes, how far from any water source ? | ${open_defecation}!='no' |  |
+| `od_frequency` | select_one n_od_frequency | Frequency of open defecation ? | ${open_defecation}!='no' |  |
+| `has_toilet` | select_one yes_no | Have toilets at your home ? |  |  |
+| `toilet_count` | integer | Toilets at home (no.) | ${has_toilet}='yes' |  |
+| `toilet_location` | select_multiple n_toilet_location | Where are the toilets situated ? | ${has_toilet}='yes' |  |
+| `toilet_cleaning` | select_one n_toilet_cleaning | Frequency of toilet cleaning | ${has_toilet}='yes' |  |
+| `toilet_disinfectant` | select_one yes_no | Usage of disinfectant in toilet ? | ${has_toilet}='yes' |  |
+| `child_stools` | select_one n_child_stools | Dispose of child stools ? | ${children_home} > 0 |  |
+| `child_stools_other` | text | If other, specify | ${child_stools}='others' |  |
+| `septic_type` | select_one n_septic_type | Type of septic tank | ${has_toilet}='yes' |  |
+| `septic_make` | select_one n_septic_make | Make of septic tank | ${has_toilet}='yes' and ${septic_type}!='none' |  |
+| `septic_distance` | select_one n_septic_distance | Distance between septic tank & water source | ${has_toilet}='yes' and ${septic_type}!='none' |  |
+| `house_flooded` | select_one n_house_flooded | Does your house/compound get flooded ? |  |  |
+| `septic_flooded` | select_one n_septic_flooded | Does your septic tank get flooded ? | ${has_toilet}='yes' and ${septic_type}!='none' |  |
+| `septic_emptying` | select_one n_septic_emptying | Frequency of emptying your septic tank | ${has_toilet}='yes' and ${septic_type}!='none' |  |
+| `garbage` | select_one n_garbage | Disposal of household garbage |  |  |
+| `nonbio_waste` | select_one n_nonbio_waste | Disposal of non-biodegradable wastes |  |  |
+| `grey_water` | select_multiple n_grey_water | Dispose of the water (used for cooking, laundry, and bathing) |  |  |
+| `handwash_soap` | select_one yes_no | Do you wash hands with soap after going to toilet ? |  |  |
+| `stagnant_water` | select_one n_stagnant_water | Is there stagnant water in the compound/farm near to house ? |  |  |
+| `mosquito_control` | select_multiple n_mosquito_control | Do you follow any method to prevent mosquito growth ? |  |  |
+| `mosquito_other` | text | If other, specify | selected(${mosquito_control}, 'other') |  |
+| `disease_incidence` | select_one n_disease_incidence | Incidence of Cholera/ADD/Water borne diseases with following symptoms (Vomiting,Diarrhea,fever) |  |  |
+| `disease_treatment` | select_one n_disease_treatment | Did you treat for the disease yourself or by consulting a doctor ? | ${disease_incidence}!='never' |  |
+| `disease_age_groups` | select_multiple n_disease_age_groups | Age group highly affected | ${disease_incidence}!='never' |  |
+| `days_lost` | select_one n_days_lost | Working days lost in a year | ${disease_incidence}!='never' |  |
+
 ## obs_household_visit
 
 | Field | Type | Question (English) | Shown when | Calculation |
@@ -235,6 +324,46 @@ Generated from the ODK forms in `forms/dist`. Field names here are the column na
 | `care` | select_one care | Treatment taken |  |  |
 | `cost_rs` | integer | Money spent on treatment and travel (₹), if known |  |  |
 | `notes` | text | Notes |  |  |
+
+## obs_office_entry
+
+| Field | Type | Question (English) | Shown when | Calculation |
+| --- | --- | --- | --- | --- |
+| `collected_on` | date | Date the paper form was filled |  |  |
+| `collector` | text | Collector (who filled the paper form) |  |  |
+| `hh_method` | select_one id_method | Household code: scan or type? |  |  |
+| `hh_scan` | barcode | Scan the household QR sticker | ${hh_method}='scan' |  |
+| `hh_typed` | text | Type the household code | ${hh_method}='type' |  |
+| `hh_code` | calculate |  |  | if(starts-with(translate(substring-before(concat(if(contains(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), substring-after(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), if(${hh_method}='scan', ${hh_scan}, ${hh_typed})), '?'), '?'), 'abcdefghijklmnopqrstuvwxyz/ ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'KL'), translate(translate(substring-before(concat(if(contains(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), substring-after(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), if(${hh_method}='scan', ${hh_scan}, ${hh_typed})), '?'), '?'), 'abcdefghijklmnopqrstuvwxyz/ ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), '-', ''), translate(substring-before(concat(if(contains(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), substring-after(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), if(${hh_method}='scan', ${hh_scan}, ${hh_typed})), '?'), '?'), 'abcdefghijklmnopqrstuvwxyz/ ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')) |
+| `sticker_status` | select_one sticker | Where is the QR sticker? |  |  |
+| `head_name` | text | Name of the head of the household |  |  |
+| `phone` | text | Phone number (for results) |  |  |
+| `wa_opt` | select_one wa_opt | WhatsApp number (to receive the one-time code) |  |  |
+| `whatsapp` | text | WhatsApp number | ${wa_opt}='other' |  |
+| `house_name` | text | House name or number |  |  |
+| `landmark` | text | Landmark |  |  |
+| `flat_no` | text | Flat or door number (if in a building) |  |  |
+| `premises_id` | text | Building or complex ID (same for all flats in one building) |  |  |
+| `bottles` | begin_repeat | Water-sample bottles |  |  |
+| `bottle_method` | select_one id_method | Bottle label: scan or type? |  |  |
+| `bottle_scan` | barcode | Scan the bottle barcode | ${bottle_method}='scan' |  |
+| `bottle_typed` | text | Type the bottle label | ${bottle_method}='type' |  |
+| `bottle_code` | calculate |  |  | if(starts-with(translate(if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed}), 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'WS'), translate(if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed}), 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), translate(translate(if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed}), 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), '-', '')) |
+| `scope` | select_one scope | Whose water is in this bottle? |  |  |
+| `source_kind` | select_one source_kind | Kind of water source |  |  |
+| `bottles` | end_repeat |  |  |  |
+| `nio_record_ref` | text | NIO app record number (if known) |  |  |
+| `consent` | select_one yes_no | May we ask a few questions about the household's health and water, and use the answers without names for the study? Care and water testing are the same whether or not you agree. |  |  |
+| `members_total` | integer | Number of people living in this house | ${consent}='yes' |  |
+| `n_under5` | integer | How many are under 5 years? | ${consent}='yes' |  |
+| `n_over60` | integer | How many are 60 years or above? | ${consent}='yes' |  |
+| `households_sharing` | integer | How many households share the main drinking-water source? | ${consent}='yes' |  |
+| `sampled_source_kind` | select_one source_kind | Main source of drinking water | ${consent}='yes' |  |
+| `ill_2wk` | select_one yes_no | Has anyone in the house been ill with diarrhoea, vomiting, fever or jaundice in the past 2 weeks? | ${consent}='yes' |  |
+| `ill_count` | integer | How many people were ill? | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `ill_symptoms` | select_multiple symptom | What illness? | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `workdays_lost` | integer | Workdays lost because of illness (all people together) | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `schooldays_lost` | integer | School days lost because of illness (all children together) | ${consent}='yes' and ${ill_2wk}='yes' |  |
 
 ## obs_report_diarrhoea
 
@@ -344,6 +473,46 @@ Generated from the ODK forms in `forms/dist`. Field names here are the column na
 | `photo` | image | Photo (no people in it) |  |  |
 | `gps` | geopoint | Location |  |  |
 
+## obs_tag_house
+
+| Field | Type | Question (English) | Shown when | Calculation |
+| --- | --- | --- | --- | --- |
+| `hh_method` | select_one id_method | Household code: scan or type? |  |  |
+| `hh_scan` | barcode | Scan the household QR sticker | ${hh_method}='scan' |  |
+| `hh_typed` | text | Type the household code | ${hh_method}='type' |  |
+| `hh_code` | calculate |  |  | if(starts-with(translate(substring-before(concat(if(contains(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), substring-after(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), if(${hh_method}='scan', ${hh_scan}, ${hh_typed})), '?'), '?'), 'abcdefghijklmnopqrstuvwxyz/ ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'KL'), translate(translate(substring-before(concat(if(contains(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), substring-after(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), if(${hh_method}='scan', ${hh_scan}, ${hh_typed})), '?'), '?'), 'abcdefghijklmnopqrstuvwxyz/ ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), '-', ''), translate(substring-before(concat(if(contains(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), substring-after(if(${hh_method}='scan', ${hh_scan}, ${hh_typed}), '/h/'), if(${hh_method}='scan', ${hh_scan}, ${hh_typed})), '?'), '?'), 'abcdefghijklmnopqrstuvwxyz/ ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')) |
+| `loc` | geopoint | Location of the house (stand at the front door) |  |  |
+| `loc_accuracy_m` | calculate |  |  | if(${loc}='', '', selected-at(${loc}, 3)) |
+| `sticker_status` | select_one sticker | Where is the QR sticker? |  |  |
+| `head_name` | text | Name of the head of the household |  |  |
+| `phone` | text | Phone number (for results) |  |  |
+| `wa_opt` | select_one wa_opt | WhatsApp number (to receive the one-time code) |  |  |
+| `whatsapp` | text | WhatsApp number | ${wa_opt}='other' |  |
+| `house_name` | text | House name or number |  |  |
+| `landmark` | text | Landmark |  |  |
+| `flat_no` | text | Flat or door number (if in a building) |  |  |
+| `premises_id` | text | Building or complex ID (same for all flats in one building) |  |  |
+| `bottles` | begin_repeat | Water-sample bottles |  |  |
+| `bottle_method` | select_one id_method | Bottle label: scan or type? |  |  |
+| `bottle_scan` | barcode | Scan the bottle barcode | ${bottle_method}='scan' |  |
+| `bottle_typed` | text | Type the bottle label | ${bottle_method}='type' |  |
+| `bottle_code` | calculate |  |  | if(starts-with(translate(if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed}), 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'WS'), translate(if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed}), 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), translate(translate(if(${bottle_method}='scan', ${bottle_scan}, ${bottle_typed}), 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), '-', '')) |
+| `scope` | select_one scope | Whose water is in this bottle? |  |  |
+| `source_kind` | select_one source_kind | Kind of water source |  |  |
+| `bottles` | end_repeat |  |  |  |
+| `nio_record_ref` | text | NIO app record number (if known) |  |  |
+| `consent` | select_one yes_no | May we ask a few questions about the household's health and water, and use the answers without names for the study? Care and water testing are the same whether or not you agree. |  |  |
+| `members_total` | integer | Number of people living in this house | ${consent}='yes' |  |
+| `n_under5` | integer | How many are under 5 years? | ${consent}='yes' |  |
+| `n_over60` | integer | How many are 60 years or above? | ${consent}='yes' |  |
+| `households_sharing` | integer | How many households share the main drinking-water source? | ${consent}='yes' |  |
+| `sampled_source_kind` | select_one source_kind | Main source of drinking water | ${consent}='yes' |  |
+| `ill_2wk` | select_one yes_no | Has anyone in the house been ill with diarrhoea, vomiting, fever or jaundice in the past 2 weeks? | ${consent}='yes' |  |
+| `ill_count` | integer | How many people were ill? | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `ill_symptoms` | select_multiple symptom | What illness? | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `workdays_lost` | integer | Workdays lost because of illness (all people together) | ${consent}='yes' and ${ill_2wk}='yes' |  |
+| `schooldays_lost` | integer | School days lost because of illness (all children together) | ${consent}='yes' and ${ill_2wk}='yes' |  |
+
 ## obs_water_sample
 
 | Field | Type | Question (English) | Shown when | Calculation |
@@ -362,6 +531,7 @@ Generated from the ODK forms in `forms/dist`. Field names here are the column na
 | `source` | select_one sample_src | Water source |  |  |
 | `taken_at` | select_one sample_point | Taken from |  |  |
 | `gps` | geopoint | Location of the source |  |  |
+| `sample_code` | calculate |  |  | if(starts-with(translate(${sample_id}, 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'WS'), translate(${sample_id}, 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), translate(translate(${sample_id}, 'abcdefghijklmnopqrstuvwxyz ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), '-', '')) |
 | `sampled_at` | calculate |  |  | now() |
 | `tds` | integer | TDS (mg/L) |  |  |
 | `water_temp` | decimal | Water temperature (°C) |  |  |
@@ -415,3 +585,256 @@ Generated from the ODK forms in `forms/dist`. Field names here are the column na
 | `care` | select_one care | Treatment taken |  |  |
 | `cost_rs` | integer | Money spent on treatment and travel (₹), if known |  |  |
 | `notes` | text | Notes |  |  |
+
+# Database side tables (wave 2)
+
+Tables added by the onboarding, camp station import, contacts, OTP and epidemic modules. Columns marked PII are returned only to the roles that see names and phones.
+
+## asha_ward
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `username` | VARCHAR(60) |  |  |
+| `ward_id` | INTEGER |  |  |
+| `role` | VARCHAR(8) |  |  |
+
+## casesheet_extra
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `casesheet_id` | INTEGER | PK |  |
+| `whatsapp` | VARCHAR(15) |  | PII |
+| `ward_no` | VARCHAR(3) |  |  |
+| `remarks` | TEXT |  | PII |
+
+## custom_field
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `entity` | VARCHAR(12) |  |  |
+| `key` | VARCHAR(40) |  |  |
+| `label_en` | VARCHAR(120) |  |  |
+| `label_ml` | VARCHAR(240) |  |  |
+| `type` | VARCHAR(8) |  |  |
+| `options` | JSON |  |  |
+| `required` | BOOLEAN |  |  |
+| `active` | BOOLEAN |  |  |
+| `sort_order` | INTEGER |  |  |
+
+## custom_value
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `entity` | VARCHAR(12) |  |  |
+| `entity_id` | VARCHAR(64) |  |  |
+| `key` | VARCHAR(40) |  |  |
+| `value` | TEXT |  |  |
+
+## epi_log
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `at` | DATETIME |  |  |
+| `username` | VARCHAR(60) |  |  |
+| `role` | VARCHAR(12) |  |  |
+| `entity` | VARCHAR(12) |  |  |
+| `entity_id` | INTEGER |  |  |
+| `action` | VARCHAR(30) |  |  |
+| `detail` | JSON |  |  |
+
+## epi_playbook
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `key` | VARCHAR(20) |  |  |
+| `version` | INTEGER |  |  |
+| `title` | VARCHAR(200) |  |  |
+| `body` | JSON |  |  |
+| `digest` | VARCHAR(64) |  |  |
+| `loaded_at` | DATETIME |  |  |
+| `mo_by` | VARCHAR(60) |  |  |
+| `mo_at` | DATETIME |  |  |
+| `dso_by` | VARCHAR(60) |  |  |
+| `dso_at` | DATETIME |  |  |
+| `retired` | BOOLEAN |  |  |
+| `learning` | JSON |  |  |
+
+## epi_response
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `unit_key` | VARCHAR(20) |  |  |
+| `ward_id` | INTEGER |  |  |
+| `site_code` | VARCHAR(8) |  |  |
+| `playbook_key` | VARCHAR(20) |  |  |
+| `playbook_id` | INTEGER |  |  |
+| `disease` | VARCHAR(12) |  |  |
+| `trigger_kind` | VARCHAR(10) |  |  |
+| `alert_ids` | VARCHAR(200) |  |  |
+| `risk_id` | INTEGER |  |  |
+| `title` | VARCHAR(300) |  |  |
+| `dso_level` | BOOLEAN |  |  |
+| `status` | VARCHAR(12) |  |  |
+| `plan` | JSON |  |  |
+| `drafted_by` | VARCHAR(60) |  |  |
+| `triggered_at` | DATETIME |  |  |
+| `created_at` | DATETIME |  |  |
+| `edited` | BOOLEAN |  |  |
+| `mo_by` | VARCHAR(60) |  |  |
+| `mo_at` | DATETIME |  |  |
+| `dso_by` | VARCHAR(60) |  |  |
+| `dso_at` | DATETIME |  |  |
+| `approved_at` | DATETIME |  |  |
+| `handed_over_at` | DATETIME |  |  |
+| `outbreak_declared` | BOOLEAN |  |  |
+| `declared_by` | VARCHAR(60) |  |  |
+| `declared_at` | DATETIME |  |  |
+| `closed_by` | VARCHAR(60) |  |  |
+| `closed_at` | DATETIME |  |  |
+| `close_note` | VARCHAR(500) |  |  |
+| `hub_export` | JSON |  |  |
+| `evaluation` | JSON |  |  |
+
+## epi_risk
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `run_id` | INTEGER |  |  |
+| `week_start` | DATE |  |  |
+| `unit_key` | VARCHAR(20) |  |  |
+| `ward_id` | INTEGER |  |  |
+| `site_code` | VARCHAR(8) |  |  |
+| `disease` | VARCHAR(12) |  |  |
+| `score` | FLOAT |  |  |
+| `level` | VARCHAR(6) |  |  |
+| `factors` | JSON |  |  |
+| `counts` | JSON |  |  |
+| `prev_level` | VARCHAR(6) |  |  |
+| `computed_at` | DATETIME |  |  |
+
+## epi_run
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `at` | DATETIME |  |  |
+| `by` | VARCHAR(60) |  |  |
+| `trigger` | VARCHAR(10) |  |  |
+| `week_start` | DATE |  |  |
+| `as_of` | DATE |  |  |
+| `units` | INTEGER |  |  |
+| `weights` | JSON |  |  |
+| `summary` | JSON |  |  |
+
+## epi_sitrep
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `response_id` | INTEGER |  |  |
+| `kind` | VARCHAR(8) |  |  |
+| `markdown` | TEXT |  |  |
+| `status` | VARCHAR(10) |  |  |
+| `drafted_by` | VARCHAR(60) |  |  |
+| `drafted_at` | DATETIME |  |  |
+| `edited_by` | VARCHAR(60) |  |  |
+| `approved_by` | VARCHAR(60) |  |  |
+| `approved_at` | DATETIME |  |  |
+
+## epi_task
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `source_key` | VARCHAR(90) |  |  |
+| `kind` | VARCHAR(10) |  |  |
+| `response_id` | INTEGER |  |  |
+| `owner_role` | VARCHAR(12) |  |  |
+| `unit_key` | VARCHAR(20) |  |  |
+| `ward_id` | INTEGER |  |  |
+| `site_code` | VARCHAR(8) |  |  |
+| `hh_id` | VARCHAR(16) |  |  |
+| `case_id` | INTEGER |  |  |
+| `report_id` | VARCHAR(64) |  |  |
+| `day` | INTEGER |  |  |
+| `title_en` | VARCHAR(300) |  |  |
+| `title_ml` | VARCHAR(600) |  |  |
+| `detail` | TEXT |  |  |
+| `priority` | INTEGER |  |  |
+| `due` | DATE |  |  |
+| `status` | VARCHAR(10) |  |  |
+| `notes` | VARCHAR(500) |  |  |
+| `done_by` | VARCHAR(60) |  |  |
+| `done_at` | DATETIME |  |  |
+| `created_at` | DATETIME |  |  |
+| `outcome` | VARCHAR(10) |  |  |
+| `days_ill` | INTEGER |  |  |
+| `work_days` | INTEGER |  |  |
+| `school_days` | INTEGER |  |  |
+| `care` | VARCHAR(12) |  |  |
+
+## household_contact
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `hh_id` | VARCHAR(16) | PK |  |
+| `whatsapp` | VARCHAR(15) |  | PII |
+| `whatsapp_consent` | BOOLEAN |  |  |
+| `updated_at` | DATETIME |  |  |
+
+## household_otp
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `key_hash` | VARCHAR(64) |  |  |
+| `otp_hash` | VARCHAR(64) |  |  |
+| `created_at` | DATETIME |  |  |
+| `expires_at` | DATETIME |  |  |
+| `attempts` | INTEGER |  |  |
+| `used` | INTEGER |  |  |
+
+## onb_asha_profile
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `username` | VARCHAR(60) | PK |  |
+| `phone` | VARCHAR(15) |  | PII |
+| `must_change_password` | BOOLEAN |  |  |
+| `created_by` | VARCHAR(60) |  |  |
+| `created_at` | DATETIME |  |  |
+
+## onb_event
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `event_id` | VARCHAR(24) | PK |  |
+| `kind` | VARCHAR(8) |  |  |
+| `name` | VARCHAR(200) |  |  |
+| `event_date` | DATE |  |  |
+| `venue` | VARCHAR(200) |  |  |
+| `start_time` | VARCHAR(5) |  |  |
+| `end_time` | VARCHAR(5) |  |  |
+| `reg_close` | VARCHAR(5) |  |  |
+| `district_code` | VARCHAR(2) |  |  |
+| `lsgi_ids` | JSON |  |  |
+| `ward_ids` | JSON |  |  |
+| `site_code` | VARCHAR(8) |  |  |
+| `contact_name` | VARCHAR(120) |  |  |
+| `contact_phone` | VARCHAR(15) |  | PII |
+| `created_by` | VARCHAR(60) |  |  |
+| `created_at` | DATETIME |  |  |
+
+## onb_lsgi
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `lsgi_id` | INTEGER | PK |  |
+| `lsgd_code` | VARCHAR(8) |  |  |

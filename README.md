@@ -20,30 +20,35 @@ CSIR-NIO × MAGICS / CEDAC Aquadip© project and the longer-term Observatory.
 - **ODK** handles what is hard in the field: offline saving, upload when a phone reaches wifi,
   validation, QR scanning, voice and Manglish typing through the phone keyboard.
 - **The Observatory** owns the data model. Everything is keyed by printed sticker IDs:
-  person `OBS-P-000123`, household `CVB-014`, water sample `WS-000123`.
+  person `OBS-P-000123`, household `KL-07-045-012-0234-4` (QR sticker on the wall; older `CVB-014` still works),
+  water-sample bottle `W26-000123-5` (older `WS-000123` still works).
 - A custom phone app can replace ODK later without losing data: it would write to the same tables.
 
 ## What is in this folder
 
 | Path | What it is |
 | --- | --- |
-| `forms/build_forms.py` | Builds the four ODK forms (`forms/dist/*.xlsx`), all validated with ODK Validate |
+| `forms/build_forms.py` | Builds the ODK forms (`forms/dist/*.xlsx`), all validated with ODK Validate |
 | `forms/sites.csv` | The site list attached to every form. Edit this, not the forms, when sites change |
 | `app/` | API, database models, ODK sync, analytics, rules |
 | `web/` | Dashboard (plain HTML, CSS and JavaScript; no external libraries or fonts) |
 | `tools/` | QR stickers, demo data, site publishing, user creation, scheduled jobs, data dictionary |
-| `tests/` | 52 automated tests (pass on SQLite and PostgreSQL 16) |
+| `tests/` | Automated tests (`python -m pytest -q tests`; pass on SQLite, PostgreSQL 16 for the core) |
 | `deploy/`, `Dockerfile`, `docker-compose.yml` | Production deployment for the NIO server |
-| `docs/` | Deployment, security and audit notes, field guide, data dictionary |
+| `templates/csv/` | CSV templates for paper days (add-on questions, lab results, NIO export mapping) |
+| `docs/` | Deployment, security and audit notes, field guides, household QR module, data dictionary |
 
-## The four forms
+## The forms
 
 | Form | Used by | Purpose |
 | --- | --- | --- |
 | `obs_camp_registration` | Welcome desk, waiting-area volunteers | Consent, IDs, household water and sanitation, TDS, recent illness, health history |
 | `obs_camp_station` | Measurements, eye, dental, geriatric (MSW) and doctor stations | One form; each phone is set to its station once |
 | `obs_household_visit` | ASHAs and volunteers, between camps | Illness counts, referral follow-up, elder checks, advice given |
-| `obs_water_sample` | NIO team, citizen scientists | Sample bottle ID, GPS, field readings, Aquadip© result and photo |
+| `obs_water_sample` | NIO team, citizen scientists | Sample bottle ID (W or WS code), GPS, field readings, Aquadip© result and photo |
+| `obs_tag_house` | Field team on site | Scan the household QR sticker, one-tap GPS, sticker status, household details, bottles, MAGICS add-on questions |
+| `obs_office_entry` | Office staff | The same, typed from the paper form; never takes a location |
+| `obs_household_survey` | Field team (on site) or office staff (typing paper) | The combined household form for every visit, with or without a water sample: full (all of CSIR-NIO's household WASH survey questions plus the MAGICS questions) or MAGICS questions only; shared with NIO through `GET /api/export/nio-format.xlsx` |
 | `obs_report_diarrhoea` | ASHAs, volunteers, ward members | Scan the door sticker, pick or add the person, report diarrhoea and days lost |
 | `obs_report_health` | ASHAs, volunteers, ward members | Same, for other illness (water-related or not) |
 | `obs_report_onehealth` | Anyone in the field | Sick or dead animals, dead fish, rats, mosquito breeding, flooding, water changes |
@@ -71,6 +76,37 @@ database (details in [docs/IDSP_MODULE.md](docs/IDSP_MODULE.md)):
   water-borne illness, and rises above the ward's own baseline. The District Surveillance Officer sets the thresholds.
 - **Roles:** `jphn`, `mo` (medical officer), `dso` (no names), `lab`. Demo data: `python -m tools.seed_idsp_demo`.
 
+## Household QR module
+
+Each home gets a permanent QR sticker; water-sample bottles carry paired barcodes that join our household to
+NIO's app record and to the lab result. Location is captured on site with one GPS tap (or taken from NIO's
+export). Scanning the sticker opens a public page with **ward-level** water results, approved alerts and health
+tips; the family's own results open only after a phone OTP. Staff use `/staff/hh/{code}` and the
+**Households & samples** tab (batches, CSV imports, work queues, ward water). Details:
+[docs/HOUSEHOLD_QR_MODULE.md](docs/HOUSEHOLD_QR_MODULE.md); sampling days: [docs/FIELD_DAY_GUIDE.md](docs/FIELD_DAY_GUIDE.md).
+
+## Camps, onboarding and the epidemic engine (wave 2)
+
+Three pages sit beside the dashboard (links in the dashboard's tab bar, shown by role):
+
+| Page | Who | What |
+| --- | --- | --- |
+| `/onboarding` (Onboarding / ഓൺബോർഡിങ്) | admin, coordinator | Register camps and projects (IDs like `C-07-261213-1`), add LSGIs by Kerala LSGD code, ward names CSV, ASHA roster CSV (accounts with one-time passwords), custom fields |
+| `/station-import` (Camp station import) | import: admin, coordinator, doctor; camp summary (counts): every signed-in role; follow-up list with names and phones: PII roles (an ASHA sees only her wards) | Registration register and counter tick-sheet uploads (check file, then confirm), camp summary, referral follow-up list. Workflow: [docs/SCAN_TO_EXCEL.md](docs/SCAN_TO_EXCEL.md) |
+| `/epidemic` (Epidemic response) | admin, coordinator, scientist, doctor, asha, jphn, mo, dso, ward, medcol | Weekly ward threat ranking, rules-drafted response plans (MO approves; DSO too for DSO-level alerts), tasks, follow-ups, situation reports, playbooks. [docs/EPIDEMIC_ENGINE_BUILD.md](docs/EPIDEMIC_ENGINE_BUILD.md) |
+
+- **ASHA accounts** come from the roster upload (username `asha` + phone). The one-time password is shown once to
+  the coordinator, stored only as a hash, and must be changed at first sign-in: until then the server answers
+  only `/api/me` and the password endpoints, and the dashboard and staff page show only the change-password form.
+- An ASHA on the roster sees only the households of her wards (staff page, *My households*, queues, epidemic tasks,
+  camp follow-up list). Her landing tab shows **Follow-ups due** and **My households**.
+- The staff household page (`/staff/hh/{code}`) shows the house's open verification and follow-up visits and
+  records them (day 3 / day 7: outcome, days ill, workdays and school days lost, care). Activation takes an
+  optional WhatsApp number (the family's consent for the one-time code by WhatsApp; see
+  [docs/OTP_SETUP.md](docs/OTP_SETUP.md)).
+- A public illness report (QR page, after the OTP) creates the ASHA's verification task at once.
+- Public ward level: `GET /api/public/epidemic/ward/{ward_id}` (level and advice only, rate-limited).
+
 ## Workdays lost
 
 Every illness report asks the same questions: days ill, the person's usual work, days unable to work,
@@ -92,8 +128,12 @@ automatically. Only team-written message text is sent to Sarvam, never personal 
 ```bash
 pip install -r requirements.txt
 python -m tools.seed_demo --reset          # dummy data; refuses to run in production
+python -m tools.seed_public_content --demo # health tips + a demo ward and household for the QR page
 uvicorn app.main:app --port 8000           # open http://localhost:8000
 ```
+
+Demo household: http://localhost:8000/h/KL0704501202344 (public page) and
+http://localhost:8000/staff/hh/KL0704501202344 (staff page). On a laptop the OTP is printed in the server log.
 
 Demo logins: `admin`, `coordinator`, `scientist`, `doctor`, `asha`, `ward`, `jphn`, `mo`, `dso`, `lab`;
 password `demo-password-2026`.
@@ -103,11 +143,23 @@ password `demo-password-2026`.
 ```bash
 python -m tools.stickers person 1 240              # person ID stickers OBS-P-000001..000240
 python -m tools.stickers household CVB 1 120       # household stickers for site CVB
-python -m tools.stickers sample 1 480              # water sample bottle labels
+python -m tools.stickers sample 1 480              # water sample bottle labels (legacy WS codes)
+python -m tools.stickers kl 07 045 012 1 120       # household QR stickers for a household batch (KL codes)
+python -m tools.field_pack bottles 1 300 --year 26 # paired bottle labels W26-000001.. + register CSV
+python -m tools.field_pack addon                   # MAGICS add-on paper form (also: slip, all)
+python -m tools.seed_public_content                # season health tips for the public QR page (idempotent)
 python -m tools.publish_sites forms/sites.csv      # new site list → ODK Central and the database
 python -m tools.create_user anas "Dr. Anas Abdulaziz" scientist
 python forms/build_forms.py forms/dist             # rebuild the forms after a question change
 python -m tools.publish_forms                      # publish all forms to ODK Central (inside the app container)
+python -m tools.seed_edavanakkad                   # Edavanakkad GP (G07036): 16 wards + camp C-07-261213-1 (idempotent)
+python -m tools.camp_pack all                      # camp print pack: case sheets, OP stickers, counter sheets, register
+python -m tools.camp_pack stickers 1 400           # OP stickers only (also: case-sheets, counter-sheets, register, templates)
+python -m tools.camp_pack water-reports --from 2026-12-07 --ward 3   # household water reports + ASHA call list (PDF)
+python -m tools.validate_extraction station_eye.xlsx --camp C-07-261213-1 --registration registration.xlsx
+python -m tools.epidemic_tabletop                  # epidemic engine gate exercise on a temporary database
+python -m tools.jobs rules                         # hourly: advisories, IDSP signals/alerts, epidemic engine, OTP purge
+python -m tools.jobs epidemic --rank               # epidemic engine only, forcing this week's ranking
 python -m tools.data_dictionary                    # refresh docs/data_dictionary.md
 python -m pytest -q tests                          # run the tests
 ```
@@ -120,7 +172,7 @@ python -m pytest -q tests                          # run the tests
 | coordinator | All views except user management; runs sync and rules |
 | scientist | Master dashboard, statistics, models, de-identified records and exports, lab and tide uploads |
 | doctor | Master dashboard, field tasks, approves or rejects every advisory |
-| asha | Tasks for their own sites with names and phones, approved messages to send |
+| asha | Tasks for their own sites (or, once on the ASHA roster, their own wards) with names and phones, follow-ups due, my households, approved messages to send |
 | ward | Decisions for their wards, risk summary, counts of vulnerable elders (no names) |
 | medcol | Medical college Family Adoption Programme: dashboard, follow-up tasks with names for its adopted sites, household reports, de-identified records and exports |
 | jphn | IDSP tab: verifies signals (escalations come here), acts on alerts; names shown |
@@ -128,4 +180,12 @@ python -m pytest -q tests                          # run the tests
 | dso | IDSP tab: alerts, thresholds, weekly forms and exports; master dashboard; no names |
 | lab | IDSP tab: enters laboratory results for verified cases; no names |
 
-Users can be restricted to a list of site codes.
+Users can be restricted to a list of site codes (KL households take their site from the ward's `site_code`).
+
+Household QR module: admin and coordinator create batches, upload geography, NIO and add-on files and confirm NIO
+matches; asha, doctor, jphn and mo activate houses, capture locations, link bottles and members; scientist, dso
+and medcol can view households (names only for PII roles). The public QR page needs no login.
+
+Wave 2: onboarding is for admin and coordinator; camp imports for admin, coordinator and doctor; the camp
+follow-up list for PII roles; epidemic plans are edited by the MO (admin too), approved by the MO and, for
+DSO-level alerts, the DSO; only the DSO changes ranking weights, approves situation reports and declares an outbreak.

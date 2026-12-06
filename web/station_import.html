@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camp station import · Coastal One Health Observatory</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .si-wrap{max-width:1000px;margin:0 auto;padding:10px 12px 40px;display:flex;flex-direction:column;gap:12px}
+  .si-bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .si-bar-r{display:flex;gap:8px}
+  .si-bar a.btn{display:inline-flex;align-items:center;text-decoration:none}
+  .si-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .si-row label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+  .si-row select,.si-row input[type=file]{min-height:44px;font:inherit}
+  .si-row label.si-check{flex-direction:row;align-items:center;gap:8px;min-height:44px}
+  .si-tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .si-tbl th,.si-tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  .si-tbl tr.error td{background:#FBE3E3}
+  .si-tbl tr.warning td{background:#FFF1D6}
+  .si-tbl tr.skipped td{color:#6b7c80}
+  .si-msg-error{color:#9B1C1C}
+  .si-msg-warning{color:#8A5A00}
+  .si-scroll{overflow-x:auto}
+  .si-counts{display:flex;flex-wrap:wrap;gap:8px}
+  .si-chip{border:1px solid var(--line);border-radius:14px;padding:4px 10px;font-size:13px}
+  .si-flash{min-height:20px;font-size:14px}
+  .si-flash.bad{color:#9B1C1C}
+  .si-flash.good{color:#1B6B4A}
+</style>
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="card login-card" autocomplete="on">
+    <p class="lbl">CSIR-NIO · MAGICS / CEDAC</p>
+    <h1 data-i="title">Camp station import</h1>
+    <label for="u" data-i="username">Username</label>
+    <input id="u" name="username" autocomplete="username" required>
+    <label for="p" data-i="password">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" data-i="signin">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="si-wrap" hidden>
+  <div class="si-bar">
+    <a class="btn small" href="/" data-i="dashboard">Dashboard</a>
+    <span class="si-bar-r">
+      <button class="btn small" type="button" id="lang-btn" aria-label="Language">മലയാളം</button>
+      <button class="btn small" type="button" id="logout" data-i="signout">Sign out</button>
+    </span>
+  </div>
+  <div id="flash" class="si-flash" role="status" aria-live="polite"></div>
+
+  <section class="card" aria-label="Camp">
+    <h1 data-i="title">Camp station import</h1>
+    <div class="si-row">
+      <label><span data-i="camp">Camp</span><select id="camp"></select></label>
+      <label><span data-i="counter">Counter</span><select id="counter"></select></label>
+    </div>
+  </section>
+
+  <section class="card" id="sec-import" aria-label="Import">
+    <h2 data-i="upload">Upload a sheet</h2>
+    <p class="mut" data-i="how">Download the template, fill or check it, then upload. Nothing is saved until you press Confirm.</p>
+    <div class="si-row">
+      <button class="btn small" type="button" id="dl-csv" data-i="tpl_csv">Template (CSV)</button>
+      <button class="btn small" type="button" id="dl-xlsx" data-i="tpl_xlsx">Template (Excel, with dropdowns)</button>
+    </div>
+    <div class="si-row">
+      <label><span data-i="file">CSV or Excel file</span><input type="file" id="file" accept=".csv,.xlsx"></label>
+      <button class="btn primary" type="button" id="check" data-i="check">Check file</button>
+      <button class="btn ok" type="button" id="confirm" data-i="confirm" disabled>Confirm and save</button>
+    </div>
+    <div id="report" hidden>
+      <div class="si-counts" id="report-counts"></div>
+      <div class="si-scroll"><table class="si-tbl" id="report-table"></table></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Summary">
+    <h2 data-i="summary">Camp summary</h2>
+    <div class="si-counts" id="sum-top"></div>
+    <div class="si-scroll"><table class="si-tbl" id="sum-counters"></table></div>
+    <h3 data-i="abnormal">Abnormal findings</h3>
+    <div class="si-counts" id="sum-abn"></div>
+  </section>
+
+  <section class="card" id="sec-follow" aria-label="Follow-up" hidden>
+    <h2 data-i="followup">Post-camp follow-up list</h2>
+    <p class="mut" data-i="follow_note">Referred patients. Contains names and phone numbers: keep it within the team.</p>
+    <div class="si-row">
+      <label class="si-check"><input type="checkbox" id="inc-abn"> <span data-i="inc_abn">Also include abnormal findings without a referral</span></label>
+      <button class="btn small" type="button" id="follow-csv" data-i="follow_csv">Download CSV</button>
+    </div>
+    <div class="si-scroll"><table class="si-tbl" id="follow-table"></table></div>
+  </section>
+</div>
+<script src="/static/station_import.js"></script>
+</body>
+</html>
