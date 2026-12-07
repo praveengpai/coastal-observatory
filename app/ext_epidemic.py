@@ -376,6 +376,23 @@ def verify(tid: int, body: Verify, p: Principal = Depends(require(*FIELD)), db: 
     return {"ok": True}
 
 
+class VerifyBatch(Verify):
+    task_ids: list[int] = Field(min_length=2, max_length=50)
+
+
+@router.post("/api/epidemic/verify-batch")
+def verify_batch(body: VerifyBatch, p: Principal = Depends(require(*FIELD)), db: Session = Depends(get_db)):
+    """"Verify all for this household": the same choices as a single verification, for every open verification task
+    of one household from the same report or visit. Same role and area checks as /verify/{id} for each task; each
+    task is audited on its own."""
+    tasks = [_task(db, tid, p) for tid in body.task_ids]
+    try:
+        out = resp.complete_verify_batch(db, tasks, p, body.outcome, body.note)
+    except (ValueError, PermissionError) as exc:
+        _bad(exc)
+    return {"ok": True, **out}
+
+
 def _code(code: str, db: Session | None = None, p: Principal | None = None) -> str:
     """Compact household code; with db and p, also 403 when the household is outside the user's sites or (for an
     ASHA on the roster) outside her wards, the same rule as the staff household page."""

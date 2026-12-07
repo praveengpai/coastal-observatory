@@ -10,13 +10,17 @@
       outcome: "Outcome", days_ill: "Days ill", work_days: "Workdays lost", school_days: "School days lost",
       care: "Care sought", notes: "Notes", save: "Save", done: "Done", not_done: "Not done", verify: "Verify",
       confirmed: "Confirmed ill", not_case: "Not a case", unreachable: "Could not reach", overdue: "overdue",
-      none: "Nothing due.", day: "Day", reason: "Why", visit: "Visit", lang: "മലയാളം" },
+      none: "Nothing due.", day: "Day", reason: "Why", visit: "Visit", lang: "മലയാളം",
+      verify_all: "Verify all for this household", verify_all_help: "Same report or visit: one choice for every person below.",
+      verify_all_done: "Saved for all." },
     ml: { followups: "തുടർ സന്ദർശനങ്ങളും സ്ഥിരീകരണങ്ങളും", tasks: "എന്റെ ജോലികൾ", due: "അവസാന തീയതി",
       house: "വീട്", outcome: "ഫലം", days_ill: "അസുഖ ദിവസങ്ങൾ", work_days: "നഷ്ടപ്പെട്ട ജോലി ദിവസങ്ങൾ",
       school_days: "നഷ്ടപ്പെട്ട സ്കൂൾ ദിവസങ്ങൾ", care: "ചികിത്സ തേടിയത്", notes: "കുറിപ്പ്", save: "സേവ് ചെയ്യുക",
       done: "ചെയ്തു", not_done: "ചെയ്തില്ല", verify: "സ്ഥിരീകരിക്കുക", confirmed: "അസുഖം സ്ഥിരീകരിച്ചു",
       not_case: "രോഗമല്ല", unreachable: "ബന്ധപ്പെടാനായില്ല", overdue: "വൈകി", none: "ഒന്നുമില്ല.", day: "ദിവസം",
-      reason: "കാരണം", visit: "സന്ദർശനം", lang: "English" },
+      reason: "കാരണം", visit: "സന്ദർശനം", lang: "English",
+      verify_all: "ഈ വീട്ടിലെ എല്ലാം സ്ഥിരീകരിക്കുക", verify_all_help: "ഒരേ റിപ്പോർട്ട് / സന്ദർശനം: താഴെയുള്ള എല്ലാവർക്കും ഒരേ തീരുമാനം.",
+      verify_all_done: "എല്ലാവർക്കും സേവ് ചെയ്തു." },
   };
   const CARE_ML = { none: "ഒന്നുമില്ല", home: "വീട്ടിൽ", pharmacy: "ഫാർമസി", govt: "സർക്കാർ ആശുപത്രി",
     private: "സ്വകാര്യ ആശുപത്രി", admitted: "അഡ്മിറ്റ്" };
@@ -273,7 +277,12 @@
       const d = await api("/api/epidemic/followups/due");
       box.appendChild(el("h2", {}, t("followups"), el("span", { class: "ml-t" }, `${d.due_now} · ${d.today}`)));
       if (!d.rows.length) box.appendChild(el("p", { class: "empty" }, t("none")));
-      d.rows.forEach((r) => box.appendChild(followupCard(r)));
+      const groups = batches(d.rows), shown = new Set();
+      d.rows.forEach((r) => {
+        const g = r.batch && groups[r.batch];
+        if (g && !shown.has(r.batch)) { shown.add(r.batch); box.appendChild(batchCard(g)); }
+        box.appendChild(followupCard(r));
+      });
     }
     const tasks = await api("/api/epidemic/tasks?kind=action,visit,review");
     box.appendChild(el("h2", {}, t("tasks")));
@@ -310,6 +319,31 @@
       el("div", {}, x.onset ? `${ml ? "തുടങ്ങിയത്" : "Onset"}: ${x.onset}` : "", x.fever_days ? ` · ${ml ? "പനി ദിവസം" : "fever days"}: ${x.fever_days}` : "",
         x.care ? ` · ${ml ? "ചികിത്സ" : "care"}: ${x.care}` : "", x.ill_count > 1 ? ` · ${x.ill_count} ${ml ? "പേർക്ക് അസുഖം" : "ill in the house"}` : "",
         x.query_ref ? ` · ${x.query_ref}` : "", x.source === "public_qr" ? ` · ${ml ? "QR റിപ്പോർട്ട്" : "QR report"}` : ""));
+  }
+
+  // Several pending verifications of one household from the same report / visit (server `batch` key, 2 or more).
+  function batches(rows) {
+    const g = {};
+    rows.forEach((r) => { if (r.kind === "verify" && r.batch) (g[r.batch] = g[r.batch] || []).push(r); });
+    Object.keys(g).forEach((k) => { if (g[k].length < 2) delete g[k]; });
+    return g;
+  }
+
+  function batchCard(rows) {
+    const note = el("input", { type: "text", placeholder: t("notes") });
+    const go = (outcome) => act(async () => {
+      await api("/api/epidemic/verify-batch", "POST", { task_ids: rows.map((r) => r.id), outcome, note: note.value });
+      await renderTasks(); }, t("verify_all_done"));
+    const r0 = rows[0];
+    return el("div", { class: "resp-item ed batch-card" + (rows.some((r) => r.danger) ? " danger-card" : "") },
+      el("strong", {}, `${t("verify_all")} (${rows.length})`),
+      el("div", { class: "small" }, `${t("house")}: `, el("span", { class: "mono" }, r0.hh_id || "-"),
+        r0.head_name ? ` · ${r0.head_name}` : "", r0.report && r0.report.query_ref ? ` · ${r0.report.query_ref}` : ""),
+      el("div", { class: "small mut" }, t("verify_all_help")),
+      el("div", { class: "acts" }, note,
+        el("button", { class: "btn small ok", on: { click: () => go("confirmed") } }, t("confirmed")),
+        el("button", { class: "btn small", on: { click: () => go("not_case") } }, t("not_case")),
+        el("button", { class: "btn small", on: { click: () => go("unreachable") } }, t("unreachable"))));
   }
 
   function followupCard(r) {

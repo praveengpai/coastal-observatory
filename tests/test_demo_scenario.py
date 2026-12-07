@@ -74,7 +74,7 @@ def test_scenario_counts_and_speed(seeded):
     assert c["households"] == 240 and 180 <= c["households_active"] <= 230
     assert 100 <= c["bottles"] <= 140 and c["lab_results"] >= 90
     share = c["coliform_positive"] / c["lab_results"]
-    assert 0.25 <= share <= 0.5 and c["ecoli_positive"] / c["lab_results"] <= 0.25
+    assert 0.30 <= share <= 0.40 and 0.10 <= c["ecoli_positive"] / c["lab_results"] <= 0.20
     assert c["surveys_full"] >= 50 and c["surveys_addon_only"] >= 40 and c["nio_records"] >= 40
     assert 170 <= c["camp_registered"] <= 190 and c["camp_linked_to_home"] >= 40 and c["camp_referred"] > 10
     assert c["cluster_ward_level"] == "high" and c["epidemic_responses_drafted"] >= 1
@@ -452,3 +452,122 @@ def test_seeded_reports_use_the_new_structure(seeded, client):
     assert any(i["danger"] for i in structured) and len(structured) >= 5
     assert any(len(i["detail"]["persons"]) >= 2 for i in structured)
     assert seeded["counts"]["danger_report"].startswith("Q-")
+
+
+# ------------------------------------------------------------------ water timeline relative to the seed date
+
+def test_water_dates_follow_the_seed_date():
+    from datetime import date
+    for seed_day in (date(2026, 12, 7), date(2026, 12, 13), date(2026, 12, 20), date(2027, 1, 15)):
+        days = ds.sampling_days(seed_day)
+        assert [(seed_day - d).days for d in days] == [6, 5, 4]
+        assert {(seed_day - ds.lab_tested_on(d, seed_day)).days for d in days} == {3, 2}
+        assert ds.sampling_days(seed_day) == days                            # deterministic
+    assert ds.CAMP_DAY == date(2026, 12, 13)
+    assert not ds.camp_is_past(date(2026, 12, 13)) and ds.camp_is_past(date(2026, 12, 14))
+
+
+def test_seeded_water_is_results_available(seeded, client):
+    from datetime import date, timedelta
+    from app.models import LabResult, WaterSample
+    seed_day = date.fromisoformat(seeded["counts"]["seed_date"])
+    db = SessionLocal()
+    try:
+        collected = {w.collected_on for w in db.query(WaterSample) if w.sample_id.startswith("W")}
+        tested = {r.tested_on for r in db.query(LabResult) if r.method == "nio_lab"}
+    finally:
+        db.close()
+    assert collected and {(seed_day - d).days for d in collected} <= {4, 5, 6}
+    assert tested and {(seed_day - d).days for d in tested} <= {2, 3}
+    c = seeded["counts"]
+    assert c["camp"] == ("past" if ds.camp_is_past(seed_day) else "upcoming")
+    # the showcase home: the public ward card has numbers, the private page has the home's own result
+    public.reset_limits()
+    home = client.get(f"/api/public/h/{ds.SHOWCASE}").json()
+    assert home["ward_water"]["status"] != "collecting" and home["ward_water"]["tested"] >= 5
+    camp_listed = any(e["date"] == ds.CAMP_DAY.isoformat() for e in home["events"])
+    assert camp_listed is (date.today() <= ds.CAMP_DAY)          # upcoming until 13 Dec, then past (not listed)
+    tok = household_token(client, ds.SHOWCASE, ds.SHOWCASE_PHONE)
+    w = client.get(f"/api/public/h/{ds.SHOWCASE}/me", headers=tok).json()["water"][0]
+    assert w["verdict"] == "unsafe" and w["coliform_cfu"] > 0 and w["tested_on"]
+    assert (seed_day - date.fromisoformat(w["collected_on"])).days in (4, 5, 6)
+    assert date.fromisoformat(w["tested_on"]) <= seed_day - timedelta(days=2)
+
+
+def test_positivity_is_higher_in_low_lying_wards(seeded):
+    from app.models import LabResult, WaterSample
+    db = SessionLocal()
+    try:
+        ward_of = {w.sample_id: int(w.hh_id[7:10]) for w in db.query(WaterSample) if w.hh_id}
+        n = {True: [0, 0], False: [0, 0]}
+        for r in db.query(LabResult):
+            if r.sample_id in ward_of:
+                k = n[ward_of[r.sample_id] in ds.LOW_LYING]
+                k[0], k[1] = k[0] + 1, k[1] + bool(r.positive)
+    finally:
+        db.close()
+    assert n[True][1] / n[True][0] > 2 * n[False][1] / n[False][0]
+
+
+# ------------------------------------------------------------------ verify all for this household
+
+def test_verify_all_for_this_household(client):
+    from app.epidemic_models import EpiLog, EpiTask
+    from app.models import IdspCase
+    a14 = H(client, "asha.ward14")
+    rows = client.get("/api/epidemic/followups/due?days_ahead=7", headers=a14).json()["rows"]
+    verify = [r for r in rows if r["kind"] == "verify"]
+    groups = {}
+    for r in verify:
+        if r["batch"]:
+            groups.setdefault(r["batch"], []).append(r)
+    batch = next(g for g in groups.values() if len(g) >= 2)          # the family's QR report: two members ticked
+    ids_ = [r["id"] for r in batch]
+    assert len({r["hh_id"] for r in batch}) == 1 and batch[0]["report"]["query_ref"]
+    other = next(r for r in verify if r["hh_id"] != batch[0]["hh_id"])
+    # the staff household page carries the same key
+    hh_rows = client.get(f"/api/epidemic/hh/{batch[0]['hh_id']}/tasks", headers=a14).json()["rows"]
+    assert {r["batch"] for r in hh_rows if r["id"] in ids_} == {batch[0]["batch"]}
+    url = "/api/epidemic/verify-batch"
+    # same role and area checks as a single verification
+    assert client.post(url, json={"task_ids": ids_, "outcome": "confirmed"}).status_code == 401
+    assert client.post(url, json={"task_ids": ids_, "outcome": "confirmed"}, headers=H(client, "dso")).status_code == 403
+    assert client.post(url, json={"task_ids": ids_, "outcome": "confirmed"},
+                       headers=H(client, "ward.member14")).status_code == 403
+    assert client.post(url, json={"task_ids": ids_, "outcome": "confirmed"},
+                       headers=H(client, "asha.ward11")).status_code == 404
+    assert client.post(url, json={"task_ids": ids_[:1], "outcome": "confirmed"}, headers=a14).status_code == 422
+    assert client.post(url, json={"task_ids": ids_, "outcome": "maybe"}, headers=a14).status_code == 422
+    r = client.post(url, json={"task_ids": ids_ + [other["id"]], "outcome": "confirmed"}, headers=a14)
+    assert r.status_code == 400 and "same household" in r.json()["detail"]
+    assert client.post(url, json={"task_ids": [ids_[0], ids_[0]], "outcome": "confirmed"}, headers=a14).status_code == 400
+    db = SessionLocal()
+    assert all(db.get(EpiTask, i).status == "open" for i in ids_ + [other["id"]])     # nothing saved on refusal
+    db.close()
+    r = client.post(url, json={"task_ids": ids_, "outcome": "confirmed", "note": "Seen at home; ORS given"}, headers=a14)
+    assert r.status_code == 200, r.text
+    assert r.json()["verified"] == ids_ and r.json()["outcome"] == "confirmed"
+    db = SessionLocal()
+    try:
+        for i in ids_:
+            t = db.get(EpiTask, i)
+            assert t.status == "done" and t.done_by == "asha.ward14" and t.notes.startswith("confirmed: Seen")
+            logs = db.query(EpiLog).filter(EpiLog.entity == "task", EpiLog.entity_id == i,
+                                           EpiLog.action == "verified").all()
+            assert len(logs) == 1 and logs[0].detail["batch"]["tasks"] == ids_ and logs[0].username == "asha.ward14"
+            if t.case_id:
+                assert db.get(IdspCase, t.case_id).status == "verified"
+        assert db.get(EpiTask, other["id"]).status == "open"
+    finally:
+        db.close()
+    # already done: refused
+    assert client.post(url, json={"task_ids": ids_, "outcome": "not_case"}, headers=a14).status_code == 400
+    left = client.get("/api/epidemic/followups/due?days_ahead=7", headers=a14).json()["rows"]
+    assert not any(x["id"] in ids_ for x in left if x["kind"] == "verify")
+
+
+def test_verify_all_labels_in_both_languages():
+    for f in ("web/epidemic.js", "web/staff_hh.js"):
+        text = open(os.path.join(os.path.dirname(__file__), "..", f), encoding="utf-8").read()
+        assert "/api/epidemic/verify-batch" in text and "Verify all for this household" in text
+        assert "ഈ വീട്ടിലെ എല്ലാം സ്ഥിരീകരിക്കുക" in text

@@ -15,8 +15,8 @@ day.
 ## What is in it (the Edavanakkad scenario)
 
 `python -m tools.seed_demo --reset --scenario edavanakkad` (code: `tools/demo_scenario.py`). The demo container runs
-this every 24 hours. It uses a fixed random seed, so the data is the same every night, and it takes about 30 s on
-one CPU. Every record goes through the real code: the API with each stakeholder's own token (so role checks apply),
+this every 24 hours. It uses a fixed random seed, so the data is the same every night for a given seed date (the day it runs;
+`demo_scenario.run(today=...)` sets it), and it takes about 30 s on one CPU. Every record goes through the real code: the API with each stakeholder's own token (so role checks apply),
 the ODK ingesters for phone forms, and the CSV and Excel imports. Direct inserts are used only where no endpoint
 exists: weather rows, the FHC contact and the camp's ward events.
 
@@ -25,16 +25,20 @@ exists: weather rows, the FHC contact and the camp's ward events.
 | Geography | Ernakulam, Edavanakkad GP (G07036): the 16 real 2025 ward names (Kadappuram … Kannuppillakkettu), one project site per ward (`ED01`-`ED16`), laid out north to south along the Vypin strip (lat 10.075-10.105, lon 76.200-76.225). Camp C-07-261213-1 is on 13 Dec 2026 at SP Sabha LP School, 9 am to 2 pm. |
 | ASHAs | Fictional ASHAs: a primary ASHA in every ward and 2 backups, added by the roster upload (one-time passwords). The primary ASHAs of wards 11 and 14 are the demo logins. None of the real ASHA names or phone numbers from the panchayat website are used. |
 | Households | 240 KL-coded homes (15 per ward, with the real ward digits). About 210 are active (tagged by GPS, some still waiting for a location, a few office-entered from paper). About 15 have not been visited yet. Four flats share one sump. Members follow an ageing coastal profile (about 22% are 60+). Each home has a WhatsApp choice and a passcode. All phone numbers are in the fake range 90000xxxxx. |
-| Water | About 120 W26 bottles from 7-9 Dec. These are the combined household survey from ODK (the full NIO questions for about 60 homes, the add-on only for the rest) plus the NIO water-sample form (TDS rises towards the sea). CSIR-NIO's own export (Sample ID = bottle code, answer shares modelled on NIO's real export, no row copied) is matched by bottle, and two rows have no Sample ID (one GPS proposal, one unmatched). NIO lab results: about 40% coliform-positive and about 18% E. coli, with more in the low-lying, canal-side wards (6, 10, 14, 16). A few results are still awaited. |
+| Water | About 120 W26 bottles collected 4-6 days before the seed date. These are the combined household survey from ODK (the full NIO questions for about 60 homes, the add-on only for the rest) plus the NIO water-sample form (TDS rises towards the sea). CSIR-NIO's own export (Sample ID = bottle code, answer shares modelled on NIO's real export, no row copied) is matched by bottle, and two rows have no Sample ID (one GPS proposal, one unmatched). NIO lab results (dated 2-3 days before the seed date): about 35% coliform-positive and about 15% E. coli, with more in the low-lying, canal-side wards (6, 10, 14, 16). A few results are still awaited. |
 | Camp | 182 OPs registered (about 75 linked to their homes by the 7-digit house number). All 10 counters are imported from tick sheets: HTN about 35% of adults aged 40+, DM about 20%, cataract in older people, ECG abnormal about 8%, Mini-Cog of 2 or less in about 10% of people aged 65+, and fall risk. Referrals feed the follow-up list. |
 | IDSP / epidemic | A diarrhoea cluster in ward 14 (Vachakkal West), with heavy rain and a high tide 5-6 days ago. Five ASHA reports came from the phone, and four of them were verified by the ward ASHA. One case came through Form S from the JPHN. One family reported from the QR page and is still waiting for verification. The weekly ranking shows ward 14 as HIGH. An AI-drafted response is waiting for the MO's approval. Day-3 follow-ups are partly done. The playbooks are approved. |
 | Programmes | Screening has run: presumptive TB candidates (cough of 2 weeks or more), the disaster vulnerability register and the senior care register. One NTEP enrolment is in "referred" (sputum to the demo DMC). There are no relief camps. |
 | Help desk | About 25 household questions, incident reports and symptom reports in different states, some answered. |
 | Brain | Refreshed at the end, and both experimental models have been run. |
 
-Dates: water sampling (7-9 Dec) and the camp (13 Dec) use the planned dates. The cluster, the weather and the help
-desk items are dated relative to "today", so they always look recent. Before 9 Dec, the ward water card on the public
-page may say "collecting", because the samples are dated in the future.
+Dates: the water timeline is relative to the seed date, so the demo always shows results: bottles collected 4-6 days
+before (the three field days), NIO lab results 2-3 days before. The public ward water card therefore shows numbers (not
+"collecting") and the showcase home's private page shows its own result. The camp keeps its real planned date,
+**13 Dec 2026**: until then it is listed as an upcoming event on the public page; once the seed date is past 13 Dec it
+is no longer listed and the camp data (OPs, visits, referrals) reads as a past camp. The cluster, the weather and the
+help desk items are dated relative to "today", so they always look recent. The seed prints `seed_date`,
+`water_collected` and `camp` (upcoming / past) with its counts.
 
 ## Who logs in as what
 
@@ -65,7 +69,8 @@ Every role lands on its own portal (`/portal`). ASHAs and lab use the dashboard.
 
 - Showcase home: **KL-07-036-011-0007-0** (ward 11 Church), `/h/KL0703601100070`
 - Phone **9000000001**, passcode **VYPN-2K26** (fixed, and printed on the card)
-- The home has 5 members, a well-water result (coliform found, no E. coli, with boil-water advice), a camp visit
+- The home has 5 members, a well-water result (coliform found, no E. coli, with boil-water advice; collected 4-6 days
+  before the seed date), a camp visit
   (Annamma, OP 1, referred to ophthalmology for cataract, with a follow-up due), one answered question and one open
   question.
 - Four more demo homes (wards 14, 3, 9 and 8) have seed-derived passcodes. These are listed in the credentials file.
@@ -122,12 +127,22 @@ kept in the audit trail.
   the ward + landmark), date seen. Photos: there is no public upload, the page says so.
 - **Confirmation**: every submission answers with the reference number, what happens next and by when (symptoms:
   the IDSP verification hours, 72 h / 24 h with danger signs; questions 48 h and incidents 72 h, the help desk's
-  working targets in `ext_queries.RESPONSE_HOURS`). Logged in, it is listed at once under "My reports and questions".
+  working targets in `ext_queries.RESPONSE_HOURS`). **The 48 h / 72 h help-desk targets are placeholders, to be
+  confirmed by MAGICS** (one dictionary to change; the confirmation text and the "within N days" line follow it). Logged in, it is listed at once under "My reports and questions".
 - **Staff**: `hh_query.detail` (JSON) and `hh_query.danger` hold the structure (added to existing databases by
   `upgrade_schema`). The inbox sorts open danger-sign reports first and shows who is ill (names only for roles that
   see names), symptoms, onset, fever days, care, reply preference and incident place. Epidemic verification and
   follow-up tasks (`/api/epidemic/followups/due`, `/api/epidemic/hh/{code}/tasks`) carry a `report` block with the
   same details and `danger`, and danger-sign verifications come first.
+- **Verify all for this household.** When one household has two or more pending verification tasks from the same
+  report or visit (same QR report reference, otherwise the same reporting day; the task's `batch` key), the epidemic
+  page and the staff household (QR) page show one "Verify all for this household (N)" / "ഈ വീട്ടിലെ എല്ലാം
+  സ്ഥിരീകരിക്കുക (N)" action with the same three choices (confirmed / not a case / could not reach). It calls
+  `POST /api/epidemic/verify-batch` `{task_ids, outcome, note}`: the same roles (admin, ASHA, JPHN, MO) and area checks
+  as `POST /api/epidemic/verify/{id}` for every task; everything is checked before anything is saved (open
+  verification tasks, one household, one batch); each task is then completed and audited on its own (`epi_log`
+  "verified", with the batch's task ids). The single-task buttons stay. In the demo: the ward 14 family's QR report
+  (two members) for `asha.ward14`, and the ward 11 danger-sign report (child and grandmother) for `asha.ward11`.
 
 API: `GET /api/helpdesk/meta|items|items/{id}`, `POST /api/helpdesk/items/{id}/assign|reply|status`; public
 `POST /api/public/h/{code}/ask|incident|symptom`, `GET /api/public/h/{code}/queries|me/extra` (household token).

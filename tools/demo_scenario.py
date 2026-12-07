@@ -31,8 +31,22 @@ from app import config, ids
 SEED = 20261213
 LSGD, DISTRICT, LSGI_NO = "G07036", 7, 36
 CAMP = "C-07-261213-1"
-CAMP_DAY = date(2026, 12, 13)
-SAMPLING_DAYS = (date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 9))
+CAMP_DAY = date(2026, 12, 13)          # the real planned camp date (fixed; an upcoming event until then, past after)
+SAMPLING_OFFSETS = (6, 5, 4)          # water bottles collected 6, 5 and 4 days before the seed date
+
+
+def sampling_days(seed_day: date) -> tuple:
+    """The three field days, relative to the seed date, so the demo always shows lab results."""
+    return tuple(seed_day - timedelta(days=d) for d in SAMPLING_OFFSETS)
+
+
+def lab_tested_on(collected: date, seed_day: date) -> date:
+    """NIO lab result date: 3 days before the seed date for the first two field days, 2 days before for the last."""
+    return seed_day - timedelta(days=3 if collected <= seed_day - timedelta(days=5) else 2)
+
+
+def camp_is_past(seed_day: date) -> bool:
+    return seed_day > CAMP_DAY
 HOUSES_PER_WARD = 15
 # 2025 ward names, numbered 1-16 (laid out north -> south along the strip for the demo)
 WARDS = ["Kadappuram", "Mayabazar", "Chathangad", "FHC", "Panchayath", "Thamaravattom", "High School", "Aniyil",
@@ -228,6 +242,7 @@ class Ctx:
         self.bottle_of = {}           # bottle -> (hh code or None, ward, day, source kind)
         self.counts = {}
         self.today = date.today()
+        self.sampling_days = sampling_days(self.today)
 
     def H(self, user):
         if user not in self.tok:
@@ -494,7 +509,7 @@ def _bottle(ctx, code, ward, day, kind):
 
 
 def step_field_days(ctx):
-    """7-9 Dec: the NIO team and MAGICS volunteers fill the combined household survey on their phones (ODK
+    """4-6 days before the seed date: the NIO team and MAGICS volunteers fill the combined household survey on their phones (ODK
     `obs_household_survey`): full NIO survey for about half, add-on questions only for the rest; a bottle per
     house; the flats' shared sump; paper forms typed in the office later (no location)."""
     from app import sync_odk
@@ -507,7 +522,7 @@ def step_field_days(ctx):
         if hs["plan"] not in ("sampled_full", "sampled_addon", "office"):
             continue
         ward = hs["ward"]
-        day = SAMPLING_DAYS[(ward - 1) * 3 // 16]
+        day = ctx.sampling_days[(ward - 1) * 3 // 16]
         on_site = hs["plan"] != "office"
         kind = rnd.choice(["piped", "piped", "piped", "sump", "open_well"]) if ward not in SEA_SIDE else \
             rnd.choice(["piped", "open_well", "open_well", "borewell"])
@@ -546,7 +561,7 @@ def step_field_days(ctx):
         hs["status"] = "active"
     # the flats: four homes, one sump, one bottle (shared source) through the staff app
     flats = [c for c, hs in ctx.houses.items() if hs["plan"] == "flat"]
-    day = SAMPLING_DAYS[1]
+    day = ctx.sampling_days[1]
     for i, code in enumerate(flats):
         hs = ctx.houses[code]
         ctx.post("asha.ward11" if hs["ward"] == 11 else "magics.coord2", f"/api/hh/{code}/activate",
@@ -561,7 +576,7 @@ def step_field_days(ctx):
     ctx.flats = flats
     # two public taps sampled by the NIO team (water-sample form, not linked to one home)
     for wno in (6, 13):
-        tap = _bottle(ctx, None, wno, SAMPLING_DAYS[2], "public_tap")
+        tap = _bottle(ctx, None, wno, ctx.sampling_days[2], "public_tap")
         lat, lon = _place(rnd, wno)
         ctx.tap_points = getattr(ctx, "tap_points", {})
         ctx.tap_points[tap] = (lat, lon)
@@ -618,7 +633,7 @@ def step_nio_export(ctx):
     from app import nio_schema
     rnd = ctx.rnd
     rows = []
-    t0 = datetime(2026, 12, 7, 9, 0, 0)
+    t0 = datetime(2026, 1, 1, 9, 0, 0)                                  # only the time of day is used
     k = 0
     for b, (code, ward, day, kind, tds) in ctx.bottle_of.items():
         if not code:
@@ -636,9 +651,9 @@ def step_nio_export(ctx):
         code = next(c for c, hs in ctx.houses.items() if hs["plan"] == "tagged" and hs["ward"] == 4 + i * 8)
         hs = ctx.houses[code]
         ans = _survey_answers(rnd, hs, hs["ward"])
-        ts = datetime.combine(SAMPLING_DAYS[0], t0.time()) + timedelta(hours=6, minutes=i)
+        ts = datetime.combine(ctx.sampling_days[0], t0.time()) + timedelta(hours=6, minutes=i)
         lat = hs["lat"] + (0.00008 if i == 0 else 0.02)
-        rows.append(_nio_row(nio_schema, ts, "", SAMPLING_DAYS[0], lat, hs["lon"], ans))
+        rows.append(_nio_row(nio_schema, ts, "", ctx.sampling_days[0], lat, hs["lon"], ans))
     out = ctx.upload("nio.scientist1", "/api/import/nio", csv_text(nio_schema.EXPORT_HEADERS, rows), "nio_export.csv")
     ctx.counts["nio_records"] = out["inserted"]
     ctx.counts["nio_matched"] = out["matched"]
@@ -668,11 +683,11 @@ def step_lab(ctx):
     for b, (code, ward, day, kind, tds) in ctx.bottle_of.items():
         if rnd.random() < 0.08 and code != SHOWCASE:
             continue                                        # result awaited
-        p_coli = 0.62 if ward in LOW_LYING else 0.26
+        p_coli = 0.52 if ward in LOW_LYING else 0.17
         if kind in ("open_well", "sump", "public_tap"):
-            p_coli += 0.12
+            p_coli += 0.10
         coli = rnd.random() < p_coli
-        ecoli = coli and rnd.random() < (0.45 if ward in LOW_LYING else 0.26)
+        ecoli = coli and rnd.random() < (0.35 if ward in LOW_LYING else 0.25)
         if code == SHOWCASE:
             coli, ecoli = True, False
         if code and ctx.houses[code]["ward"] == CLUSTER_WARD and ctx.houses[code]["house"] <= 6:
@@ -683,7 +698,7 @@ def step_lab(ctx):
             coliform_cfu, ecoli_cfu = 86, 0
         vib = "detected" if ecoli and rnd.random() < 0.15 else "not_detected"
         rows.append([b, "nio_lab", "pos" if coli else "neg", ecoli_cfu, coliform_cfu, vib, "",
-                     (day + timedelta(days=2)).isoformat()])
+                     lab_tested_on(day, ctx.today).isoformat()])
     out = ctx.upload("nio.scientist2", "/api/import/lab",
                      csv_text(["sample_id", "method", "result", "ecoli_cfu", "coliform_cfu", "vibrio", "amr_note",
                                "tested_on"], rows), "nio_lab_results.csv")
@@ -1066,8 +1081,9 @@ def step_queries(ctx):
     db.commit()
     db.close()
     ctx.post("magics.helpdesk", f"/api/helpdesk/items/{q1.id}/assign", {"username": "asha.ward11"})
+    sday = ctx.bottle_of[next(b for b, v in ctx.bottle_of.items() if v[0] == SHOWCASE)][2]
     ctx.post("asha.ward11", f"/api/helpdesk/items/{q1.id}/reply", {"text": (
-        "Coliform bacteria were found in the well water sampled on 7 Dec (no E. coli). Boil drinking water for one "
+        f"Coliform bacteria were found in the well water sampled on {sday.day} {sday:%b} (no E. coli). Boil drinking water for one "
         "minute, keep it covered, and clean the well surround. I will visit on Monday to chlorinate the well, and the "
         "NIO team will re-test it. - Sreelekha (ASHA, ward 11)"), "status": "answered"})
     ctx.post("magics.helpdesk", f"/api/helpdesk/items/{q2.id}/assign", {"username": "asha.ward11"})
@@ -1196,7 +1212,8 @@ STEPS = [step_users, step_geography, step_ashas, step_weather, step_households, 
          step_showcase_followups, step_brain]
 
 
-def run(reset: bool = True, quiet: bool = False) -> dict:
+def run(reset: bool = True, quiet: bool = False, today: date | None = None) -> dict:
+    """`today` = the seed date (default: the real date). Water dates are relative to it; the camp stays 13 Dec 2026."""
     if config.ENVIRONMENT == "production":
         sys.exit("Refusing to load the demo scenario into a production database (OBS_ENVIRONMENT=production).")
     t0 = time.monotonic()
@@ -1216,6 +1233,8 @@ def run(reset: bool = True, quiet: bool = False) -> dict:
     public.reset_limits()
     ext_queries.reset_caps()
     ctx = Ctx(None, random.Random(SEED))
+    if today is not None:
+        ctx.today, ctx.sampling_days = today, sampling_days(today)
     timings = {}
     with TestClient(app, base_url="http://demo.local") as client:
         ctx.c = client
@@ -1227,6 +1246,9 @@ def run(reset: bool = True, quiet: bool = False) -> dict:
     ext_queries.reset_caps()
     ctx.counts["households"] = len(ctx.houses)
     ctx.counts["people_in_households"] = sum(len(h["members"]) for h in ctx.houses.values())
+    ctx.counts["seed_date"] = ctx.today.isoformat()
+    ctx.counts["water_collected"] = f"{ctx.sampling_days[0].isoformat()} to {ctx.sampling_days[-1].isoformat()}"
+    ctx.counts["camp"] = "past" if camp_is_past(ctx.today) else "upcoming"
     ctx.counts["seconds"] = round(time.monotonic() - t0, 1)
     text = credentials_text(ctx)
     path = write_credentials(text)

@@ -704,8 +704,21 @@ def list_tasks(db: Session, p, kind: str | None = None, status: str | None = "op
         v = task_view(t, names.get(t.hh_id), today)
         v["report"] = who.get(t.id)
         v["danger"] = bool(v["report"] and v["report"]["danger"])
+        v["batch"] = batch_key(t, v["report"])
         out.append(v)
     return out
+
+
+def batch_key(t: EpiTask, report: dict | None) -> str | None:
+    """Verification tasks of one household from the same report or visit share this key (the "Verify all for this
+    household" action): the same QR report (query_ref), else the same reporting day. None for anything else."""
+    if t.kind != "verify" or not t.hh_id or not report:
+        return None
+    if report.get("query_ref"):
+        return f"{t.hh_id}|{report['query_ref']}"
+    if report.get("reported_on"):
+        return f"{t.hh_id}|{report['reported_on']}"
+    return None
 
 
 def task_reports(db: Session, rows, pii: bool) -> dict:
@@ -751,6 +764,7 @@ def task_reports(db: Session, rows, pii: bool) -> dict:
             "danger_signs": danger_signs, "danger_en": sr.labels(sr.DANGER_LABELS, danger_signs),
             "danger_ml": sr.labels(sr.DANGER_LABELS, danger_signs, "ml"), "danger": danger,
             "onset": _iso((c.onset if c else None) or (first.onset if first else None)),
+            "reported_on": _iso((c.first_reported if c else None) or (first.reported_on if first else None)),
             "fever_days": data.get("fever_days"), "care": (first.care if first else None),
             "ill_count": data.get("ill_count"), "query_ref": data.get("query_ref"), "other_text": data.get("other_text"),
             "syndrome": c.syndrome if c else None, "condition": first.condition if first else None,
@@ -879,7 +893,8 @@ def on_new_report(db: Session, today: date | None = None) -> dict:
 VERIFY_MAP = {"confirmed": "verified", "not_case": "not_case", "unreachable": "unreachable"}
 
 
-def complete_verify(db: Session, t: EpiTask, p, outcome: str, note: str | None = None, today: date | None = None):
+def complete_verify(db: Session, t: EpiTask, p, outcome: str, note: str | None = None, today: date | None = None,
+                    batch: dict | None = None):
     from . import idsp
     if t.kind != "verify" or t.status != "open":
         raise ValueError("This is not an open verification task.")
@@ -896,7 +911,8 @@ def complete_verify(db: Session, t: EpiTask, p, outcome: str, note: str | None =
     t.outcome = None
     t.notes = f"{outcome}" + (f": {note.strip()[:400]}" if note and note.strip() else "")
     t.done_by, t.done_at = p.username, datetime.utcnow()
-    log(db, p, "task", t.id, "verified", {"outcome": outcome, "case_id": t.case_id, "report_id": t.report_id})
+    log(db, p, "task", t.id, "verified", {"outcome": outcome, "case_id": t.case_id, "report_id": t.report_id,
+                                          **({"batch": batch} if batch else {})})
     db.commit()
     if outcome == "confirmed":
         units = rules.Units(db)
@@ -910,6 +926,34 @@ def complete_verify(db: Session, t: EpiTask, p, outcome: str, note: str | None =
                               base=(r.reported_on if r else None) or today, report_id=t.report_id,
                               label=(r.condition if r else "illness"))
         db.commit()
+
+
+def complete_verify_batch(db: Session, tasks: list, p, outcome: str, note: str | None = None,
+                          today: date | None = None) -> dict:
+    """"Verify all for this household": one outcome for several open verification tasks of the same household and
+    the same report or visit (same batch_key). All are checked first (nothing is saved if one fails); each task is
+    then completed and audited on its own, exactly as a single verification, with the batch in its log entry."""
+    if outcome not in VERIFY_MAP:
+        raise ValueError("Outcome must be confirmed, not_case or unreachable.")
+    if p.role not in ("admin", "asha", "jphn", "mo"):
+        raise PermissionError("Only ASHA, JPHN or MO verify.")
+    if len(tasks) < 2:
+        raise ValueError("Choose at least two verification tasks.")
+    if len({t.id for t in tasks}) != len(tasks):
+        raise ValueError("The same task is listed twice.")
+    for t in tasks:
+        if t.kind != "verify" or t.status != "open":
+            raise ValueError(f"Task {t.id} is not an open verification task.")
+    if len({t.hh_id for t in tasks}) != 1 or not tasks[0].hh_id:
+        raise ValueError("All tasks must belong to the same household.")
+    who = task_reports(db, tasks, False)
+    keys = {batch_key(t, who.get(t.id)) for t in tasks}
+    if len(keys) != 1 or None in keys:
+        raise ValueError("These tasks are not from the same report or visit.")
+    ids = [t.id for t in tasks]
+    for t in tasks:
+        complete_verify(db, t, p, outcome, note, today=today, batch={"tasks": ids})
+    return {"verified": ids, "outcome": outcome}
 
 
 def record_followup(db: Session, t: EpiTask, p, outcome: str, days_ill=None, work_days=None, school_days=None,

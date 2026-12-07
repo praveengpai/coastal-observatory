@@ -62,7 +62,7 @@ WHERE_LABELS = {"home": ("At this house", "ഈ വീട്ടിൽ"), "nearby"
                 "ward": ("Elsewhere in the ward", "വാർഡിൽ മറ്റൊരിടത്ത്")}
 # Expected first response, in hours, shown to the family after they send something. The symptom times follow the
 # IDSP verification thresholds (verify_hours / urgent_verify_hours); questions and incidents have no official
-# service level yet: 48 h / 72 h are the help desk's working targets (to be confirmed by the project owner).
+# service level yet: 48 h / 72 h are the help desk's working targets (to be confirmed by MAGICS; docs/DEMO.md).
 RESPONSE_HOURS = {"question": 48, "incident": 72}
 STATUSES = ("new", "in_progress", "answered", "closed")
 VIEW_ROLES = ("admin", "coordinator", "mo", "dso", "jphn", "asha", "ward")

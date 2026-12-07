@@ -131,6 +131,7 @@
     care: "Care sought", notes: "Notes", fu_save: "Save follow-up", fu_saved: "Follow-up saved.", day7_cancelled: "Day-7 visit no longer needed.",
     review_made: "The medical officer has been asked to review.", v_confirmed: "Confirmed: is ill", v_not_case: "Not a case", v_unreachable: "Could not reach",
     verified_ok: "Verification saved.", need_outcome: "Choose an outcome.",
+    verify_all: "Verify all for this household", verify_all_help: "Same report or visit: one choice for every person below.", verified_all_ok: "Saved for all.",
     out_recovered: "Recovered", out_still_ill: "Still ill", out_worse: "Worse", out_referred: "Referred", out_admitted: "Admitted", out_died: "Died",
     care_none: "None", care_home: "Home care", care_pharmacy: "Pharmacy", care_govt: "Government hospital / PHC", care_private: "Private hospital / clinic", care_admitted: "Admitted",
   });
@@ -149,6 +150,7 @@
     care: "ലഭിച്ച ചികിത്സ", notes: "കുറിപ്പ്", fu_save: "തുടർ സന്ദർശനം സേവ് ചെയ്യുക", fu_saved: "തുടർ സന്ദർശനം സേവ് ചെയ്തു.", day7_cancelled: "7-ആം ദിവസത്തെ സന്ദർശനം ഇനി വേണ്ട.",
     review_made: "മെഡിക്കൽ ഓഫീസറോട് പരിശോധിക്കാൻ ആവശ്യപ്പെട്ടു.", v_confirmed: "സ്ഥിരീകരിച്ചു: അസുഖമുണ്ട്", v_not_case: "അസുഖമില്ല", v_unreachable: "ബന്ധപ്പെടാനായില്ല",
     verified_ok: "സ്ഥിരീകരണം സേവ് ചെയ്തു.", need_outcome: "ഫലം തിരഞ്ഞെടുക്കുക.",
+    verify_all: "ഈ വീട്ടിലെ എല്ലാം സ്ഥിരീകരിക്കുക", verify_all_help: "ഒരേ റിപ്പോർട്ട് / സന്ദർശനം: താഴെയുള്ള എല്ലാവർക്കും ഒരേ തീരുമാനം.", verified_all_ok: "എല്ലാവർക്കും സേവ് ചെയ്തു.",
     out_recovered: "സുഖപ്പെട്ടു", out_still_ill: "ഇപ്പോഴും അസുഖം", out_worse: "കൂടുതൽ മോശം", out_referred: "റഫർ ചെയ്തു", out_admitted: "ആശുപത്രിയിൽ പ്രവേശിപ്പിച്ചു", out_died: "മരിച്ചു",
     care_none: "ഒന്നുമില്ല", care_home: "വീട്ടിൽ ചികിത്സ", care_pharmacy: "ഫാർമസി", care_govt: "സർക്കാർ ആശുപത്രി / PHC", care_private: "സ്വകാര്യ ആശുപത്രി / ക്ലിനിക്ക്", care_admitted: "പ്രവേശിപ്പിച്ചു",
   });
@@ -384,8 +386,20 @@
         <label><span>${esc(t("notes"))}</span><input name="notes" maxlength="500"></label>
         <button class="btn primary big" type="submit">${esc(t("fu_save"))}</button></form></details></li>`;
     };
+    // several pending verifications from the same report / visit (server `batch` key): one action for all of them
+    const groups = {};
+    rows.forEach((r) => { if (r.kind === "verify" && r.batch) (groups[r.batch] = groups[r.batch] || []).push(r.id); });
+    const shown = new Set();
+    const batchItem = (r) => {
+      const ids = r.kind === "verify" && r.batch ? groups[r.batch] : null;
+      if (!ids || ids.length < 2 || shown.has(r.batch)) return "";
+      shown.add(r.batch);
+      const b = (o, cls, k) => `<button class="btn small${cls}" type="button" data-act="epi-verify-all" data-ids="${esc(ids.join(","))}" data-outcome="${o}">${esc(t(k))}</button>`;
+      return `<li class="epi-task epi-batch"><p><b>${esc(t("verify_all"))} (${ids.length})</b><br><span class="mut small">${esc(t("verify_all_help"))}</span></p><div class="chips">
+          ${b("confirmed", " ok", "v_confirmed")}${b("not_case", "", "v_not_case")}${b("unreachable", "", "v_unreachable")}</div></li>`;
+    };
     el.innerHTML = `<p class="lbl">${esc(t("epi_lbl"))}</p><h2>${esc(t("epi_title"))}</h2>` +
-      (rows.length ? `<ul class="hlist epi-list">${rows.map(item).join("")}</ul>` : `<p class="empty">${esc(t("epi_none"))}</p>`);
+      (rows.length ? `<ul class="hlist epi-list">${rows.map((r) => batchItem(r) + item(r)).join("")}</ul>` : `<p class="empty">${esc(t("epi_none"))}</p>`);
   }
 
   async function saveFollowup(form) {
@@ -407,6 +421,14 @@
     flash(t("sending"));
     try { await api(`/api/epidemic/verify/${encodeURIComponent(id)}`, { method: "POST", json: { outcome } }); flash(t("verified_ok")); await load(); }
     catch (err) { flash(t("err") + err.message, true); }
+  }
+
+  async function verifyAll(ids, outcome) {
+    flash(t("sending"));
+    try {
+      await api("/api/epidemic/verify-batch", { method: "POST", json: { task_ids: ids.split(",").map(Number), outcome } });
+      flash(t("verified_all_ok")); await load();
+    } catch (err) { flash(t("err") + err.message, true); }
   }
 
   function renderHead() {
@@ -659,6 +681,7 @@
     else if (a === "scan-start") startScan();
     else if (a === "scan-stop") { stopScan(); flash(""); }
     else if (a === "epi-verify") verifyTask(b.dataset.id, b.dataset.outcome);
+    else if (a === "epi-verify-all") verifyAll(b.dataset.ids, b.dataset.outcome);
   });
   document.addEventListener("submit", (e) => {
     const f = e.target.closest("form.epi-fu");
