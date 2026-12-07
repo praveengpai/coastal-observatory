@@ -152,13 +152,11 @@ def register(path, p, per_ward, first_page_rows=10):
     rh, left = 26 * mm, 10 * mm
     for wi, wname in enumerate(p["wards"], start=1):
         pages = [range(1, min(first_page_rows, per_ward) + 1)]
-        if per_ward > first_page_rows:
-            pages.append(range(first_page_rows + 1, per_ward + 1))
         for pi, rows in enumerate(pages):
             c.setFont("Helvetica-Bold", 13)
             c.drawString(left, H - 13 * mm, f"Ward {wi} - {wname}")
             c.setFont("Helvetica", 9)
-            c.drawRightString(W - left, H - 13 * mm, f"{p['name']} water sampling · page {pi + 1} of {len(pages)}")
+            c.drawRightString(W - left, H - 13 * mm, f"{p['name']} water sampling")
             c.drawString(left, H - 19 * mm, "Date: ____________   Team: ______________________________   "
                                            "Stick the house QR copy and the bottle barcode copy in the SAME row.")
             y = H - 23 * mm
@@ -180,7 +178,7 @@ def register(path, p, per_ward, first_page_rows=10):
                 y -= rh
             c.setFont("Helvetica", 7.5)
             c.drawString(left, 3.5 * mm, "Remarks: source (well / tap / borewell / tanker / sump), refused, not at home, "
-                                       "shared source, etc.  Keep this sheet in the office file.")
+                                       "shared source, etc.  Refused house: do not use its QR; take the next house.")
             c.showPage()
     c.save()
 
@@ -191,6 +189,7 @@ def main(argv=None):
     ap.add_argument("--houses-per-ward", type=int, default=16)
     ap.add_argument("--bottle-first", type=int, required=True)
     ap.add_argument("--bottle-count", type=int, required=True)
+    ap.add_argument("--sheet-rows", type=int, default=10, help="rows on each ward's sampling sheet (one page)")
     ap.add_argument("--out", default="batch_pack")
     ap.add_argument("--outline", action="store_true", help="draw grey label outlines (for a plain-paper test print)")
     a = ap.parse_args(argv)
@@ -200,7 +199,7 @@ def main(argv=None):
     rows = house_sheets(os.path.join(a.out, f"House_QR_sheets{sfx}.pdf"), p, a.houses_per_ward, a.outline)
     rows += bottle_sheets(os.path.join(a.out, f"Bottle_sheets{sfx}.pdf"), p, a.bottle_first, a.bottle_count, a.outline)
     if not a.outline:
-        register(os.path.join(a.out, "Ward_sampling_sheets.pdf"), p, a.houses_per_ward)
+        register(os.path.join(a.out, "Ward_sampling_sheets.pdf"), p, a.houses_per_ward, a.sheet_rows)
         with open(os.path.join(a.out, "batch_codes.csv"), "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["kind", "ward_no", "ward_name", "number", "code", "display"])
