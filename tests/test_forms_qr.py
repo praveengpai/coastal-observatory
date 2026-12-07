@@ -75,7 +75,7 @@ def test_symptoms_choices(dist):
     assert {c[1] for c in ch if c[0] == "scope"} == {"this_house", "shared"}
     kinds = {c[1] for c in ch if c[0] == "source_kind"}
     assert {"piped", "open_well", "borewell", "public_well", "public_tap", "tanker", "sump", "pond",
-            "backwater", "packaged", "other"} == kinds
+            "backwater", "packaged", "rainwater", "other"} == kinds
 
 
 def test_code_constraints_accept_kl_legacy_and_w(dist):

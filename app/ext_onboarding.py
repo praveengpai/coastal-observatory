@@ -581,6 +581,8 @@ def change_password(body: PasswordChange, p: Principal = Depends(current_user), 
     if body.new_password == body.old_password:
         raise HTTPException(422, "Choose a new password different from the old one.")
     u.password_hash = hash_password(body.new_password)
+    from .ext_devices import revoke_all
+    revoke_all(db, p.username, p.username, "password changed", except_sid=p.sid)     # other phones sign in again
     prof = db.get(AshaProfile, p.username)
     if prof:
         prof.must_change_password = False

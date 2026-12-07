@@ -67,10 +67,11 @@ mo, medcol (the same roles that read `person_pii`).
 3. Create a **bottle batch** and print the paired labels: `python -m tools.field_pack bottles 1 300 --year 26`.
 
 ### Sampling day
-- **Phone (staff page):** scan the wall sticker with the phone camera; it opens `/h/{code}`, then "Staff login" leads
-  to `/staff/hh/{code}`. Tap *Capture location here*, wait for a reading of 50 m or better, fill what you know,
-  *Activate house*. Link each bottle by scanning, photographing or typing its code; choose *This house only* or
-  *Shared source* (a sump, public tap or well used by several houses).
+- **Phone (staff page, no ODK app):** scan the wall sticker with the phone camera; it opens `/h/{code}`. A signed-in
+  phone sees a big *Staff: open the staff page / Register this house* button (otherwise "Staff login"), leading to
+  `/staff/hh/{code}`. Tap **Register this house**: the step-by-step registration (section 7a) records consent,
+  household, bottle, full survey or add-on only, the GPS and saves it all in one call. For an already registered house
+  the same button updates it; the page also keeps *Capture location here*, *Link a water sample* and *Add member*.
 - **Phone (ODK):** form `obs_tag_house` does the same offline: scan, GPS (warns above 50 m), sticker status,
   household details, a repeat of bottles, the MAGICS add-on questions.
 - **Paper:** fill the add-on paper form; at the office type it into `obs_office_entry` (no GPS) or upload
@@ -174,7 +175,78 @@ the MAGICS survey is entered after NIO's file was imported). Analyses of NIO dat
 **Options to confirm with NIO.** NIO's export only reveals the answers people picked. Options that never appeared were
 reconstructed (from NIO's Malayalam question sheet or common sense) and are listed in `nio_schema.GUESSED`; the choice
 of single or multiple answers for a few questions is listed in `nio_schema.TYPE_GUESSED`. Unknown answers are never lost:
-they export as typed.
+they export as typed. Options MAGICS added from JMP 2018 / NFHS-5 and Kerala practice
+(for example RO/UV purifier, twin leach pits, soak pit, "Don't know") are in `GUESSED` too, and three MAGICS extras
+(well protected, toilet shared, handwashing place observed) are asked but never exported to NIO; see
+`docs/SURVEY_OPTIONS_RATIONALE.md`.
+
+## 7a. Registering a house from the web staff page (`POST /api/hh/{code}/register`)
+
+The owner's field flow, for ASHAs (and every field role) on a cheap Android phone, Malayalam and English, with no
+ODK app. Field steps for the team are in `docs/FIELD_DAY_GUIDE.md` section 2a.
+
+**What happens on the phone** (`web/register.js`, loaded by the staff page)
+1. *Register this house* records the device time at once and asks the server for its time (`GET /api/time`, skipped
+   when offline); the GPS starts in the background (`watchPosition`, high accuracy, best reading kept, about 20
+   seconds, accuracy shown in a chip). The form does not wait for the GPS.
+2. Steps: consent (no -> refusal only) -> household (name, phone with 10-digit check, house name, landmark, flat or
+   shared building, people, under 5, 60+) -> bottle (camera scan with `BarcodeDetector` where the phone has it, photo
+   decoded on the phone or by `/api/bottles/decode`, or typed with the check digit verified) or "no sample" -> full
+   survey or add-on only -> NIO's questions, one section per screen (full only) -> MAGICS add-on -> location (only if
+   the GPS is refused, unavailable or worse than 50 m: "Capture location now" at the entrance, or save without) ->
+   review with Edit buttons -> save -> done (summary, reminder to stick the slip copy and fill the ward sheet row,
+   *Next house* opens the camera on the next QR).
+3. Questions, options, relevance and constraints come from `GET /api/survey/spec` (`app/survey_spec.py` for the
+   household and add-on questions, `app/nio_schema.py` for NIO's), the same definitions `forms/build_forms.py` uses
+   for `obs_household_survey`, so ODK and web cannot drift apart. The relevance strings are ODK XPath; `register.js`
+   evaluates them with the same small evaluator as `nio_schema.evaluate` (the end-to-end test checks both agree).
+4. The draft lives in memory and `sessionStorage` (a call or a screen lock loses nothing; *Continue the unfinished
+   registration*). On save the submission goes first into a `localStorage` queue, then is sent; if the network
+   fails it waits ("1 waiting to send" badge) and is retried on `online`, every 30 s and when a page opens. Rejected
+   submissions (for example a 422) stay in the queue marked "needs attention" with *Edit* and *Delete*.
+
+**What the server does, in one transaction** (`app/ext_register.py`)
+- Ward scope as everywhere: an ASHA only for her wards (403 otherwise); unknown code 404 (and a `bad_code` issue);
+  bad check digit 422.
+- Idempotent on the client's `submission_id` (`web-<id>` is the add-on row's and the survey's `instance_id`): a
+  repeat returns the first result with `duplicate: true`; the same id for another house is 409. A second
+  registration of the same house by the same person on the same day replaces the first (one survey, one add-on row).
+- Consent no: an add-on row with `consent = false` and the visit times only. The house is not activated; no names,
+  location, answers or bottle are stored.
+- Otherwise: `activate()` (status active, sticker status, flat / building, PII into `household_pii`), the phone
+  location through `apply_phone_location()` (<= 50 m clears "pending", worse is kept and flagged `gps_poor`, none ->
+  `location_pending`; a reading taken more than 10 minutes before the visit started is ignored), `link_bottle()`,
+  `wash_survey.save_survey()` with `form_scope` full or addon_only (so the NIO-format export and NIO de-duplication
+  are exactly as for ODK), the add-on row (members, under 5, 60+, sharing, main source, illness, days lost) with the
+  visit metadata in `data.visit` (device and server start times, GPS status and best accuracy, form scope, bottle,
+  JMP ladder placement).
+- Answers are checked against the spec: irrelevant answers dropped, unknown options, out-of-range numbers and missing
+  required answers -> 422 with the list of fields; nothing is half-saved.
+
+**Options review.** NIO's options were reviewed against the JMP 2018 core questions and NFHS-5; added and guessed
+options, the MAGICS extras and the reasons are in `docs/SURVEY_OPTIONS_RATIONALE.md`.
+
+## 7b. Staying signed in on the phone (device sessions)
+
+ASHAs sign in once. The sign-in screens have **"Keep me signed in on this phone / ഈ ഫോണിൽ ലോഗിൻ ആയി തുടരുക"**, ON by
+default for ASHA and JPHN (`OBS_REMEMBER_DEFAULT_ROLES`), OFF by default for admin, coordinator and the others (they
+can tick it). With it on (`app/ext_devices.py`, `web/auth.js`):
+- the server keeps a `device_session` row (user, device label such as "Android phone, Chrome", created, last used,
+  expiry) and sets an **httpOnly, SameSite=Lax cookie** (Secure on HTTPS, path `/api/auth`) with a random token
+  (only its hash is stored);
+- pages get a short access token (60 minutes, `OBS_DEVICE_ACCESS_MINUTES`) and renew it silently through
+  `POST /api/auth/refresh`; the session expiry rolls forward on every use (180 days, `OBS_DEVICE_SESSION_DAYS`);
+- every request with such a token is checked against the session row, so revocation is immediate.
+
+Revocation: *Sign out* ends that device (`POST /api/auth/logout`). Admin and coordinator can **Sign out all devices**
+for a user (ASHA roster on `/onboarding`, or the Admin tab; `POST /api/admin/users/{username}/devices/revoke-all`;
+coordinators cannot sign out an admin). A password reset (saving the user again) revokes all sessions; changing your
+own password signs out your other devices; a disabled user is refused at the next request or refresh.
+Short sessions (box unticked) are the earlier 8-hour token, unchanged.
+
+**Security note: lost phone.** A signed-in phone opens the staff pages of the ASHA's wards (with names and phones)
+without a password. If a phone is lost, stolen or handed over, **call MAGICS at once**: the coordinator taps
+*Sign out all devices* for that ASHA. Saved registrations still waiting on a lost phone are lost with it.
 
 ## 8. For developers
 
@@ -190,6 +262,12 @@ they export as typed.
 | `app/sync_odk.py` | Ingesters for `obs_tag_house`, `obs_office_entry` and `obs_household_survey` (`bottles` arrives as a repeat; Central is asked for `$expand=*`) |
 | `app/nio_schema.py` | CSIR-NIO survey: questions, options, Malayalam, NIO column order (used by the form builder and the export) |
 | `app/wash_survey.py` | Saving `WashSurvey`, NIO-format export, NIO duplicate marking |
+| `app/survey_spec.py` | Household and add-on questions, source kinds, symptoms; `spec()` for the web form (with nio_schema) |
+| `app/ext_register.py` | `GET /api/survey/spec`, `GET /api/time`, `POST /api/hh/{code}/register` |
+| `app/ext_devices.py`, `web/auth.js` | "Keep me signed in": device sessions, refresh, logout, sign out all devices |
+| `web/register.js`, `web/staff_hh.css` | The registration flow on the staff page; offline queue |
+| `tools/e2e_register_flow.py` | Playwright walk-through on a phone viewport (GPS allowed / refused, offline save); screenshots + PDF |
+| `tests/test_register.py`, `tests/test_device_sessions.py` | Registration endpoint and spec; device sessions |
 | `web/h.*` | Public page; `web/staff_hh.*` staff household page; `web/app.js` *Households & samples* tab |
 | `forms/build_forms.py` | `obs_tag_house`, `obs_office_entry`, `obs_household_survey`; `obs_water_sample` accepts W codes |
 | `tools/stickers.py kl ...` | Household QR stickers; `tools/field_pack.py` bottle label pairs, add-on paper form, household slip |
@@ -198,7 +276,9 @@ they export as typed.
 | `tests/test_household_survey.py` | Combined form, ingest, NIO-format export, NIO duplicate marking |
 
 ### API summary
-Staff (login token): `GET /api/hh/{code}`, `POST /api/hh/{code}/activate|location|samples|members|addon`,
+Staff (login token): `GET /api/hh/{code}`, `POST /api/hh/{code}/register|activate|location|samples|members|addon`,
+`GET /api/survey/spec`, `GET /api/time`, `POST /api/auth/refresh|logout`, `GET /api/auth/devices`,
+`GET /api/admin/users/{username}/devices`, `POST /api/admin/users/{username}/devices/revoke-all`,
 `POST /api/bottles/decode`, `GET|POST /api/bottles/batches`, `GET|POST /api/households/batches`,
 `GET /api/geo`, `POST /api/geo/upload`, `POST /api/import/addon|nio|lab`, `GET /api/queues`,
 `GET /api/queues/{kind}`, `POST /api/queues/{issue_id}`, `GET /api/wards/water`,

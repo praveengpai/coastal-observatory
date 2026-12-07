@@ -592,6 +592,8 @@
     try { await RENDER[S.name](main); } catch (e) { main.append(h("p", { class: "error" }, e.message)); }
   }
   function showBlocked(msg) { $("#login").hidden = true; $("#app").hidden = false; $("#main").replaceChildren(h("p", { class: "error" }, msg)); }
-  try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
-  if (S.token) start().catch(() => showLogin()); else showLogin();
+  (window.ObsAuth ? window.ObsAuth.ready : Promise.resolve()).catch(() => null).then(() => {
+    try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
+    if (S.token) start().catch(() => showLogin()); else showLogin();
+  });
 })();

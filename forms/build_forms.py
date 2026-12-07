@@ -18,7 +18,7 @@ from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.worksheet.table import Table
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # run as: python forms/build_forms.py DIR
-from app import nio_schema  # noqa: E402  (NIO's question schema; also used by the NIO-format export)
+from app import nio_schema, survey_spec  # noqa: E402  (NIO's schema and the add-on spec, shared with the web form)
 
 OUT = sys.argv[1]
 
@@ -844,13 +844,7 @@ def form_water_sample():
 
 # ================================================================ HOUSEHOLD QR FORMS
 
-SOURCE_KINDS = [
-    ("piped", "Piped supply (KWA)", "പൈപ്പ് വെള്ളം (KWA)"), ("open_well", "Open well", "തുറന്ന കിണർ"),
-    ("borewell", "Borewell", "കുഴൽക്കിണർ"), ("public_well", "Public well", "പൊതു കിണർ"),
-    ("public_tap", "Public tap", "പൊതു ടാപ്പ്"), ("tanker", "Tanker", "ടാങ്കർ വെള്ളം"),
-    ("sump", "Sump or tank", "സംപ് / ടാങ്ക്"), ("pond", "Pond", "കുളം"),
-    ("backwater", "Backwater or canal", "കായൽ / കനാൽ"), ("packaged", "Bottled or can water", "കുപ്പി / കാൻ വെള്ളം"),
-    ("other", "Other", "മറ്റുള്ളവ")]
+SOURCE_KINDS = survey_spec.SOURCE_KINDS      # one list for ODK, the web form and models.SOURCE_KINDS
 
 HH_CODE_TXT = "Household code, e.g. KL-07-045-012-0234-4 (hyphens optional) or an older code like CVB-014."
 
@@ -876,42 +870,10 @@ def qr_code_block(scan_default, with_scan=True):
 
 
 def addon_block():
-    """The MAGICS add-on questions (brief 5.5); flat field names, gated on consent."""
-    G = "${consent}='yes'"
-    ill = "${consent}='yes' and ${ill_2wk}='yes'"
-    return [
-        q("select_one yes_no", "consent",
-          "May we ask a few questions about the household's health and water, and use the answers without names for the study? "
-          "Care and water testing are the same whether or not you agree.",
-          "വീട്ടിലെ ആരോഗ്യത്തെയും വെള്ളത്തെയും കുറിച്ച് ചില ചോദ്യങ്ങൾ ചോദിക്കാനും ഉത്തരങ്ങൾ പേരില്ലാതെ പഠനത്തിന് ഉപയോഗിക്കാനും സമ്മതമാണോ? "
-          "സമ്മതിച്ചാലും ഇല്ലെങ്കിലും ചികിത്സയും ജല പരിശോധനയും ഒരുപോലെ ലഭിക്കും.", req="yes", app="horizontal-compact"),
-        q("integer", "members_total", "Number of people living in this house", "ഈ വീട്ടിൽ താമസിക്കുന്നവരുടെ എണ്ണം",
-          req="yes", rel=G, con=". >= 1 and . <= 60"),
-        q("integer", "n_under5", "How many are under 5 years?", "5 വയസ്സിൽ താഴെയുള്ളവർ എത്ര?", req="yes", rel=G,
-          con=". >= 0 and . <= ${members_total}",
-          cmsg_en="Cannot be more than the number of people in the house.",
-          cmsg_ml="വീട്ടിലെ ആകെ ആളുകളെക്കാൾ കൂടാൻ പാടില്ല."),
-        q("integer", "n_over60", "How many are 60 years or above?", "60 വയസ്സോ അതിനു മുകളിലോ ഉള്ളവർ എത്ര?", req="yes", rel=G,
-          con=". >= 0 and (. + ${n_under5}) <= ${members_total}",
-          cmsg_en="Under-5s plus 60-and-above cannot be more than the number of people in the house.",
-          cmsg_ml="5 വയസ്സിൽ താഴെയുള്ളവരും 60-ന് മുകളിലുള്ളവരും കൂടി ആകെ ആളുകളെക്കാൾ കൂടാൻ പാടില്ല."),
-        q("integer", "households_sharing", "How many households share the main drinking-water source?",
-          "പ്രധാന കുടിവെള്ള ഉറവിടം എത്ര വീടുകൾ പങ്കിടുന്നു?", hen="Enter 1 if only this house uses it.",
-          hml="ഈ വീട് മാത്രമാണെങ്കിൽ 1 നൽകുക.", req="yes", rel=G, con=". >= 1 and . <= 500"),
-        q("select_one source_kind", "sampled_source_kind", "Main source of drinking water",
-          "കുടിവെള്ളത്തിന്റെ പ്രധാന ഉറവിടം", req="yes", rel=G),
-        q("select_one yes_no", "ill_2wk", "Has anyone in the house been ill with diarrhoea, vomiting, fever or jaundice in the past 2 weeks?",
-          "കഴിഞ്ഞ 2 ആഴ്ചയിൽ വീട്ടിൽ ആർക്കെങ്കിലും വയറിളക്കം, ഛർദ്ദി, പനി, മഞ്ഞപ്പിത്തം എന്നിവ ഉണ്ടായോ?",
-          req="yes", rel=G, app="horizontal-compact"),
-        q("integer", "ill_count", "How many people were ill?", "എത്ര പേർക്ക് അസുഖം ഉണ്ടായി?", req="yes", rel=ill,
-          con=". >= 1 and . <= ${members_total}", cmsg_en="Must be between 1 and the number of people in the house.",
-          cmsg_ml="1-നും വീട്ടിലെ ആകെ ആളുകൾക്കും ഇടയിൽ ആയിരിക്കണം."),
-        q("select_multiple symptom", "ill_symptoms", "What illness?", "ഏത് അസുഖം?", req="yes", rel=ill),
-        q("integer", "workdays_lost", "Workdays lost because of illness (all people together)",
-          "അസുഖം കാരണം നഷ്ടപ്പെട്ട ജോലി ദിവസങ്ങൾ (എല്ലാവരും ചേർന്ന്)", req="yes", rel=ill, con=". >= 0 and . <= 1000"),
-        q("integer", "schooldays_lost", "School days lost because of illness (all children together)",
-          "അസുഖം കാരണം നഷ്ടപ്പെട്ട സ്കൂൾ ദിവസങ്ങൾ (എല്ലാ കുട്ടികളും ചേർന്ന്)", req="yes", rel=ill, con=". >= 0 and . <= 1000"),
-    ]
+    """The MAGICS add-on questions (brief 5.5); flat field names, gated on consent. Defined in app/survey_spec.py
+    (the web registration form uses the same definitions)."""
+    return [q(a.kind, a.field, a.en, a.ml, hen=a.hint_en, hml=a.hint_ml, req="yes" if a.required else "", rel=a.rel,
+              con=a.con, cmsg_en=a.cmsg_en, cmsg_ml=a.cmsg_ml, app=a.appearance) for a in survey_spec.ADDON]
 
 
 def qr_choices():
@@ -927,9 +889,7 @@ def qr_choices():
     ch += [c("scope", "this_house", "This house only", "ഈ വീട് മാത്രം"),
            c("scope", "shared", "Shared with other houses", "മറ്റു വീടുകളുമായി പങ്കിടുന്നത്")]
     ch += [c("source_kind", n, en, ml) for n, en, ml in SOURCE_KINDS]
-    ch += [c("symptom", n, en, ml) for n, en, ml in [
-        ("diarrhoea", "Diarrhoea", "വയറിളക്കം"), ("vomiting", "Vomiting", "ഛർദ്ദി"),
-        ("fever", "Fever", "പനി"), ("jaundice", "Jaundice", "മഞ്ഞപ്പിത്തം")]]
+    ch += [c("symptom", n, en, ml) for n, en, ml in survey_spec.SYMPTOMS]
     return ch
 
 
@@ -1012,7 +972,7 @@ def form_tag_house():
            "(മലയാളം യന്ത്രസഹായത്തോടെയുള്ള വിവർത്തനമാണ്; ഇംഗ്ലീഷ് പാഠമാണ് ആധികാരികം.)")]
     s += household_fields(office=False)
     settings = {"form_title": "Observatory: tag house (on site)", "form_id": "obs_tag_house",
-                "version": "2026120801", "default_language": "English (en)",
+                "version": "2026120802", "default_language": "English (en)",
                 "instance_name": "concat(${hh_code}, ' · ', ${today})"}
     return s, qr_choices(), settings
 
@@ -1026,7 +986,7 @@ def form_office_entry():
            "(മലയാളം യന്ത്രസഹായത്തോടെയുള്ള വിവർത്തനമാണ്; ഇംഗ്ലീഷ് പാഠമാണ് ആധികാരികം.)")]
     s += household_fields(office=True)
     settings = {"form_title": "Observatory: office entry (paper form)", "form_id": "obs_office_entry",
-                "version": "2026120801", "default_language": "English (en)",
+                "version": "2026120802", "default_language": "English (en)",
                 "instance_name": "concat(${hh_code}, ' · ', ${collected_on})"}
     return s, qr_choices(), settings
 
@@ -1060,37 +1020,23 @@ def survey_code_block():
 
 
 def survey_nio_questions():
-    """The 44 NIO questions, in NIO's order, from app/nio_schema.py."""
+    """The 44 NIO questions in NIO's order, each followed by its MAGICS extras, from app/nio_schema.py (relevance,
+    constraints, hints and shown labels are the ones the web form uses too)."""
     rows, choices = [], []
-    for z in nio_schema.QUESTIONS:
-        en, ml = nio_schema.display(z.shown), z.ml
+    for z in nio_schema.FORM_QUESTIONS:
+        en, ml = z.shown, z.ml
         req = "yes" if z.required else ""
-        hint_en = hint_ml = ""
-        if z.kind == "select_multiple":
-            hint_en, hint_ml = "Select all that apply.", "ബാധകമായതെല്ലാം തിരഞ്ഞെടുക്കുക."
-        if z.kind == "integer":
-            con = f". >= {z.lo} and . <= {z.hi}"
-            msg_en, msg_ml = f"Enter a number from {z.lo} to {z.hi}.", f"{z.lo} മുതൽ {z.hi} വരെയുള്ള സംഖ്യ നൽകുക."
-            if z.field == "children_u10":
-                con += " and . <= ${children_home}"
-                msg_en, msg_ml = ("Cannot be more than the number of children at home.",
-                                  "വീട്ടിലെ കുട്ടികളുടെ എണ്ണത്തേക്കാൾ കൂടാൻ പാടില്ല.")
-            rows.append(q("integer", z.field, en, ml, hen=hint_en, hml=hint_ml, req=req, rel=z.rel, con=con,
-                          cmsg_en=msg_en, cmsg_ml=msg_ml))
-        elif z.kind == "text":
-            rows.append(q("text", z.field, en, ml, req=req, rel=z.rel))
+        hint_en, hint_ml = z.hints()
+        con, cm_en, cm_ml = z.constraint()
+        if z.kind in ("integer", "text"):
+            rows.append(q(z.kind, z.field, en, ml, hen=hint_en, hml=hint_ml, req=req, rel=z.rel, con=con,
+                          cmsg_en=cm_en, cmsg_ml=cm_ml))
         else:
-            con = cm_en = cm_ml = ""
-            if z.exclusive:
-                con = f"not(selected(., '{z.exclusive}') and count-selected(.) > 1)"
-                lab = nio_schema.display(z.label_of(z.exclusive))
-                cm_en = f"'{lab}' cannot be combined with other answers."
-                cm_ml = "ഈ ഉത്തരം മറ്റ് ഉത്തരങ്ങളോടൊപ്പം തിരഞ്ഞെടുക്കാൻ പാടില്ല."
             rows.append(q(f"{z.kind} {z.listname}", z.field, en, ml, hen=hint_en, hml=hint_ml, req=req, rel=z.rel,
                           con=con, cmsg_en=cm_en, cmsg_ml=cm_ml,
                           app="horizontal-compact" if z.lst == "yes_no" else ""))
             if z.lst != "yes_no":
-                choices += [c(z.listname, o.name, nio_schema.display(o.label), o.ml) for o in z.opts]
+                choices += [c(z.listname, o.name, o.en, o.ml) for o in z.opts]
     return rows, choices
 
 
@@ -1173,7 +1119,7 @@ def form_household_survey():
            c("form_scope", "addon_only", "MAGICS questions only (NIO collects its own survey)",
              "MAGICS ചോദ്യങ്ങൾ മാത്രം (NIO സ്വന്തം സർവേ നടത്തുന്നു)")]
     settings = {"form_title": "Observatory: household survey", "form_id": "obs_household_survey",
-                "version": "2026120801", "default_language": "English (en)",
+                "version": "2026120802", "default_language": "English (en)",
                 "instance_name": "concat(${hh_code}, ' · ', if(${entry_mode}='office', ${collected_on}, ${today}))"}
     return s, ch, settings
 

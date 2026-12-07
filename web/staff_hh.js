@@ -208,6 +208,7 @@
     document.title = t("title") + " · " + (S.code ? displayHh(S.code) : "");
     if (S.user && S.pwChange) showPasswordChange();
     else if (S.user) renderAll();
+    if (window.Register) window.Register.lang();
   }
   function fillKinds(sel) {
     const cur = sel.value;
@@ -344,13 +345,15 @@
     $("#sec-lookup").hidden = has && !(S.err === "invalid" || S.err === "unknown" || S.err === "error");
     const usable = has && (hh || S.err === "new");
     const activated = hh && hh.status && hh.status !== "issued";
-    $("#sec-loc").hidden = !usable;
-    $("#sec-activate").hidden = !usable || activated;
+    $("#sec-loc").hidden = !usable || !activated;           // a new house gets its location in "Register this house"
+    $("#sec-activate").hidden = !(has && !hh && S.err === "new");   // the registration flow replaces the old form
     $("#sec-sample").hidden = !hh || !activated;
     $("#sec-member").hidden = !hh || !activated;
     $("#sec-addon").hidden = !hh || !activated;
     $("#sec-hist").hidden = !hh;
     renderHead(); renderLoc(); renderHist(); renderEpi();
+    if (window.Register) window.Register.onRender();
+    if (S.regOpen) document.querySelectorAll("#app > section, #app > footer").forEach((x) => { x.hidden = true; });
   }
 
   // ------------------------------------------------------------ epidemic verification and follow-up
@@ -706,9 +709,19 @@
   });
   window.addEventListener("pagehide", stopScan);
 
+  // ------------------------------------------------------------ for web/register.js (the registration flow)
+  window.StaffHH = {
+    api, flash, normalise, bottleKind, displayBottle, hhValid,
+    display: displayHh, code: () => serverCode(S.code), hh: () => S.hh, user: () => S.user, lang: () => lang,
+    token: () => { try { return sessionStorage.getItem("obs_token") || S.token; } catch (e) { return S.token; } },
+    reload: () => load(),
+    showMain: (show) => { S.regOpen = !show; renderAll(); },   // the registration flow takes the whole page
+  };
+
   (async function boot() {
     document.querySelectorAll("#src-kind,.kind-sel").forEach(fillKinds);
     applyLang();
+    await (window.ObsAuth ? window.ObsAuth.ready : Promise.resolve()).catch(() => null);
     try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
     if (!S.token) return showLogin();
     try { await start(); } catch (e) { showLogin(); }

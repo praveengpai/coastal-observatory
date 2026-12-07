@@ -42,6 +42,7 @@
     noVoice: { en: "This phone has no Malayalam voice. Please read the page.", ml: "ഈ ഫോണിൽ മലയാളം ശബ്ദം ലഭ്യമല്ല. പേജ് വായിക്കുക." },
     mine: { en: "This is my home", ml: "ഇത് എന്റെ വീടാണ്" },
     staff: { en: "Staff login", ml: "ജീവനക്കാരുടെ ലോഗിൻ" },
+    staffGo: { en: "Staff: open the staff page / Register this house", ml: "ജീവനക്കാർക്ക്: സ്റ്റാഫ് പേജ് തുറക്കുക / ഈ വീട് രജിസ്റ്റർ ചെയ്യുക" },
     back: { en: "← Back", ml: "← പിന്നോട്ട്" },
     phoneL: { en: "Phone or WhatsApp number registered for this home", ml: "ഈ വീടിനായി രജിസ്റ്റർ ചെയ്ത ഫോൺ / വാട്സ്ആപ്പ് നമ്പർ" },
     sendOtp: { en: "Send code", ml: "കോഡ് അയയ്ക്കുക" },
@@ -823,6 +824,12 @@
     const link = document.getElementById("staff-link");
     link.textContent = t("staff"); link.href = "/staff/hh/" + encodeURIComponent(CODE);
     const root = app(); root.replaceChildren();
+    // Staff already signed in on this phone (device session or this tab): one big button to the staff page.
+    let staff = false;
+    try { staff = !!(localStorage.getItem("obs_device_hint") || sessionStorage.getItem("obs_token")); } catch (e) { staff = false; }
+    if (staff && CODE && S.view === "home") {
+      root.append(h("a", { class: "btn primary alt huge staff-go", href: "/staff/hh/" + encodeURIComponent(CODE), id: "staff-go" }, "🩺 " + t("staffGo")));
+    }
     if (!S.data) { root.append(h("p", { class: "muted" }, S.err || t("loading"))); return; }
     const views = { home: homeView, pass: passView, otp: otpView, report: illnessView, symptom: illnessView, mine: mineView,
                     ask: askView, incident: incidentView, danger: dangerView, done: doneView };

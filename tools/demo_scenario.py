@@ -48,6 +48,8 @@ def lab_tested_on(collected: date, seed_day: date) -> date:
 def camp_is_past(seed_day: date) -> bool:
     return seed_day > CAMP_DAY
 HOUSES_PER_WARD = 15
+TRY_REGISTER_WARDS = (11, 14)          # demo ASHAs' wards: issued stickers left unregistered for the registration flow
+TRY_REGISTER_PER_WARD = 4
 # 2025 ward names, numbered 1-16 (laid out north -> south along the strip for the demo)
 WARDS = ["Kadappuram", "Mayabazar", "Chathangad", "FHC", "Panchayath", "Thamaravattom", "High School", "Aniyil",
          "Market Road", "Moorippadam", "Church", "Nethaji", "Village", "Vachakkal West", "Illathupady West",
@@ -434,6 +436,14 @@ def step_households(ctx):
     for n in range(1, 17):
         ctx.post("magics.coord1", "/api/households/batches",
                  {"district": "07", "lsgi_no": "036", "ward_no": n, "count": HOUSES_PER_WARD})
+    # a few stickers issued but not registered yet, for trying "Register this house" as asha.ward11 / asha.ward14
+    ctx.try_register = []
+    for n in TRY_REGISTER_WARDS:
+        r = ctx.post("magics.coord1", "/api/households/batches",
+                     {"district": "07", "lsgi_no": "036", "ward_no": n, "count": TRY_REGISTER_PER_WARD,
+                      "note": "demo: issued, not registered (try Register this house)"})
+        ctx.try_register += [(ids.make_household(DISTRICT, LSGI_NO, n, hno), n)
+                             for hno in range(r["start_house"], r["end_house"] + 1)]
     b = ctx.post("magics.coord1", "/api/bottles/batches", {"count": 150, "year2": 26})
     first_serial = ids.parse_bottle(b["first"])["serial"]
     ctx.bottle_pool = [ids.make_bottle(26, int(first_serial) + i) for i in range(150)]
@@ -492,7 +502,7 @@ def _survey_answers(rnd, house, ward) -> dict:
         a.pop("od_distance"), a.pop("od_frequency")
     if "no_storage" in a["water_storage"]:
         a.pop("tank_cleaning")
-    if not house["kids"]:
+    if not a["children_u10"]:                    # asked only when there is a child under 10
         a.pop("child_stools")
     a["toilet_count"] = wchoice(rnd, [(1, 17), (2, 18), (3, 4)])
     if a["disease_incidence"] == "never":
@@ -1192,6 +1202,13 @@ def credentials_text(ctx=None, seed=None) -> str:
         tag = "  <- SHOWCASE home" if code == SHOWCASE else ""
         lines.append(f"  {base}/h/{code}   {ids.display_household(code)}  ward {ward:<2}  phone {phone}  "
                      f"passcode {plain[:4]}-{plain[4:]}{tag}")
+    tries = getattr(ctx, "try_register", None) if ctx is not None else None
+    if tries:
+        lines += ["", "Try registering (issued stickers, not registered yet): sign in as the ward's ASHA, open the link,",
+                  "tap 'Staff: open the staff page', then 'Register this house':"]
+        for code, ward in tries:
+            who = "asha.ward11" if ward == 11 else "asha.ward14" if ward == 14 else "magics.coord1"
+            lines.append(f"  {base}/h/{code}   {ids.display_household(code)}  ward {ward:<2}  as {who}")
     lines += ["", "Query management team: log in as magics.helpdesk and open /queries."]
     return "\n".join(lines) + "\n"
 

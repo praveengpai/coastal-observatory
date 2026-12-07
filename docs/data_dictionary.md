@@ -203,11 +203,13 @@ Generated from the ODK forms in `forms/dist`. Field names here are the column na
 | `grandparents` | select_one yes_no | Have any grandparents ? |  |  |
 | `safe_water_access` | select_one yes_no | Accessibility to safe drinking water |  |  |
 | `drinking_source` | select_multiple n_drinking_source | Source of drinking water |  |  |
+| `drinking_source_other` | text | Other drinking-water source: which? | selected(${drinking_source}, 'other') |  |
+| `well_protected` | select_one n_well_protected | Is the well protected (wall raised around the top, lined inside, and covered)? | selected(${drinking_source}, 'open_well') or selected(${drinking_source}, 'public_well') |  |
 | `other_water_source` | select_multiple n_other_water_source | Source of water (other household activities) |  |  |
 | `water_sufficient` | select_one n_water_sufficient | Is water available in sufficient quantity from main source ? |  |  |
 | `supply_hours` | select_one n_supply_hours | How many hours/day is water supplied (avg.) ? |  |  |
 | `water_storage` | select_multiple n_water_storage | Storing of water |  |  |
-| `tank_cleaning` | select_one n_tank_cleaning | Do you chlorinate or clean your storage tanks/wells ? | not(selected(${water_storage}, 'no_storage')) |  |
+| `tank_cleaning` | select_one n_tank_cleaning | Do you chlorinate or clean your storage tanks/wells ? | not(selected(${water_storage}, 'no_storage')) or selected(${drinking_source}, 'open_well') or selected(${other_water_source}, 'open_well') |  |
 | `test_frequency` | select_one n_test_frequency | Frequency of water quality test |  |  |
 | `test_type` | select_multiple n_test_type | Type of test done | ${test_frequency}!='never_tested' |  |
 | `drinking_treatment` | select_multiple n_drinking_treatment | Procedure before drinking water |  |  |
@@ -218,22 +220,24 @@ Generated from the ODK forms in `forms/dist`. Field names here are the column na
 | `od_distance` | select_one n_od_distance | If yes, how far from any water source ? | ${open_defecation}!='no' |  |
 | `od_frequency` | select_one n_od_frequency | Frequency of open defecation ? | ${open_defecation}!='no' |  |
 | `has_toilet` | select_one yes_no | Have toilets at your home ? |  |  |
+| `toilet_shared` | select_one yes_no | Is the toilet shared with other households? | ${has_toilet}='yes' |  |
 | `toilet_count` | integer | Toilets at home (no.) | ${has_toilet}='yes' |  |
 | `toilet_location` | select_multiple n_toilet_location | Where are the toilets situated ? | ${has_toilet}='yes' |  |
 | `toilet_cleaning` | select_one n_toilet_cleaning | Frequency of toilet cleaning | ${has_toilet}='yes' |  |
 | `toilet_disinfectant` | select_one yes_no | Usage of disinfectant in toilet ? | ${has_toilet}='yes' |  |
-| `child_stools` | select_one n_child_stools | Dispose of child stools ? | ${children_home} > 0 |  |
+| `child_stools` | select_one n_child_stools | Dispose of child stools ? | ${children_u10} > 0 |  |
 | `child_stools_other` | text | If other, specify | ${child_stools}='others' |  |
 | `septic_type` | select_one n_septic_type | Type of septic tank | ${has_toilet}='yes' |  |
-| `septic_make` | select_one n_septic_make | Make of septic tank | ${has_toilet}='yes' and ${septic_type}!='none' |  |
-| `septic_distance` | select_one n_septic_distance | Distance between septic tank & water source | ${has_toilet}='yes' and ${septic_type}!='none' |  |
+| `septic_make` | select_one n_septic_make | Make of septic tank | ${has_toilet}='yes' and ${septic_type}!='none' and ${septic_type}!='sewer' |  |
+| `septic_distance` | select_one n_septic_distance | Distance between septic tank & water source | ${has_toilet}='yes' and ${septic_type}!='none' and ${septic_type}!='sewer' |  |
 | `house_flooded` | select_one n_house_flooded | Does your house/compound get flooded ? |  |  |
-| `septic_flooded` | select_one n_septic_flooded | Does your septic tank get flooded ? | ${has_toilet}='yes' and ${septic_type}!='none' |  |
-| `septic_emptying` | select_one n_septic_emptying | Frequency of emptying your septic tank | ${has_toilet}='yes' and ${septic_type}!='none' |  |
+| `septic_flooded` | select_one n_septic_flooded | Does your septic tank get flooded ? | ${has_toilet}='yes' and ${septic_type}!='none' and ${septic_type}!='sewer' |  |
+| `septic_emptying` | select_one n_septic_emptying | Frequency of emptying your septic tank | ${has_toilet}='yes' and ${septic_type}!='none' and ${septic_type}!='sewer' |  |
 | `garbage` | select_one n_garbage | Disposal of household garbage |  |  |
 | `nonbio_waste` | select_one n_nonbio_waste | Disposal of non-biodegradable wastes |  |  |
 | `grey_water` | select_multiple n_grey_water | Dispose of the water (used for cooking, laundry, and bathing) |  |  |
 | `handwash_soap` | select_one yes_no | Do you wash hands with soap after going to toilet ? |  |  |
+| `handwash_obs` | select_one n_handwash_obs | Ask to see where household members usually wash their hands. What is there? |  |  |
 | `stagnant_water` | select_one n_stagnant_water | Is there stagnant water in the compound/farm near to house ? |  |  |
 | `mosquito_control` | select_multiple n_mosquito_control | Do you follow any method to prevent mosquito growth ? |  |  |
 | `mosquito_other` | text | If other, specify | selected(${mosquito_control}, 'other') |  |
@@ -598,6 +602,18 @@ Tables added by the onboarding, camp station import, contacts, OTP and epidemic 
 | `username` | VARCHAR(60) |  |  |
 | `ward_id` | INTEGER |  |  |
 | `role` | VARCHAR(8) |  |  |
+
+## asha_ward_history
+
+| Column | Type | Key | Note |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK |  |
+| `username` | VARCHAR(60) |  |  |
+| `ward_id` | INTEGER |  |  |
+| `role` | VARCHAR(8) |  |  |
+| `end_date` | DATE |  |  |
+| `ended_reason` | VARCHAR(24) |  |  |
+| `ended_by` | VARCHAR(60) |  |  |
 
 ## casesheet_extra
 

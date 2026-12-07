@@ -66,8 +66,8 @@ def authenticate(db: Session, username: str, password: str) -> User | None:
 
 
 class Principal:
-    def __init__(self, username: str, role: str, sites: str):
-        self.username, self.role = username, role
+    def __init__(self, username: str, role: str, sites: str, sid: int | None = None):
+        self.username, self.role, self.sid = username, role, sid
         self.sites = None if sites.strip() in ("*", "") else set(sites.split())
 
     def can_see_site(self, code: str) -> bool:
@@ -89,10 +89,15 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> Principal:
     user = db.get(User, payload["sub"])
     if not user or not user.active:
         raise HTTPException(401, "Account disabled.")
+    sid = payload.get("sid")
+    if sid is not None:                       # a "keep me signed in" device session: revocable at once
+        from .ext_devices import session_ok
+        if not session_ok(db, sid):
+            raise HTTPException(401, "Signed out on this device. Please sign in again.")
     request.state.username = user.username
     if user.role == "asha" and request.url.path not in PASSWORD_CHANGE_PATHS and _must_change(db, user.username):
         raise HTTPException(403, "Change your one-time password first (Dashboard: first sign-in).")
-    return Principal(user.username, user.role, user.sites)
+    return Principal(user.username, user.role, user.sites, sid if isinstance(sid, int) else None)
 
 
 # A roster-made account signs in with a one-time password; until it is changed only these paths answer.

@@ -353,6 +353,8 @@
     act(() => load("week"));
   }
 
-  try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { /* */ }
-  if (S.token) start().catch(() => showLogin()); else showLogin();
+  (window.ObsAuth ? window.ObsAuth.ready : Promise.resolve()).catch(() => null).then(() => {
+    try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { /* */ }
+    if (S.token) start().catch(() => showLogin()); else showLogin();
+  });
 })();

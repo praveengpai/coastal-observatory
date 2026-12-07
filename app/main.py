@@ -131,15 +131,20 @@ def sites_for(db: Session, p: Principal, include_test: bool):
 class Login(BaseModel):
     username: str
     password: str
+    remember: bool | None = None       # "Keep me signed in on this phone"; None = the role's default (ext_devices)
 
 
 @app.post("/api/auth/login")
-def login(body: Login, db: Session = Depends(get_db)):
+def login(body: Login, request: Request, response: Response, db: Session = Depends(get_db)):
+    from .ext_devices import start_session, wants_remember
     user = authenticate(db, body.username.strip(), body.password)
     if not user:
         raise HTTPException(401, "Wrong username or password.")
-    return {"token": make_token(user), "user": {"username": user.username, "name": user.full_name,
-                                                 "role": user.role, "sites": user.sites}}
+    remembered = wants_remember(user, body.remember)
+    token = start_session(db, user, request, response) if remembered else make_token(user)
+    db.commit()
+    return {"token": token, "remembered": remembered,
+            "user": {"username": user.username, "name": user.full_name, "role": user.role, "sites": user.sites}}
 
 
 @app.get("/api/me")
@@ -649,6 +654,9 @@ class NewUser(BaseModel):
 def create_user(body: NewUser, p: Principal = Depends(require("admin")), db: Session = Depends(get_db)):
     if body.role not in ROLES:
         raise HTTPException(422, f"Role must be one of {', '.join(ROLES)}.")
+    from .ext_devices import revoke_all
+    if db.get(User, body.username):            # an existing user: this is a password reset, so sign out everywhere
+        revoke_all(db, body.username, p.username, "password reset")
     db.merge(User(username=body.username, full_name=body.full_name, role=body.role, sites=body.sites,
                   password_hash=hash_password(body.password), active=True))
     db.commit()

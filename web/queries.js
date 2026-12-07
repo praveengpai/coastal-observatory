@@ -218,6 +218,8 @@
     $("#login").hidden = true; $("#app").hidden = false;
     fillFilters(); applyLang(); await load();
   }
-  try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
-  if (S.token) start(); else showLogin();
+  (window.ObsAuth ? window.ObsAuth.ready : Promise.resolve()).catch(() => null).then(() => {
+    try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
+    if (S.token) start(); else showLogin();
+  });
 })();

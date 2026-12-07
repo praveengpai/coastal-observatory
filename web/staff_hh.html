@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Household · Coastal One Health Observatory</title>
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/staff_hh.css">
 </head>
 <body class="hhp">
 <div id="login" class="login" hidden>
-  <form id="login-form" class="card login-card" autocomplete="on">
+  <form id="login-form" class="card login-card" autocomplete="on" data-remember="on">
     <p class="lbl">CSIR-NIO · MAGICS / CEDAC</p>
     <h1 data-i="title">Household visit</h1>
     <label for="u" data-i="username">Username</label>
@@ -24,14 +25,19 @@
   <div class="hh-bar">
     <a class="btn small" href="/" data-i="dashboard">Dashboard</a>
     <span class="hh-bar-r">
+      <button class="q-badge" type="button" id="q-badge" hidden aria-live="polite"></button>
       <button class="btn small" type="button" data-act="lang" id="lang-btn" aria-label="Language">മലയാളം</button>
       <button class="btn small" type="button" data-act="logout" data-i="signout">Sign out</button>
     </span>
   </div>
 
   <div id="flash" class="hh-flash" role="status" aria-live="polite"></div>
+  <section class="card" id="q-panel" hidden aria-label="Waiting to send"></section>
+  <div id="reg" class="reg" hidden></div>
 
   <section class="card" id="sec-head" aria-label="Household"></section>
+
+  <section class="card" id="sec-register" hidden aria-label="Register this house"></section>
 
   <section class="card" id="sec-epi" hidden aria-label="Health follow-up"></section>
 
@@ -155,6 +161,8 @@
   <section class="card" id="sec-hist" hidden aria-label="History"></section>
   <footer class="mut small" data-i="foot">Malayalam text is a machine-assisted translation; English is the reference. Every page you open is recorded in the audit log.</footer>
 </div>
+<script src="/static/auth.js"></script>
 <script src="/static/staff_hh.js"></script>
+<script src="/static/register.js"></script>
 </body>
 </html>

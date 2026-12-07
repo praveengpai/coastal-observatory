@@ -900,7 +900,10 @@
           <label>Role<select name="role">${Object.entries(ROLE_NAMES).map(([r, l]) => `<option value="${r}">${r} (${esc(l)})</option>`).join("")}</select></label>
           <label>Sites (codes separated by spaces, or *)<input name="sites" value="*"></label>
           <label>Temporary password (10+ characters)<input name="password" type="password" minlength="10" required autocomplete="new-password"></label>
-          <button class="btn primary" type="submit">Save user</button></form></section>` : ""}
+          <button class="btn primary" type="submit">Save user</button></form>
+        <form id="signout-form" class="form-row"><label>Lost or changed phone: sign a user out of every device<input name="username" required placeholder="username, e.g. asha9000010011" autocomplete="off"></label>
+          <button class="btn" type="submit">Sign out all devices</button></form>
+        <p class="mut small">Saving a user again with a new temporary password also signs them out everywhere.</p></section>` : ""}
     </div>
     ${admin ? `<section class="card" aria-label="Report forms"><p class="lbl">Household report forms</p><h2>Who sees each report form</h2>
       <p class="mut">Ticked roles see that form's reports on the Household reports tab. Names still appear only for roles that care for people (ASHA, doctor, coordinator, admin); ward members never see names.</p>
@@ -927,6 +930,14 @@
       e.preventDefault();
       const data = Object.fromEntries(new FormData(f).entries());
       try { await api("/api/admin/users", { method: "POST", json: data }); alertMsg(`Saved user ${data.username}.`); f.reset(); }
+      catch (err) { alertMsg(err.message); }
+    });
+    const so = $("#signout-form");
+    if (so) so.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const u = new FormData(so).get("username").trim();
+      if (!u || !window.confirm(`Sign ${u} out on every phone and computer?`)) return;
+      try { const r = await api(`/api/admin/users/${encodeURIComponent(u)}/devices/revoke-all`, { method: "POST" }); alertMsg(`${u}: ${r.revoked} device(s) signed out.`); so.reset(); }
       catch (err) { alertMsg(err.message); }
     });
     const up = $("#rf-upload");
@@ -1319,6 +1330,7 @@
   // ---------------------------------------------------------------- boot
   fetch("/api/health").then((r) => r.json()).then((h) => { if (h.demo) $("#demo-banner").hidden = false; }).catch(() => {});
   (async function boot() {
+    await (window.ObsAuth ? window.ObsAuth.ready : Promise.resolve()).catch(() => null);
     try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
     if (!S.token) return showLogin();
     try { await start(); } catch (e) { showLogin(); }

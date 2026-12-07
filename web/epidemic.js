@@ -423,6 +423,8 @@
   }
 
   // ------------------------------------------------------------ boot
-  try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
-  if (S.token) start().catch(() => showLogin()); else showLogin();
+  (window.ObsAuth ? window.ObsAuth.ready : Promise.resolve()).catch(() => null).then(() => {
+    try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
+    if (S.token) start().catch(() => showLogin()); else showLogin();
+  });
 })();

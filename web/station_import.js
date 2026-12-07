@@ -237,6 +237,7 @@
   }
   (async function init() {
     applyLang();
+    await (window.ObsAuth ? window.ObsAuth.ready : Promise.resolve()).catch(() => null);
     try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
     if (!S.token) return showLogin();
     try { await start(); } catch (e) { showLogin(); }

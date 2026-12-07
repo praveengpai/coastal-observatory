@@ -51,6 +51,40 @@ confirmed with Dr. Anas before 7 December (see section 5).
 the time of handover on the batch sheet. Never leave bottles in a hot car.
 മലയാളം: കുപ്പികൾ തണുപ്പിൽ വയ്ക്കുക. ലാബിൽ ഏൽപ്പിച്ച സമയം എഴുതുക.
 
+## 2a. Registering the house on the phone (ASHA; no ODK app needed)
+
+Any cheap Android phone with Chrome. The ASHA signs in **once**: on the sign-in screen "Keep me signed in on this
+phone / ഈ ഫോണിൽ ലോഗിൻ ആയി തുടരുക" is ticked, and the phone stays signed in until she taps *Sign out*. **Lost or changed
+phone: call MAGICS** (coordinator) to "Sign out all devices" for her; she then signs in with her password on the new phone.
+
+1. **Stick the QR sticker** on the outside wall (or inside the door) and **scan it with the phone camera**. The house
+   page opens. If the phone is signed in, a big button says *Staff: open the staff page / Register this house*;
+   otherwise tap *Staff login* at the bottom.
+2. Tap **Register this house / ഈ വീട് രജിസ്റ്റർ ചെയ്യുക**. The form opens at once; the GPS starts by itself (the chip at the
+   top shows the accuracy, green when 50 m or better). Keep standing at the house.
+3. **Consent.** If the family says no, tap *No* and *Save refusal*: nothing else is recorded (no name, phone,
+   location or answers).
+4. **Household:** head of household's name, phone (optional, 10 digits), house name, landmark, flat or shared
+   building, people in the house, under 5, 60 and above.
+5. **Bottle:** scan the barcode on bottle A (or take a photo of it, or type it; a wrong digit is caught at once), say
+   whose water it is, or tick *No sample from this house*.
+6. **Full survey (includes NIO questions)** or **Add-on only** (when NIO's team filled their own app for this house).
+7. Answer the questions screen by screen (*Next* / *Back*). Follow-up questions appear only when they apply.
+   A phone call or a locked screen loses nothing: the page keeps a draft; open it again and tap *Continue*.
+8. **Location step** (only if the GPS was refused, weak or missing): stand at the house entrance in the open and tap
+   *Capture location now*. If it still fails, *Save without location*: the house goes to the "location pending" list
+   for a later visit. **Never** take the location anywhere other than at this house.
+9. **Check and save.** One tap saves everything. No network? It says *Saved on this phone* and a badge
+   *1 waiting to send* appears; it is sent automatically when the network returns (also after closing the page).
+10. **Stick the small QR copy on the household slip and fill this house's row on the ward sheet**, then
+    *Next house (scan the QR)*.
+
+മലയാളം: QR ഭിത്തിയിൽ ഒട്ടിച്ച് ഫോൺ ക്യാമറ കൊണ്ട് സ്കാൻ ചെയ്യുക → "ഈ വീട് രജിസ്റ്റർ ചെയ്യുക" → ചോദ്യങ്ങൾ → സേവ്. നെറ്റ്‌വർക്ക് ഇല്ലെങ്കിലും
+വിവരം ഫോണിൽ സൂക്ഷിച്ച് പിന്നീട് തനിയെ അയയ്ക്കും. ഫോൺ നഷ്ടപ്പെട്ടാൽ ഉടനെ MAGICS-നെ അറിയിക്കുക.
+
+Demo: the demo logins file lists, under "Try registering", stickers issued in wards 11 and 14 but not yet registered
+(sign in as `asha.ward11` or `asha.ward14`).
+
 ## 3. Back at the office (same evening)
 
 1. Count the bottles: taken, handed to the lab, left over. Write down any difference and why.

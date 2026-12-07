@@ -498,7 +498,7 @@ class HouseholdBatch(Base):
 # ---- 5.3 water sources and samples
 
 SOURCE_KINDS = ("piped", "open_well", "borewell", "public_well", "public_tap", "tanker", "sump", "pond",
-                "backwater", "packaged", "other")
+                "backwater", "packaged", "rainwater", "other")       # labels: app/survey_spec.SOURCE_KINDS
 
 
 class WaterSource(Base):

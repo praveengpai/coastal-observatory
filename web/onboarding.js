@@ -26,7 +26,9 @@
       row: "Row", field: "Field", message: "Problem", no_errors: "No row errors.", errors_n: "rows with problems",
       creds_h: "New ASHA accounts: initial passwords (shown only now)",
       creds_note: "Copy or print this now and hand each password over in person. It will not be shown again. The ASHA must change it at first sign-in.",
-      name: "Name", phone: "Phone", ward: "Ward", role: "Role", must_change: "Must change password", public: "ASHA public",
+      name: "Name", phone: "Phone", ward: "Ward", role: "Role", must_change: "Must change password", signout_all: "Sign out all devices",
+      signout_all_help: "Lost or changed phone: the ASHA must sign in again with her password on every phone.",
+      signout_confirm: "Sign this user out on every phone and computer?", signed_out: "Signed out of devices: ", public: "ASHA public",
       make_public: "Publish primary ASHA", make_private: "Hide ASHA", ashas: "ASHAs", site: "Site", id: "ID", date: "Date",
       venue: "Venue", time: "Time", wards: "Wards", lsgi: "LSGI", custom: "custom", remove: "Remove", none: "–",
       need_role: "This page is for admin and coordinator accounts.", next_id: "Next ID",
@@ -51,7 +53,9 @@
       row: "വരി", field: "ഫീൽഡ്", message: "പ്രശ്നം", no_errors: "വരികളിൽ പ്രശ്നമില്ല.", errors_n: "വരികളിൽ പ്രശ്നം",
       creds_h: "പുതിയ ആശ അക്കൗണ്ടുകൾ: ആദ്യ പാസ്‌വേഡുകൾ (ഇപ്പോൾ മാത്രം)",
       creds_note: "ഇപ്പോൾ തന്നെ പകർത്തുക / പ്രിന്റ് ചെയ്യുക; ഓരോ പാസ്‌വേഡും നേരിട്ട് കൈമാറുക. ഇത് വീണ്ടും കാണിക്കില്ല. ആദ്യ സൈൻ-ഇന്നിൽ ആശ ഇത് മാറ്റണം.",
-      name: "പേര്", phone: "ഫോൺ", ward: "വാർഡ്", role: "ചുമതല", must_change: "പാസ്‌വേഡ് മാറ്റണം", public: "ആശ പൊതുവായി",
+      name: "പേര്", phone: "ഫോൺ", ward: "വാർഡ്", role: "ചുമതല", must_change: "പാസ്‌വേഡ് മാറ്റണം", signout_all: "എല്ലാ ഉപകരണങ്ങളിൽ നിന്നും സൈൻ ഔട്ട്",
+      signout_all_help: "ഫോൺ നഷ്ടപ്പെട്ടാലോ മാറ്റിയാലോ: ആശ എല്ലാ ഫോണിലും പാസ്‌വേഡ് ഉപയോഗിച്ച് വീണ്ടും പ്രവേശിക്കണം.",
+      signout_confirm: "ഈ ഉപയോക്താവിനെ എല്ലാ ഫോണുകളിൽ നിന്നും കമ്പ്യൂട്ടറുകളിൽ നിന്നും സൈൻ ഔട്ട് ചെയ്യണോ?", signed_out: "സൈൻ ഔട്ട് ചെയ്ത ഉപകരണങ്ങൾ: ", public: "ആശ പൊതുവായി",
       make_public: "പ്രാഥമിക ആശയെ പ്രസിദ്ധീകരിക്കുക", make_private: "ആശയെ മറയ്ക്കുക", ashas: "ആശമാർ", site: "സൈറ്റ്", id: "ഐഡി", date: "തീയതി",
       venue: "സ്ഥലം", time: "സമയം", wards: "വാർഡുകൾ", lsgi: "തദ്ദേശ സ്ഥാപനം", custom: "അധികം", remove: "നീക്കുക", none: "–",
       need_role: "ഈ പേജ് അഡ്മിൻ, കോർഡിനേറ്റർ അക്കൗണ്ടുകൾക്ക് മാത്രം.", next_id: "അടുത്ത ഐഡി",
@@ -205,7 +209,7 @@
     const roster = S.roster || [];
     $("#asha-table").innerHTML = `<thead><tr><th>${t("ward")}</th><th>${t("name")}</th><th>${t("phone")}</th><th>${t("role")}</th><th>${t("username")}</th><th>${t("must_change")}</th><th></th></tr></thead><tbody>` +
       roster.map((a) => `<tr><td>${esc(a.ward.lsgi_name || "")} ${a.ward.ward_no ? Number(a.ward.ward_no) : ""} ${esc(a.ward.ward_name || "")}</td><td>${esc(a.name)}</td><td class="mono">${esc(a.phone || "")}</td>` +
-        `<td>${esc(a.role)}</td><td class="mono">${esc(a.username)}</td><td>${a.must_change_password ? "✔" : ""}</td><td><button class="btn small" type="button" data-unassign="${a.id}">${esc(t("remove"))}</button></td></tr>`).join("") + "</tbody>";
+        `<td>${esc(a.role)}</td><td class="mono">${esc(a.username)}</td><td>${a.must_change_password ? "✔" : ""}</td><td><button class="btn small" type="button" data-unassign="${a.id}">${esc(t("remove"))}</button> <button class="btn small" type="button" data-signout="${esc(a.username)}" title="${esc(t("signout_all_help"))}">${esc(t("signout_all"))}</button></td></tr>`).join("") + "</tbody>";
 
     const fields = S.fields || [];
     $("#field-table").innerHTML = `<thead><tr><th>${t("entity")}</th><th>${t("key")}</th><th>${t("label_en")}</th><th>${t("label_ml")}</th><th>${t("type")}</th><th>${t("options")}</th><th>${t("required")}</th><th></th></tr></thead><tbody>` +
@@ -363,6 +367,10 @@
       } else if (b.dataset.public) {
         await api(`/api/onboarding/wards/${b.dataset.public}/asha-public`, { method: "POST", json: { ok: b.dataset.ok === "1" } });
         const lid = $("#geo-lsgi").value; await loadAll(); $("#geo-lsgi").value = lid; renderTables();
+      } else if (b.dataset.signout) {
+        if (!window.confirm(t("signout_confirm") + " (" + b.dataset.signout + ")")) return;
+        const r = await api(`/api/admin/users/${encodeURIComponent(b.dataset.signout)}/devices/revoke-all`, { method: "POST" });
+        flash(t("signed_out") + r.revoked);
       } else if (b.dataset.unassign) {
         await api(`/api/onboarding/asha-ward/${b.dataset.unassign}`, { method: "DELETE" });
         await loadAll();
@@ -371,7 +379,9 @@
   });
 
   // ------------------------------------------------------------ boot
-  try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
-  applyLang();
-  if (S.token) start().catch(() => showLogin()); else showLogin();
+  (window.ObsAuth ? window.ObsAuth.ready : Promise.resolve()).catch(() => null).then(() => {
+    try { S.token = sessionStorage.getItem("obs_token"); } catch (e) { S.token = null; }
+    applyLang();
+    if (S.token) start().catch(() => showLogin()); else showLogin();
+  });
 })();
