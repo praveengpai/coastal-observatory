@@ -142,53 +142,45 @@ def bottle_sheets(path, p, first, count, outline):
     return rows
 
 
-def register(path, p, per_ward):
+def register(path, p, per_ward, first_page_rows=10):
+    """Per ward: Sl. No. | QR copy | Barcode copy | Remarks. Rows fit a 48 x 24 mm label with room to spare.
+    Page 1 has the first `first_page_rows` rows (the planned samples); the rest go on a second page."""
     c = canvas.Canvas(path, pagesize=A4)
-    c.setTitle(f"{p['name']} water sampling register")
+    c.setTitle(f"{p['name']} water sampling sheets by ward")
     W, H = A4
-    cols = [("No.", 9), ("House REGISTER copy", 52), ("Bottle REGISTER copy", 52), ("Head of household / phone", 41),
-            ("Source*", 16), ("Date / by", 20)]
-    per_page, rh = 8, 29 * mm
+    cols = [("Sl. No.", 14), ("QR copy (house)", 54), ("Barcode copy (bottle)", 54), ("Remarks", 68)]
+    rh, left = 26 * mm, 10 * mm
     for wi, wname in enumerate(p["wards"], start=1):
-        for start in range(1, per_ward + 1, per_page):
-            c.setFont("Helvetica-Bold", 12)
-            c.drawString(10 * mm, H - 14 * mm, f"{p['name']} water sampling register — Ward {wi} {wname}")
-            c.setFont("Helvetica", 7.5)
-            c.drawString(10 * mm, H - 19 * mm, "Stick the house REGISTER copy and the bottle REGISTER copy in the SAME row. "
-                                              "This row links the house to the bottle.")
-            c.drawString(10 * mm, H - 23 * mm, "*Source: W well, T tap, B borewell, K tanker, S sump/shared, O other.   "
-                                               "NIO app: enter the bottle code as Sample ID.")
-            y = H - 30 * mm
-            x = 10 * mm
-            c.setFont("Helvetica-Bold", 7)
+        pages = [range(1, min(first_page_rows, per_ward) + 1)]
+        if per_ward > first_page_rows:
+            pages.append(range(first_page_rows + 1, per_ward + 1))
+        for pi, rows in enumerate(pages):
+            c.setFont("Helvetica-Bold", 13)
+            c.drawString(left, H - 13 * mm, f"Ward {wi} - {wname}")
+            c.setFont("Helvetica", 9)
+            c.drawRightString(W - left, H - 13 * mm, f"{p['name']} water sampling · page {pi + 1} of {len(pages)}")
+            c.drawString(left, H - 19 * mm, "Date: ____________   Team: ______________________________   "
+                                           "Stick the house QR copy and the bottle barcode copy in the SAME row.")
+            y = H - 23 * mm
+            x = left
+            c.setFont("Helvetica-Bold", 8.5)
             for name, w in cols:
                 c.rect(x, y - 6 * mm, w * mm, 6 * mm)
-                c.drawString(x + 1 * mm, y - 4.2 * mm, name)
+                c.drawString(x + 1.5 * mm, y - 4.2 * mm, name)
                 x += w * mm
             y -= 6 * mm
-            for h in range(start, min(start + per_page, per_ward + 1)):
-                x = 10 * mm
-                code = ids.display_household(ids.make_household(p["district"], p["lsgi"], wi, h))
+            for n in rows:
+                x = left
                 for k, (name, w) in enumerate(cols):
                     c.rect(x, y - rh, w * mm, rh)
                     if k == 0:
-                        c.setFont("Helvetica-Bold", 10)
-                        c.drawString(x + 2 * mm, y - 8 * mm, str(h))
-                    if k == 1:
-                        c.setFont("Helvetica", 6)
-                        c.setFillColorRGB(0.6, 0.6, 0.6)
-                        c.drawCentredString(x + w * mm / 2, y - rh / 2, f"stick {code} here")
-                        c.setFillColorRGB(0, 0, 0)
-                    if k == 2:
-                        c.setFont("Helvetica", 6)
-                        c.setFillColorRGB(0.6, 0.6, 0.6)
-                        c.drawCentredString(x + w * mm / 2, y - rh / 2, "stick the bottle's REGISTER copy here")
-                        c.setFillColorRGB(0, 0, 0)
+                        c.setFont("Helvetica-Bold", 11)
+                        c.drawCentredString(x + w * mm / 2, y - rh / 2 - 1.5 * mm, str(n))
                     x += w * mm
                 y -= rh
-            c.setFont("Helvetica", 7)
-            c.drawString(10 * mm, 8 * mm, "Refused / not at home: write it in the Head of household box and leave the "
-                                          "bottle box empty. Keep this register in the office file, by ward.")
+            c.setFont("Helvetica", 7.5)
+            c.drawString(left, 3.5 * mm, "Remarks: source (well / tap / borewell / tanker / sump), refused, not at home, "
+                                       "shared source, etc.  Keep this sheet in the office file.")
             c.showPage()
     c.save()
 
@@ -208,7 +200,7 @@ def main(argv=None):
     rows = house_sheets(os.path.join(a.out, f"House_QR_sheets{sfx}.pdf"), p, a.houses_per_ward, a.outline)
     rows += bottle_sheets(os.path.join(a.out, f"Bottle_sheets{sfx}.pdf"), p, a.bottle_first, a.bottle_count, a.outline)
     if not a.outline:
-        register(os.path.join(a.out, "Register.pdf"), p, a.houses_per_ward)
+        register(os.path.join(a.out, "Ward_sampling_sheets.pdf"), p, a.houses_per_ward)
         with open(os.path.join(a.out, "batch_codes.csv"), "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["kind", "ward_no", "ward_name", "number", "code", "display"])
