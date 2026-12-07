@@ -54,7 +54,7 @@
       open: "Open", waiting: "waiting to send", wait_one: "1 waiting to send", wait_n: " waiting to send", errors_n: " need attention",
       send_now: "Send now", sign_in_send: "Sign in to send", q_title: "Saved registrations not yet sent",
       q_err: "Not accepted", q_fix: "Edit", q_drop: "Delete", q_drop_confirm: "Delete this saved registration? It has not reached the server.",
-      sent: "Sent", spec_fail: "The questionnaire could not be loaded. Check the network and try again.", not_allowed: "Your role cannot register houses.",
+      sent: "Sent", spec_fail: "The questionnaire could not be loaded. Check the network and try again.", not_allowed: "Your role cannot register houses.", need_field: "Sign out and sign in as an ASHA / field staff login to register.",
       outside: "This house is outside your wards.", unknown: "This code has not been issued.", sec_of: "of",
       n_selected: "selected", other_lang: "ml",
     },
@@ -96,7 +96,7 @@
       open: "തുറക്കുക", waiting: "അയയ്ക്കാൻ ബാക്കി", wait_one: "1 എണ്ണം അയയ്ക്കാൻ ബാക്കി", wait_n: " എണ്ണം അയയ്ക്കാൻ ബാക്കി", errors_n: " ശ്രദ്ധിക്കണം",
       send_now: "ഇപ്പോൾ അയയ്ക്കുക", sign_in_send: "അയയ്ക്കാൻ പ്രവേശിക്കുക", q_title: "അയയ്ക്കാത്ത രജിസ്ട്രേഷനുകൾ",
       q_err: "സ്വീകരിച്ചില്ല", q_fix: "തിരുത്തുക", q_drop: "നീക്കം ചെയ്യുക", q_drop_confirm: "ഈ രജിസ്ട്രേഷൻ നീക്കം ചെയ്യണോ? ഇത് സെർവറിൽ എത്തിയിട്ടില്ല.",
-      sent: "അയച്ചു", spec_fail: "ചോദ്യാവലി ലോഡ് ചെയ്യാനായില്ല. നെറ്റ്‌വർക്ക് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.", not_allowed: "നിങ്ങളുടെ റോളിന് വീട് രജിസ്റ്റർ ചെയ്യാനാവില്ല.",
+      sent: "അയച്ചു", spec_fail: "ചോദ്യാവലി ലോഡ് ചെയ്യാനായില്ല. നെറ്റ്‌വർക്ക് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.", not_allowed: "നിങ്ങളുടെ റോളിന് വീട് രജിസ്റ്റർ ചെയ്യാനാവില്ല.", need_field: "രജിസ്റ്റർ ചെയ്യാൻ സൈൻ ഔട്ട് ചെയ്ത് ആശാ / ഫീൽഡ് സ്റ്റാഫ് ലോഗിനിൽ കയറുക.",
       outside: "ഈ വീട് നിങ്ങളുടെ വാർഡുകൾക്ക് പുറത്താണ്.", unknown: "ഈ കോഡ് നൽകിയിട്ടില്ല.", sec_of: "/",
       n_selected: "തിരഞ്ഞെടുത്തു", other_lang: "en",
     },
@@ -605,6 +605,11 @@
     const sec = $("#sec-register"); if (!sec) return;
     const hh = H.hh(), user = H.user();
     const ok = hh && user && FIELD_ROLES.includes(user.role) && !D;
+    if (hh && user && !FIELD_ROLES.includes(user.role)) {      // say why there is no button (e.g. NIO / scientist login)
+      sec.hidden = false;
+      sec.innerHTML = `<p class="mut small" style="margin:0">${esc(t("not_allowed"))} ${esc(t("need_field"))}</p>`;
+      return;
+    }
     sec.hidden = !ok;
     badge();
     if (!ok) return;
