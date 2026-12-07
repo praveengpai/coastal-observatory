@@ -308,23 +308,27 @@ def slip_one() -> str:
 <div class="slip">
  <div class="st"><b>നിങ്ങളുടെ വെള്ളത്തിന്റെ സാമ്പിൾ എടുത്തിട്ടുണ്ട്</b><br>
   <span class="en2">Your water sample has been taken</span></div>
- <div class="lb" style="border:.45mm dashed #000;padding:2mm;text-align:center"><b>കുപ്പിയുടെ ബാർകോഡ് കോപ്പി ഈ സ്ലിപ്പിന്റെ പിന്നിൽ ഒട്ടിക്കുക</b><br><span class="en">Stick the bottle barcode copy (99 x 38 mm label) on the BACK of this slip</span><br>
-  <span class="en">കോഡ് / Code: W26-______-__</span></div>
- <div class="rep"><b>വെള്ളത്തിന്റെ പരിശോധനാഫലം ആരോഗ്യ ക്യാമ്പിൽ ലഭിക്കും.</b><br>
-  <span class="en">Your water report will be available at the health camp.</span></div>
- <div class="boil"><b>റിപ്പോർട്ട് വരുന്നതുവരെ കുടിക്കാനുള്ള വെള്ളം തിളപ്പിച്ച് ആറ്റി ഉപയോഗിക്കുക.</b><br>
-  <span class="en">Until the report comes, boil drinking water.</span></div>
- <div class="row2">
-  <div class="qrb"><div class="bigbox" style="height:26mm"></div><div class="en" style="text-align:center"><b>വീടിന്റെ QR സ്റ്റിക്കർ (പിന്നീട്)</b><br>Household QR sticker (later)</div></div>
-  <div class="camp"><b>ആരോഗ്യ ക്യാമ്പിലേക്ക് ക്ഷണം</b><br><span class="en">Health camp invitation</span>
-   <div class="cd">ഞായർ, 2026 ഡിസംബർ 13<br><span class="en">Sunday 13 December 2026</span></div>
-   <div>സ്ഥലം: <b>എസ്.പി. സഭ എൽ.പി. സ്കൂൾ, വൈപ്പിൻ</b><br><span class="en">Venue: SP Sabha LP School, Vypin</span><br>
-   സമയം: രാവിലെ 9 മുതൽ ഉച്ചയ്ക്ക് 2 വരെ<br><span class="en">Time: 9 am to 2 pm</span><br>
-   <b>രജിസ്ട്രേഷൻ 12:30-ന് അവസാനിക്കും</b><br><span class="en">Registration closes at 12:30 pm</span><br>
-   വിവരങ്ങൾക്ക് നിങ്ങളുടെ ആശാ പ്രവർത്തകയെ ബന്ധപ്പെടുക<br><span class="en">For details, contact your ASHA</span></div>
-   <div class="bring"><b>ഈ സ്ലിപ്പ് കൊണ്ടുവരിക</b><br><span class="en">Bring this slip</span></div></div>
+ <div class="top2">
+  <div class="qrbox"><span>വീടിന്റെ QR കോപ്പി ഇവിടെ ഒട്ടിക്കുക<br><span class="en">Stick the house QR SLIP COPY here</span></span></div>
+  <div class="side">
+   <b>ഈ QR സ്കാൻ ചെയ്താൽ നിങ്ങളുടെ വാർഡിലെ വെള്ളത്തിന്റെ വിവരങ്ങൾ കാണാം.</b><br>
+   <span class="en">Scan this QR (or the one on your wall) for your ward's water updates and health tips.</span>
+   <div class="bcode">കുപ്പി കോഡ് / Bottle code:<br>W26-________-___</div>
+  </div>
  </div>
- <div class="tiny" style="margin-top:2.5mm">{PROJECT_EN} &middot; MAGICS &middot; CSIR-NIO &middot; Malayalam: {MT}</div>
+ <div class="rep"><b>വെള്ളത്തിന്റെ പരിശോധനാഫലം ആരോഗ്യ ക്യാമ്പിൽ ലഭിക്കും.</b><br>
+  <span class="en">Your water report will be given at the health camp.</span></div>
+ <div class="boil"><b>റിപ്പോർട്ട് വരുന്നതുവരെ കുടിക്കാനുള്ള വെള്ളം തിളപ്പിച്ച് ആറ്റി ഉപയോഗിക്കുക.</b><br>
+  <span class="en">Until the report comes, boil drinking water and let it cool.</span></div>
+ <div class="camp"><b>ആരോഗ്യ ക്യാമ്പിലേക്ക് ക്ഷണം</b> &middot; <span class="en">Health camp invitation</span>
+  <div class="cd">ഞായർ, 2026 ഡിസംബർ 13 &middot; <span class="en">Sunday 13 December 2026</span></div>
+  സ്ഥലം: <b>എസ്.പി. സഭ എൽ.പി. സ്കൂൾ, വൈപ്പിൻ</b> &middot; <span class="en">Venue: SP Sabha LP School, Vypin</span><br>
+  സമയം: രാവിലെ 9 മുതൽ ഉച്ചയ്ക്ക് 2 വരെ &middot; <span class="en">Time: 9 am to 2 pm</span><br>
+  <b>രജിസ്ട്രേഷൻ 12:30-ന് അവസാനിക്കും</b> &middot; <span class="en">Registration closes at 12:30 pm</span><br>
+  വിവരങ്ങൾക്ക് നിങ്ങളുടെ ആശാ പ്രവർത്തകയെ ബന്ധപ്പെടുക &middot; <span class="en">For details, contact your ASHA</span>
+  <div class="bring"><b>ഈ സ്ലിപ്പ് ക്യാമ്പിൽ കൊണ്ടുവരിക</b> &middot; <span class="en">Bring this slip to the camp</span></div>
+ </div>
+ <div class="tiny" style="margin-top:2mm">{PROJECT_EN} &middot; MAGICS &middot; CSIR-NIO &middot; Malayalam: {MT}</div>
 </div>"""
 
 
@@ -333,13 +337,13 @@ def slip_html() -> str:
 .slip{position:absolute;width:105mm;height:148.5mm;padding:5mm 6mm 3mm;font-size:9pt;line-height:1.22}
 .en{font-size:7.6pt;color:#333}.en2{font-size:10.5pt}
 .st{font-size:11pt;text-align:center;margin-bottom:2mm;padding-bottom:1.5mm;border-bottom:.4mm solid #000}
-.lb{font-size:8.6pt;margin-bottom:1.5mm}
-.bigbox{border:.45mm dashed #000;width:100%}
+.top2{display:flex;gap:2.5mm;align-items:stretch}
+.qrbox{flex:none;width:51mm;height:27mm;border:.45mm dashed #000;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7.4pt;color:#555}
+.side{flex:1;font-size:7.8pt;line-height:1.2}
+.bcode{margin-top:1.5mm;font-size:8pt;font-weight:700}
 .rep{margin:2.5mm 0;font-size:8.8pt}
 .boil{margin:2mm 0;padding:1.8mm;border:.5mm solid #000;font-size:9pt}
-.row2{display:flex;gap:2.5mm;margin-top:2.5mm}
-.qrb{width:30mm;flex:none}.qrb .en{margin-top:2mm;font-size:7.4pt}
-.camp{flex:1;font-size:7.6pt;border:.3mm solid #000;padding:1.2mm 2mm;line-height:1.22}
+.camp{font-size:7.6pt;border:.3mm solid #000;padding:1.5mm 2mm;line-height:1.3}
 .cd{font-size:10pt;margin:1.5mm 0;font-weight:700}
 .bring{margin-top:1mm;border-top:.3mm solid #000;padding-top:1mm}
 .cv{position:absolute;left:105mm;top:0;height:297mm;border-left:.3mm dashed #666}
