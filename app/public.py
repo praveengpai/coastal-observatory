@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -393,6 +393,13 @@ def count_scan(db: Session, ward_id: int | None):
 @router.get("/h/{code}", include_in_schema=False)
 def page(code: str):
     return FileResponse(WEB / "h.html", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/H/{code}", include_in_schema=False)
+def page_upper(code: str):
+    """Small house stickers encode the URL in capitals (HTTPS://KCOH.IN/H/KL...): QR alphanumeric mode makes the
+    code one size smaller, so it still scans when printed at about 20 mm."""
+    return RedirectResponse(f"/h/{code.upper()}", status_code=301)
 
 
 @router.get("/api/public/h/{code}")
