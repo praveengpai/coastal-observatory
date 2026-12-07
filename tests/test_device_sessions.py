@@ -186,3 +186,16 @@ def test_auth_js_is_loaded_before_every_staff_page_script():
         html = (web / f"{page}.html").read_text()
         i = html.index('src="/static/auth.js"')
         assert all(i < html.index(m.group(0)) for m in __import__("re").finditer(r'src="/static/(?!auth)[a-z_]+\.js"', html)), page
+
+
+def test_login_username_case_insensitive(seeded):
+    client = TestClient(app)
+    from app.db import SessionLocal
+    from app.models import User
+    from app.security import hash_password
+    db = SessionLocal()
+    db.merge(User(username="case.check", full_name="Case", role="asha", sites="*",
+                  password_hash=hash_password("casecheck26"), active=True, failed_logins=0))
+    db.commit(); db.close()
+    r = client.post("/api/auth/login", json={"username": "Case.Check ", "password": "casecheck26"})
+    assert r.status_code == 200 and r.json()["user"]["username"] == "case.check"

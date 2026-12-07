@@ -47,7 +47,8 @@ def make_token(user: User) -> str:
 
 
 def authenticate(db: Session, username: str, password: str) -> User | None:
-    user = db.get(User, username)
+    # usernames are lower case; phone keyboards often capitalise the first letter ("Asha.demo")
+    user = db.get(User, username) or db.get(User, (username or "").strip().lower())
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     if not user or not user.active:
         return None
