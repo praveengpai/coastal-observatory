@@ -49,7 +49,7 @@ def camp_is_past(seed_day: date) -> bool:
     return seed_day > CAMP_DAY
 HOUSES_PER_WARD = 15
 TRY_REGISTER_WARDS = (11, 14)          # demo ASHAs' wards: issued stickers left unregistered for the registration flow
-TRY_REGISTER_PER_WARD = 4
+TRY_REGISTER_PER_WARD = 6
 # 2025 ward names, numbered 1-16 (laid out north -> south along the strip for the demo)
 WARDS = ["Kadappuram", "Mayabazar", "Chathangad", "FHC", "Panchayath", "Thamaravattom", "High School", "Aniyil",
          "Market Road", "Moorippadam", "Church", "Nethaji", "Village", "Vachakkal West", "Illathupady West",
@@ -169,8 +169,12 @@ STAKEHOLDERS = [
     ("ima.doctor2", "Dr. Demo Physician Two (IMA)", "doctor", "*", "IMA team"),
     ("ida.dentist1", "Dr. Demo Dentist (IDA)", "doctor", "*", "IDA (dental) team"),
     ("medcol.fap1", "Demo Medical College FAP team", "medcol", "*", "Medical college FAP"),
+    ("asha.demo", "Demo ASHA for training (ward 11 Church)", "asha", "*", "ASHA / field staff (training)"),
+    ("nio.demo", "CSIR-NIO demo login (training)", "scientist", "*", "NIO team (training)"),
 ]
-DEMO_ASHA_WARDS = {"asha.ward11": 11, "asha.ward14": 14}
+DEMO_ASHA_WARDS = {"asha.ward11": 11, "asha.ward14": 14, "asha.demo": 11}
+# Simple fixed passwords for the two shared training logins (printed on the WhatsApp training card). Demo only.
+FIXED_PASSWORDS = {"asha.demo": "ashademo26", "nio.demo": "niodemo2026"}
 
 
 # ------------------------------------------------------------------ deterministic secrets
@@ -195,6 +199,8 @@ def _derive(label: str, alphabet: str, n: int, seed: str | None = None) -> str:
 
 def demo_password(username: str, seed: str | None = None) -> str:
     """12 characters, no ambiguous ones, with at least one digit; the same every night for the same seed."""
+    if username in FIXED_PASSWORDS:
+        return FIXED_PASSWORDS[username]
     pw = _derive("login:" + username, ALPHABET, 12, seed)
     if not any(c.isdigit() for c in pw):
         pw = pw[:11] + _derive("digit:" + username, "23456789", 1, seed)

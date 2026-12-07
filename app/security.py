@@ -18,7 +18,7 @@ ROLES = ("admin", "coordinator", "scientist", "doctor", "asha", "ward",
          "jphn", "mo", "dso", "lab",          # IDSP: JPHN / JHI, PHC medical officer, District Surveillance Officer, lab
          "medcol")                            # medical college Family Adoption Programme: camps and follow-up
 PII_ROLES = {"admin", "coordinator", "doctor", "asha", "jphn", "mo", "medcol"}
-MAX_FAILED = 5
+MAX_FAILED = 50 if config.DEMO_MODE else 5     # demo: shared training logins, many people typing at once
 LOCK_MINUTES = 15
 
 

@@ -91,12 +91,14 @@ def test_refuses_production(monkeypatch):
 
 
 def test_passwords_deterministic_and_unambiguous():
-    a = [ds.demo_password(u, "seed-a") for u, *_ in ds.STAKEHOLDERS]
-    assert a == [ds.demo_password(u, "seed-a") for u, *_ in ds.STAKEHOLDERS]
-    assert a != [ds.demo_password(u, "seed-b") for u, *_ in ds.STAKEHOLDERS]
+    users = [u for u, *_ in ds.STAKEHOLDERS if u not in ds.FIXED_PASSWORDS]
+    a = [ds.demo_password(u, "seed-a") for u in users]
+    assert a == [ds.demo_password(u, "seed-a") for u in users]
+    assert a != [ds.demo_password(u, "seed-b") for u in users]
     assert len(set(a)) == len(a)
     for pw in a:
         assert len(pw) == 12 and not set(pw) & set("0O1lIio") and any(ch.isdigit() for ch in pw)
+    assert ds.demo_password("asha.demo", "x") == "ashademo26" and ds.demo_password("nio.demo", "y") == "niodemo2026"
     assert ds.demo_passcode(ds.SHOWCASE, "x") == ds.demo_passcode(ds.SHOWCASE, "y") == "VYPN2K26"
 
 

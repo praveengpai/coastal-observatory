@@ -11,6 +11,7 @@ import json
 import math
 import os
 from collections import Counter, defaultdict
+from datetime import timezone as _tz
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -31,6 +32,9 @@ OUTCOME_ML = {"recovered": "സുഖപ്പെട്ടു", "still_ill": "�
               "referred": "റഫർ ചെയ്തു", "admitted": "ആശുപത്രിയിൽ പ്രവേശിപ്പിച്ചു", "died": "മരിച്ചു"}
 FOLLOWUP_DAYS = (3, 7)
 LOOKBACK_DAYS = 14
+
+IST_OFFSET = timedelta(hours=5, minutes=30)   # Kerala (IST); stored times are UTC
+IST_TZ = _tz(IST_OFFSET)
 
 
 def log(db: Session, p, entity: str, entity_id, action: str, detail: dict | None = None):
@@ -328,7 +332,7 @@ def build_plan(db: Session, unit_key: str, pb: EpiPlaybook, cases, alerts, trigg
 def draft_response(db: Session, unit_key: str, pb_key: str, trigger_kind: str, alerts=(), risk: EpiRisk | None = None,
                    now: datetime | None = None, by: str = "system") -> EpiResponse | None:
     now = now or datetime.utcnow()
-    today = now.date()
+    today = (now + IST_OFFSET).date() if now.tzinfo is None else now.astimezone(IST_TZ).date()   # Kerala calendar day
     pb = usable_playbook(db, pb_key)
     if pb is None:
         return None

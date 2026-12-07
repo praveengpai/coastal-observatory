@@ -10,7 +10,7 @@ import hashlib
 import io
 import json
 import re
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
@@ -303,9 +303,19 @@ def _hh_in_text(db: Session, row: dict) -> Household | None:
     return None
 
 
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def _local_date(dt):
+    """Calendar date in Kerala. Stored times are UTC (naive = UTC); field dates (NIO, paper) are local dates."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(IST).date()
+
+
 def _same_day(db: Session, hh: Household, day: date) -> bool:
     for dt in (hh.located_at, hh.activated_at):
-        if dt and dt.date() == day:
+        if dt and _local_date(dt) == day:
             return True
     return db.query(AddonResponse).filter_by(hh_id=hh.hh_id, collected_on=day).first() is not None
 
