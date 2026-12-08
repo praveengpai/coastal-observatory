@@ -53,8 +53,8 @@ use_sheet("48L")
 
 
 # Per-column nudges (mm) measured on a real test print, for sheets whose labels have gaps between columns.
-# Novajet 24L (8 Dec 2026 test): columns 2 and 3 printed 5-6 mm too far left.
-COL_SHIFT_MM = {"24L": [0.0, 5.0, 6.0]}
+# Novajet 24L (8 Dec 2026 tests): col 2,3 were 5-6 mm too far left, then all 3 another 5 mm.
+COL_SHIFT_MM = {"24L": [5.0, 10.0, 11.0]}
 CUR = "48L"
 
 
