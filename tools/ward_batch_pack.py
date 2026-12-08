@@ -54,7 +54,10 @@ use_sheet("48L")
 
 # Per-column nudges (mm) measured on a real test print, for sheets whose labels have gaps between columns.
 # Novajet 24L (8 Dec 2026 tests): col 2,3 were 5-6 mm too far left, then all 3 another 5 mm.
-COL_SHIFT_MM = {"24L": [5.0, 10.0, 11.0]}
+COL_SHIFT_MM = {"24L": [5.0, 10.0, 11.0],
+                "56L": [5.0, 5.0, 5.0, 5.0]}      # same printer: start with the +5 mm it needed on 24L
+# Sheets whose real top margin / row pitch differ from a butt-joined centred grid: name -> (top margin mm, row pitch mm)
+ROW_GEOM_MM = {"56L": (5.0, 20.5)}                # owner measured ~5 mm top/bottom margin: 14 rows over 287 mm
 CUR = "48L"
 
 
@@ -62,6 +65,9 @@ def cell(col, row):
     """Bottom-left corner of label (col, row), row 0 at the top."""
     shift = COL_SHIFT_MM.get(CUR, [])
     dx = (shift[col] if col < len(shift) else 0.0) * mm
+    if CUR in ROW_GEOM_MM:
+        top, pitch = ROW_GEOM_MM[CUR]
+        return X0 + col * LW + dx, A4[1] - top * mm - row * pitch * mm - LH
     return X0 + col * LW + dx, Y_TOP - (row + 1) * LH
 
 
@@ -241,12 +247,15 @@ def main(argv=None):
     ap.add_argument("--bottle-count", type=int, required=True)
     ap.add_argument("--qr-sheet", default="48L", choices=sorted(SHEETS))
     ap.add_argument("--col-shift", help="per-column nudge in mm for the QR sheet, e.g. 0,5,6")
+    ap.add_argument("--bottle-col-shift", help="per-column nudge in mm for the bottle sheet, e.g. 5,5,5,5")
     ap.add_argument("--bottle-sheet", default="48L", choices=sorted(SHEETS))
     ap.add_argument("--sheet-rows", type=int, default=10, help="rows on each ward's sampling sheet (one page)")
     ap.add_argument("--out", default="batch_pack")
     ap.add_argument("--outline", action="store_true", help="draw grey label outlines (for a plain-paper test print)")
     a = ap.parse_args(argv)
     p = PANCHAYATS[a.panchayat]
+    if a.bottle_col_shift:
+        COL_SHIFT_MM[a.bottle_sheet] = [float(v) for v in a.bottle_col_shift.split(",")]
     if a.col_shift:
         COL_SHIFT_MM[a.qr_sheet] = [float(v) for v in a.col_shift.split(",")]
     os.makedirs(a.out, exist_ok=True)
