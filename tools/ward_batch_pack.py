@@ -57,7 +57,9 @@ use_sheet("48L")
 COL_SHIFT_MM = {"24L": [5.0, 10.0, 11.0],
                 "56L": [0.0, 2.0, 5.0, 5.0]}      # test print 8 Dec: col 1 -5, col 2 -3 from +5 each
 # Sheets whose real top margin / row pitch differ from a butt-joined centred grid: name -> (top margin mm, row pitch mm)
-ROW_GEOM_MM = {"56L": (5.0, 20.5)}                # owner measured ~5 mm top/bottom margin: 14 rows over 287 mm
+ROW_GEOM_MM = {"56L": (5.0, 20.5)}
+# Per-row nudges (mm, + = down) from test prints: name -> function(row index from 0) -> mm
+ROW_SHIFT_MM = {"56L": lambda r: 3.0 if r >= 7 else 0.0}   # 8 Dec: rows 8-14 printed 3 mm too high                # owner measured ~5 mm top/bottom margin: 14 rows over 287 mm
 CUR = "48L"
 
 
@@ -67,7 +69,8 @@ def cell(col, row):
     dx = (shift[col] if col < len(shift) else 0.0) * mm
     if CUR in ROW_GEOM_MM:
         top, pitch = ROW_GEOM_MM[CUR]
-        return X0 + col * LW + dx, A4[1] - top * mm - row * pitch * mm - LH
+        dy = ROW_SHIFT_MM[CUR](row) * mm if CUR in ROW_SHIFT_MM else 0.0
+        return X0 + col * LW + dx, A4[1] - top * mm - row * pitch * mm - LH - dy
     return X0 + col * LW + dx, Y_TOP - (row + 1) * LH
 
 
