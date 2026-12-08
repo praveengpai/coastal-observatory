@@ -100,3 +100,16 @@ Notes:
 
 NIO's export format is not known. The file explains what we need from NIO and how the column mapping will
 be set in Admin. There is no CSV header to fill in until NIO sends a sample export.
+
+## ASHA roster with simple logins (optional columns)
+
+The ASHA roster upload (Onboarding → ASHA) accepts two optional columns, `username` and `password`:
+
+    lsgd_code,ward_no,ward_name,asha_name,asha_phone,role,username,password
+    G07036,11,Church,<name>,<10-digit phone>,primary,asha11,<10+ characters>
+
+- Without them, each new ASHA gets `asha<phone>` and a random one-time password she must change.
+- With them, the account uses the given username (lower case, a-z 0-9 . _ -) and password (at least 10
+  characters) and is NOT forced to change it. One person covering two wards: repeat the same username.
+- Re-uploading with a new password for an existing username resets that password.
+- Keep this file private (it holds passwords). Do not commit it.

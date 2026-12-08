@@ -476,7 +476,17 @@ def import_roster(db: Session, p: Principal, reader: csv.DictReader) -> dict:
         if errs:
             errors += [{"row": i, **e} for e in errs]
             continue
-        username = asha_username(phone)
+        # Optional manager-chosen simple login (columns `username`, `password`): e.g. asha11 / vypin48213.
+        # A password given here is the agreed starting password, so no forced change at first sign-in.
+        given_user = (_g(row, "username") or "").strip().lower()
+        given_pw = (_g(row, "password") or "").strip()
+        if given_user and not re.fullmatch(r"[a-z0-9._-]{3,60}", given_user):
+            errors.append({"row": i, "field": "username", "message": "use 3-60 of a-z 0-9 . _ -"})
+            continue
+        if given_pw and len(given_pw) < 10:
+            errors.append({"row": i, "field": "password", "message": "at least 10 characters"})
+            continue
+        username = given_user or asha_username(phone)
         user = db.get(User, username)
         if user and user.role != "asha":
             errors.append({"row": i, "field": "asha_phone",
@@ -487,15 +497,20 @@ def import_roster(db: Session, p: Principal, reader: csv.DictReader) -> dict:
         if _g(row, "ward_name_ml"):
             ward.name_ml = _g(row, "ward_name_ml")[:200]
         if not user:
-            pw = initial_password()
+            pw = given_pw or initial_password()
             user = User(username=username, full_name=name[:120], role="asha", sites="NOSITE",
                         password_hash=hash_password(pw), active=True, failed_logins=0)
             db.add(user)
-            db.add(AshaProfile(username=username, phone=phone, must_change_password=True, created_by=p.username))
+            db.add(AshaProfile(username=username, phone=phone, must_change_password=not given_pw,
+                               created_by=p.username))
             seen_new[username] = True
-            credentials.append({"username": username, "name": name, "initial_password": pw})
+            credentials.append({"username": username, "name": name,
+                                "initial_password": "(as given in the file)" if given_pw else pw})
             created += 1
         else:
+            if given_pw and username not in seen_new:      # re-upload with a new agreed password
+                user.password_hash = hash_password(given_pw)
+                user.failed_logins, user.locked_until = 0, None
             user.full_name = name[:120]
             user.active = True
             prof = db.get(AshaProfile, username)

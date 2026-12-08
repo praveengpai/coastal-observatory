@@ -400,3 +400,19 @@ def test_page_served(client):
     r = client.get("/onboarding")
     assert r.status_code == 200 and "onboarding.js" in r.text
     assert client.get("/static/onboarding.js").status_code == 200
+
+
+def test_asha_roster_with_simple_logins(client):
+    csv_text = ("lsgd_code,ward_no,asha_name,asha_phone,role,username,password\n"
+                "G07036,5,Simple One,9847000051,primary,Asha05,vypin12345\n"
+                "G07036,6,Simple One,9847000051,primary,asha05,vypin12345\n"
+                "G07036,7,Short Pw,9847000052,primary,asha07,abc\n"
+                "G07036,8,Bad Name,9847000053,primary,asha 08,vypin12346\n")
+    out = upload(client, "/api/onboarding/asha/upload", "coordinator", csv_text).json()
+    assert out["accounts_created"] == 1 and out["assignments"] == 2
+    assert sorted((e["row"], e["field"]) for e in out["errors"]) == [(4, "password"), (5, "username")]
+    u = db_get(User, "asha05")
+    assert u and verify_password("vypin12345", u.password_hash)
+    assert db_get(AshaProfile, "asha05").must_change_password is False
+    r = client.post("/api/auth/login", json={"username": "asha05", "password": "vypin12345"})
+    assert r.status_code == 200 and r.json()["user"]["role"] == "asha"
