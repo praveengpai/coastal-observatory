@@ -338,7 +338,7 @@ def test_nio_export_includes_web_survey_and_dedups_nio_record(client):
     assert x[h["Distance between septic tank & water source"]] == ">5m"            # NIO's own label
     assert x[h["Latitude"]] == 10.081 and x[h["Microbiology samples"]] == "Microbiology"
     assert "Is the well protected" not in " ".join(str(c) for c in head)          # MAGICS extras never exported
-    assert len(head) == len(nio_schema.EXPORT_HEADERS)
+    assert len(head) == len(nio_schema.EXPORT_HEADERS) + 1 and head[-1] == "Survey status"
     flat = " ".join(str(v) for row in rows for v in row if v is not None)
     assert "Reg Head" not in flat and "9447011111" not in flat
     from app.wash_survey import flag_duplicate

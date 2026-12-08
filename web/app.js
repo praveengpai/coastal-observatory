@@ -434,12 +434,12 @@
       const [mine, fu, glance] = await Promise.all([get("/api/my/households").catch(() => null), get("/api/epidemic/followups/due").catch(() => null), wardsGlance().catch(() => "")]);
       landing = glance + ashaLanding(mine, fu);
     }
-    const tasks = await get("/api/tasks");
+    const [tasks, pend] = await Promise.all([get("/api/tasks"), pendingSection()]);
     const groups = { report: "Illness reported this week", referral: "Referral follow-ups", advice: "Give water results and advice",
       resample: "Repeat water samples", elder: "Elder checks before tide or heat" };
     const done = tasks.filter((t, i) => S.done[taskKey(t, i)]).length;
     if (rid !== S.rid) return;
-    view().innerHTML = landing + `
+    view().innerHTML = landing + pend + `
     <div class="row">
       <section class="card grow" aria-label="Today's tasks"><p class="lbl">Field view</p><h2 style="font-size:22px">Tasks for your sites</h2>
         <p class="mut">${done} of ${tasks.length} ticked on this device. Record each visit in the ODK household-visit form; the task closes automatically after the next sync.</p>
@@ -487,15 +487,37 @@
   }
   const taskKey = (t) => [t.kind, t.person_id || "", t.hh_id || "", t.title].join("|");
 
+  // ---------------------------------------------------------------- houses with pending survey questions
+  // GET /api/survey/pending: an ASHA her wards, a surveyor their scope, coordinator / admin all. Most pending first.
+  const FIELD_ROLES = ["admin", "coordinator", "asha", "doctor", "jphn", "mo", "surveyor"];
+  async function pendingSection() {
+    if (!FIELD_ROLES.includes(S.user.role)) return "";
+    let r;
+    try { r = await api("/api/survey/pending"); } catch (e) { return ""; }
+    const setName = { essential: "Essential · അത്യാവശ്യം", priority: "Priority · മുൻഗണന", full: "Full · പൂർണ്ണം", addon: "Add-on · അധികം" };
+    const rows = (r.houses || []).map((h) => `<tr><td><a class="mono" href="/staff/hh/${encodeURIComponent(h.code)}">${esc(h.display || h.code)}</a></td>
+        <td>${esc(h.head_name || "")} <span class="mut small">${esc(h.house_name || "")}</span></td>
+        <td class="small">${esc([h.ward && h.ward.lsgi_name, h.ward && h.ward.ward_no ? "ward " + Number(h.ward.ward_no) : ""].filter(Boolean).join(" · "))}</td>
+        <td><b>${esc(h.pending)}</b> <span class="mut small">(${esc(h.done)}/${esc(h.total)})</span>${h.pending_priority ? ` <span class="pill warn" title="Priority set">P ${esc(h.pending_priority)}</span>` : ""}</td>
+        <td class="small">${esc(setName[h.mode] || h.mode || "")}</td>
+        <td class="small">${esc((h.last_visit_at || "").slice(0, 10))} ${esc(h.last_visit_by || "")}${h.last_partial ? ' <span class="pill warn">saved part-way · പാതിവഴി</span>' : ""}</td></tr>`).join("");
+    return `<section class="card" aria-label="Houses with pending questions"><p class="lbl">Houses with pending questions · ചോദ്യങ്ങൾ ബാക്കിയുള്ള വീടുകൾ</p>
+      <h2 style="font-size:20px">${esc(r.count || 0)} houses · വീടുകൾ</h2>
+      <p class="mut">Open a house and tap <b>Continue survey</b>: only the questions still pending are asked. · വീട് തുറന്ന് <b>സർവേ തുടരുക</b> അമർത്തുക: ബാക്കിയുള്ള ചോദ്യങ്ങൾ മാത്രം ചോദിക്കും.</p>
+      ${rows ? `<div class="scroll" style="max-height:420px;overflow:auto"><table><tr><th>House · വീട്</th><th>Head · കുടുംബനാഥൻ</th><th>Ward · വാർഡ്</th><th>Pending · ബാക്കി</th><th>Survey · സർവേ</th><th>Last visit · അവസാന സന്ദർശനം</th></tr>${rows}</table></div>`
+        : `<p class="empty">No house has pending questions. · ബാക്കി ചോദ്യങ്ങളുള്ള വീടുകളില്ല.</p>`}
+      ${r.truncated ? `<p class="mut small">Showing the first ${esc(r.houses.length)}.</p>` : ""}</section>`;
+  }
+
   // ---------------------------------------------------------------- field surveyor view (GET /api/my/survey)
   async function renderSurvey(rid) {
-    const r = await api("/api/my/survey" + (S.svWard ? "?ward_id=" + encodeURIComponent(S.svWard) : ""));
+    const [r, pend] = await Promise.all([api("/api/my/survey" + (S.svWard ? "?ward_id=" + encodeURIComponent(S.svWard) : "")), pendingSection()]);
     if (rid !== S.rid) return;
     const sm = r.summary || {};
     const wl = (w) => [w.lsgi_name, w.ward_no ? "ward " + Number(w.ward_no) : "", w.ward_name].filter(Boolean).join(" · ") || "ward " + w.ward_id;
     const link = (h) => `<a class="mono" href="/staff/hh/${encodeURIComponent(h.code)}">${esc(h.display || h.code)}</a>`;
     const who = (h) => `${esc(h.head_name || "")} <span class="mut small">${esc(h.house_name || "")}</span>`;
-    const scope = { full: "full survey", addon_only: "add-on only", refused: "refused" };
+    const scope = { full: "survey", addon_only: "add-on only", refused: "refused", continue: "continue · തുടർ" };
     const mine = (r.mine || []).length ? `<div class="scroll" style="max-height:360px;overflow:auto"><table><tr><th>Date</th><th>House · വീട്</th><th>Head · കുടുംബനാഥൻ</th><th>Phone</th><th>Form</th><th>Bottle</th><th>Location</th></tr>
         ${r.mine.map((m) => `<tr><td class="small">${esc(m.collected_on || "")}</td><td>${link(m)}</td><td>${who(m)}</td><td class="small">${esc(m.phone || "")}</td>
           <td>${esc(scope[m.form_scope] || m.form_scope || m.mode || "")}</td><td class="mono small">${esc(m.bottle || "–")}</td>
@@ -519,7 +541,7 @@
       <section class="card grow" aria-label="Ward houses"><p class="lbl">Houses in the ward · വാർഡിലെ വീടുകൾ</p>
         ${wards.length ? `<label>Ward<select id="sv-ward">${wards.map((w) => `<option value="${esc(w.ward_id)}" ${w.ward_id === r.ward_id ? "selected" : ""}>${esc(wl(w))} (${esc(w.registered_by_me)}/${esc(w.households)})</option>`).join("")}</select></label>` : `<p class="empty">No wards in your sites yet.</p>`}
         ${wards.length ? houses : ""}</section>
-    </div>`;
+    </div>${pend}`;
     const sel = $("#sv-ward");
     if (sel) sel.addEventListener("change", () => { S.svWard = sel.value; render(); });
   }

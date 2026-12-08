@@ -711,19 +711,24 @@ def is_relevant(q: Q, data: dict) -> bool:
     return not q.rel or _truthy(evaluate(q.rel, data))
 
 
-def validate_answers(raw: dict) -> tuple[dict, dict]:
+def validate_answers(raw: dict, required=None, context: dict | None = None) -> tuple[dict, dict]:
     """Answers from the web form -> (clean answers for the relevant questions only, {field: problem}).
     Irrelevant answers are dropped (as ODK does), unknown option names and out-of-range numbers are errors, and a
-    required relevant question without an answer is an error."""
+    required relevant question without an answer is an error.
+    `required`: None = every required question; otherwise only those fields (an empty set for "save and exit" and
+    continue visits, where unanswered questions simply stay pending). `context`: answers already stored for the
+    household (a continue visit), used for relevance and constraints; only the new answers are returned."""
     data = clean_answers(raw or {})
+    ctx = {**(context or {}), **data}
     errors = {}
     for q in FORM_QUESTIONS:              # in asking order, so later relevance sees the pruned earlier answers
-        if not is_relevant(q, data):
+        if not is_relevant(q, ctx):
             data.pop(q.field, None)
+            ctx.pop(q.field, None)
             continue
         v = data.get(q.field)
         if v is None:
-            if q.required:
+            if q.required and (required is None or q.field in required) and ctx.get(q.field) in (None, "", []):
                 errors[q.field] = "required"
             continue
         names = {o.name for o in q.opts}
@@ -735,9 +740,10 @@ def validate_answers(raw: dict) -> tuple[dict, dict]:
                 errors[q.field] = f"unknown option {bad[0]!r}"
             elif len(set(v)) != len(v):
                 data[q.field] = list(dict.fromkeys(v))
+        ctx[q.field] = data[q.field]
         if q.kind in ("integer", "select_multiple") and q.field not in errors:
             con = q.constraint()[0]
-            if con and not _truthy(evaluate(con, data, dot=data[q.field])):
+            if con and not _truthy(evaluate(con, ctx, dot=data[q.field])):
                 errors[q.field] = "constraint"
     return data, errors
 

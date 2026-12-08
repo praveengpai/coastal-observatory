@@ -119,6 +119,27 @@ BASIC = (
 )
 ADDON_BY_FIELD = {a.field: a for a in ADDON + BASIC}
 
+# Survey sets chosen right after consent (owner, Dec 2026). Field names from BASIC / ADDON (MAGICS) or
+# app/nio_schema.py (NIO); the bottle step is always asked. Edit here only: the web form, the server's validation
+# and the "Complete Priority set" count all read these lists (served as `tiers` in /api/survey/spec).
+# Essential ⊂ Priority ⊂ Full (Full = every question). Follow-ups are asked only when relevant. Whatever applies to
+# the house but is not answered stays pending for a later visit ("Continue survey").
+TIERS = {
+    "essential": [                      # ≈ 5 minutes
+        "head_name", "phone", "members_total", "n_under5", "n_over60",
+        "drinking_source", "drinking_treatment", "water_acceptable", "has_toilet", "septic_type", "septic_distance",
+        "house_flooded", "ill_2wk", "ill_count", "ill_symptoms",
+    ],
+    "priority": [                       # NIO's suggested set + essential
+        "head_name", "phone", "landmark", "in_building", "flat_no", "sticker_status",
+        "members_total", "n_under5", "n_over60",
+        "drinking_source", "drinking_source_other", "other_water_source", "water_sufficient", "water_storage",
+        "tank_cleaning", "test_frequency", "test_type", "drinking_treatment", "water_acceptable", "problem_frequency",
+        "has_toilet", "septic_type", "septic_distance", "house_flooded", "garbage", "handwash_soap",
+        "disease_incidence", "disease_treatment", "ill_2wk", "ill_count", "ill_symptoms",
+    ],
+}
+
 
 def _opts(lst):
     return [{"name": n, "en": en, "ml": ml} for n, en, ml in lst]
@@ -151,6 +172,19 @@ def nio_dict(q: nio_schema.Q) -> dict:
             "options": [{"name": o.name, "en": o.en, "ml": o.ml} for o in q.opts]}
 
 
+def _check_tiers():
+    known = set(ADDON_BY_FIELD) | set(nio_schema.BY_FIELD)
+    for name, fields in TIERS.items():
+        bad = [f for f in fields if f not in known]
+        if bad:
+            raise ValueError(f"TIERS[{name!r}] names unknown fields: {bad}")
+    if not set(TIERS["essential"]) <= set(TIERS["priority"]):
+        raise ValueError("TIERS: every essential question must also be in priority")
+
+
+_check_tiers()
+
+
 def spec() -> dict:
     """Everything the web form needs; `version` changes whenever any question, option or rule changes."""
     body = {
@@ -163,6 +197,7 @@ def spec() -> dict:
         "nio": [nio_dict(q) for q in nio_schema.FORM_QUESTIONS],
         "lists": {k: _opts(v) for k, v in LISTS.items()},
         "guessed": {k: sorted(v) for k, v in nio_schema.GUESSED.items()},
+        "tiers": {k: list(v) for k, v in TIERS.items()},
     }
     body["version"] = hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
     return body

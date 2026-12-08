@@ -207,6 +207,10 @@ def run_a(browser, base, code, pw, bottle, nio_schema):
                           "top shows the accuracy). Step 1: consent.")
     page.locator('input[data-consent][value="yes"]').check()
     next_step(page)
+    shot(page, "mode", "Step 2, right after consent: the survey set. Essential (about 5 min), Priority or Full, and "
+                       "a small link for add-on only (NIO's team filled their app). Here: Full survey.")
+    page.locator('[data-tier="full"]').click()
+    page.wait_for_timeout(150)
     page.fill('input[data-q="head_name"]', "Mary Thomas (demo)")
     page.fill('input[data-q="phone"]', "9000099911")
     page.fill('input[data-q="house_name"]', "Puthenpurackal")
@@ -215,7 +219,7 @@ def run_a(browser, base, code, pw, bottle, nio_schema):
     for f, n in (("members_total", 4), ("n_under5", 1), ("n_over60", 1)):
         page.fill(f'input[data-q="{f}"]', str(n))
         page.dispatch_event(f'input[data-q="{f}"]', "input")
-    shot(page, "household", "Step 2: household details (name and phone go only to the restricted PII table), "
+    shot(page, "household", "Step 3: household details (name and phone go only to the restricted PII table), "
                             "members, under-5 and 60+.", full=True)
     page.locator("#lang-btn").click()
     page.wait_for_timeout(200)
@@ -226,10 +230,8 @@ def run_a(browser, base, code, pw, bottle, nio_schema):
     assert "bottle" in step_title(page).lower(), step_title(page)
     page.fill("#reg-bcode", ids_display_bottle(bottle))
     page.dispatch_event("#reg-bcode", "input")
-    shot(page, "bottle", "Step 3: link the bottle. Camera scan (where the phone supports it), photo of the barcode, "
+    shot(page, "bottle", "Step 4: link the bottle. Camera scan (where the phone supports it), photo of the barcode, "
                          "or type it: the check digit is verified as she types.")
-    next_step(page)
-    shot(page, "mode", "Step 4: full survey (includes NIO's questions) or add-on only (NIO's team filled their app).")
     next_step(page)
     seen = 0
     while step_title(page).startswith("NIO"):
@@ -284,6 +286,8 @@ def run_b(browser, base, code, pw):
     page.wait_for_selector(".step-title")
     page.locator('input[data-consent][value="yes"]').check()
     next_step(page)
+    page.locator('[data-tier="addon"]').click()
+    page.wait_for_timeout(150)
     page.fill('input[data-q="head_name"]', "Joseph K (demo)")
     page.locator('input[name="q-in_building"][value="yes"]').check()
     page.fill('input[data-q="flat_no"]', "2B")
@@ -293,8 +297,6 @@ def run_b(browser, base, code, pw):
         page.dispatch_event(f'input[data-q="{f}"]', "input")
     next_step(page)
     page.locator("#reg-nosample").check()
-    next_step(page)
-    page.locator('input[data-mode][value="addon"]').check()
     next_step(page)
     page.locator('input[name="q-ill_2wk"][value="no"]').check()
     fill_visible(page)

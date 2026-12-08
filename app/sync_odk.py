@@ -312,6 +312,9 @@ def _ingest_household_form(db: Session, f: dict, on_site: bool, survey: bool = F
         rec = db.get(NioRecord, vals["nio_record_ref"])
         if rec and rec.match_status != "matched":
             apply_nio_match(db, rec, hh, reason="add-on reference", by=who)
+    if not survey:                 # merged per-household answers (the combined form merges after its NIO part)
+        from .ext_survey_answers import refresh_from_submission
+        refresh_from_submission(db, hh.hh_id, f["_instance_id"], _dt(f.get("_submitted_at")), who)
     return hh, linked
 
 
@@ -336,6 +339,10 @@ def ingest_household_survey(db: Session, f: dict):
                 (_dt(f.get("_submitted_at")) or datetime.utcnow()).date(),
                 collector=f.get("collector") or f.get("_submitter"), lat=lat, lon=lon, bottles=bottles,
                 submitted_at=_dt(f.get("_submitted_at")))
+    # a later ODK submission fills pending questions too (never over answers given after it)
+    from .ext_survey_answers import refresh_from_submission
+    refresh_from_submission(db, hh.hh_id, f["_instance_id"], _dt(f.get("_submitted_at")),
+                            f.get("collector") or f.get("_submitter") or "odk")
 
 
 def ingest_tag_house(db: Session, f: dict):

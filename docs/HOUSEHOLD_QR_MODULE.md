@@ -66,7 +66,7 @@ For field staff who only scan houses and collect data (NIO's field team, hired e
 | --- | --- |
 | Sign in; "Keep me signed in on this phone" is ON by default (like ASHA and JPHN) | Onboarding, ASHA roster, geography, batches, user management, device revocation for others |
 | Open the staff household page `/staff/hh/{code}` for houses in their sites (scan the QR) | Work queues, ward water, data-quality actions |
-| **Register this house**: consent, head's name / phone / house name / landmark, GPS, bottle, full survey or add-on only, offline queue | Epidemic verification, follow-ups, approvals; IDSP; queries inbox (helpdesk); programmes |
+| **Register this house**: consent, head's name / phone / house name / landmark, GPS, bottle, survey set (Essential / Priority / Full / add-on), Save and exit, Continue survey, offline queue | Epidemic verification, follow-ups, approvals; IDSP; queries inbox (helpdesk); programmes |
 | Link bottles, capture location, add members, add-on answers (`/api/hh/{code}/...`) | Brain, portals, dashboard summaries, records and exports (including the NIO-format download) |
 | See their own registrations and the houses of each ward in their sites, with names and phones (`GET /api/my/survey`) | Admin pages, audit log, passcodes |
 
@@ -102,7 +102,8 @@ are listed. `--dry-run` checks without saving.
 - **Phone (staff page, no ODK app):** scan the wall sticker with the phone camera; it opens `/h/{code}`. A signed-in
   phone sees a big *Staff: open the staff page / Register this house* button (otherwise "Staff login"), leading to
   `/staff/hh/{code}`. Tap **Register this house**: the step-by-step registration (section 7a) records consent,
-  household, bottle, full survey or add-on only, the GPS and saves it all in one call. For an already registered house
+  survey set (Essential / Priority / Full, or add-on only), household, bottle, the GPS and saves it all in one call
+  (or part-way with *Save and exit*; *Continue survey* later asks only what is pending, section 7c). For an already registered house
   the same button updates it; the page also keeps *Capture location here*, *Link a water sample* and *Add member*.
 - **Phone (ODK):** form `obs_tag_house` does the same offline: scan, GPS (warns above 50 m), sticker status,
   household details, a repeat of bottles, the MAGICS add-on questions.
@@ -221,10 +222,11 @@ ODK app. Field steps for the team are in `docs/FIELD_DAY_GUIDE.md` section 2a.
 1. *Register this house* records the device time at once and asks the server for its time (`GET /api/time`, skipped
    when offline); the GPS starts in the background (`watchPosition`, high accuracy, best reading kept, about 20
    seconds, accuracy shown in a chip). The form does not wait for the GPS.
-2. Steps: consent (no -> refusal only) -> household (name, phone with 10-digit check, house name, landmark, flat or
-   shared building, people, under 5, 60+) -> bottle (camera scan with `BarcodeDetector` where the phone has it, photo
-   decoded on the phone or by `/api/bottles/decode`, or typed with the check digit verified) or "no sample" -> full
-   survey or add-on only -> NIO's questions, one section per screen (full only) -> MAGICS add-on -> location (only if
+2. Steps: consent (no -> refusal only) -> survey set (section 7c: Essential, Priority, Full; small link for add-on
+   only) -> household (the set's questions of: name, phone with 10-digit check, house name, landmark, flat or shared
+   building, people, under 5, 60+) -> bottle (camera scan with `BarcodeDetector` where the phone has it, photo
+   decoded on the phone or by `/api/bottles/decode`, or typed with the check digit verified) or "no sample" -> NIO's
+   questions of the set, one section per screen -> MAGICS add-on -> location (only if
    the GPS is refused, unavailable or worse than 50 m: "Capture location now" at the entrance, or save without) ->
    review with Edit buttons -> save -> done (summary, reminder to stick the slip copy and fill the ward sheet row,
    *Next house* opens the camera on the next QR).
@@ -257,6 +259,68 @@ ODK app. Field steps for the team are in `docs/FIELD_DAY_GUIDE.md` section 2a.
 
 **Options review.** NIO's options were reviewed against the JMP 2018 core questions and NFHS-5; added and guessed
 options, the MAGICS extras and the reasons are in `docs/SURVEY_OPTIONS_RATIONALE.md`.
+
+## 7c. Survey sets, "Save and exit", pending questions and "Continue survey"
+
+Owner's request (Dec 2026): a house is often not finished in one visit. **What the field user sees**
+- Right after consent, three big buttons (Malayalam under English): **Essential (≈5 min)**, **Priority survey**
+  (NIO's suggested set + Essential), **Full survey** (every question), and a small link *NIO already filled their
+  app – add-on only*. The household step and the questionnaire then show only the chosen set's questions
+  (follow-ups only when they apply). The sets are named lists in `app/survey_spec.py` (`TIERS = {"essential": [...],
+  "priority": [...]}`, field names; Essential ⊂ Priority ⊂ Full, checked at import) and are served in
+  `/api/survey/spec` as `tiers`: edit them there only.
+- **Save and exit** on every step after consent (first visit, continue and edit): saves everything answered so far
+  through the same `POST /api/hh/{code}/register` (`partial: true`, so nothing is required, and the same offline
+  queue); the done screen says "Saved. N questions left for a later visit."
+- The staff household page shows **"Survey: X of Y done · Z pending · last visit <date> by <user>"** (plus "saved
+  part-way" when the last visit ended with Save and exit) and, when anything is pending: **Continue survey: all
+  pending (Z)**, **Complete Priority set (n)** (when priority questions are pending and fewer than all), **Add NIO
+  questions** (add-on-only houses), and a **Review / edit answers** link. Continue opens the same stepper with only
+  the pending questions, grouped by section, each step with Save and exit; answered questions are never asked again
+  (Review / edit shows every answer and sends only what changed). Next does not force answers on a continue visit:
+  whatever is skipped stays pending.
+- **Houses with pending questions** (`GET /api/survey/pending`): on the surveyor's *Field survey* tab and the
+  *ASHA / field* tab (ASHA home; also coordinator / admin): an ASHA sees her wards, a surveyor their scope, a
+  coordinator / admin everything; most pending first, with the priority count, set, last visit and who. `?ward_id=`
+  narrows to one ward of the caller's scope (403 outside it); non-field roles get 403.
+
+**Data model** (`app/ext_survey_answers.py`; tables created by `init_db`)
+- `survey_answer` (hh_id, field) -> latest value, answered_at, answered_by, source (web | odk | migrated), visit id.
+- `survey_answer_log`: every value ever given with the previous value (audit / history).
+- `survey_state`: the set chosen at the first visit (`essential | priority | full | addon`), `nio` (NIO questions
+  apply: every set except add-on, or after *Add NIO questions*), consent, first / last visit, by whom, last visit
+  partial, number of visits, `migrated_at`.
+- Names, phone, house name and landmark never go into these tables (still `household_pii`); the head's name counts
+  as answered when `household_pii` has it.
+- **Pending is computed, never stored**: required questions of the CURRENT spec (`survey_spec.BASIC + ADDON`, and
+  `nio_schema.FORM_QUESTIONS` when `nio`) whose relevance is true on the household's merged answers, minus the
+  answered ones. A question added to the spec later is pending for every house at once; a later answer that makes
+  follow-ups relevant makes them pending; a follow-up whose parent is unanswered waits for its parent (same rule in
+  `register.js`). Optional questions (phone, house name, landmark, flat number, "If other, specify") are never
+  counted. The set chosen only decides what is asked first: an Essential house still has every other question
+  pending (Priority ones counted separately for *Complete Priority set*).
+- Every visit still writes its add-on row (`addon_response`, `instance_id = web-<submission id>`, visit metadata in
+  `data.visit`, `form_scope` full | addon_only | continue, `survey_set`, `partial`): a continue visit adds a row
+  holding the household's merged add-on values.
+- **NIO survey row**: the household's latest `wash_survey` row (form_scope full) is kept equal to the merged NIO
+  answers; an add-on house that opts into NIO gets one on that visit. NIO de-duplication is unchanged.
+- **Migration** of databases from before this change: at start-up (`ext_survey_answers.startup()`, called from
+  `main.lifespan`) and lazily on first use, every household with add-on or full survey rows but no `survey_state`
+  is rebuilt from those rows in time order (add-on columns, NIO answers, sticker / flat / building from the
+  household; "flat or shared building?" is inferred from flat / building present). Idempotent.
+- **ODK**: after an `obs_household_survey` / `obs_tag_house` / `obs_office_entry` submission is ingested, its
+  answers merge into the same per-household answers (`refresh_from_submission`), filling pending questions; an older
+  submission (by submission time) never overwrites an answer given later. A full ODK survey turns `nio` on.
+
+**NIO export** (`/api/export/nio-format.xlsx|.csv`): NIO's columns and values unchanged, one new column at the end,
+**Survey status** = `complete` (every applicable NIO question answered) or `partial`. One survey per household
+(merged answers; Timestamp and Date of its latest full survey row), one row per bottle linked by any of its survey
+visits. Add-on-only houses are not in the export (as before) unless they opted into NIO.
+
+**Tests**: `tests/test_survey_pending.py` (sets, save and exit, continue, idempotent retries, spec change, relevance
+follow-ups, list scoping, export partial / complete, ODK merge, old-style database migration);
+`tools/e2e_pending_flow.py` (Playwright, phone: Essential -> Save and exit -> Continue -> complete; screenshots and
+`Pending_flow.pdf`; `OBS_E2E=1 pytest tests/test_register_e2e.py`).
 
 ## 7b. Staying signed in on the phone (device sessions)
 
@@ -295,10 +359,12 @@ without a password. If a phone is lost, stolen or handed over, **call MAGICS at 
 | `app/nio_schema.py` | CSIR-NIO survey: questions, options, Malayalam, NIO column order (used by the form builder and the export) |
 | `app/wash_survey.py` | Saving `WashSurvey`, NIO-format export, NIO duplicate marking |
 | `app/survey_spec.py` | Household and add-on questions, source kinds, symptoms; `spec()` for the web form (with nio_schema) |
-| `app/ext_register.py` | `GET /api/survey/spec`, `GET /api/time`, `POST /api/hh/{code}/register` |
+| `app/ext_register.py` | `GET /api/survey/spec`, `GET /api/time`, `POST /api/hh/{code}/register` (sets, save and exit, continue) |
+| `app/ext_survey_answers.py` | Merged per-household answers, history, pending questions, migration, `GET /api/hh/{code}/survey`, `GET /api/survey/pending` |
 | `app/ext_devices.py`, `web/auth.js` | "Keep me signed in": device sessions, refresh, logout, sign out all devices |
 | `web/register.js`, `web/staff_hh.css` | The registration flow on the staff page; offline queue |
 | `tools/e2e_register_flow.py` | Playwright walk-through on a phone viewport (GPS allowed / refused, offline save); screenshots + PDF |
+| `tools/e2e_pending_flow.py` | Playwright: Essential set -> Save and exit -> Continue survey -> complete; screenshots + PDF |
 | `tests/test_register.py`, `tests/test_device_sessions.py` | Registration endpoint and spec; device sessions |
 | `web/h.*` | Public page; `web/staff_hh.*` staff household page; `web/app.js` *Households & samples* tab |
 | `forms/build_forms.py` | `obs_tag_house`, `obs_office_entry`, `obs_household_survey`; `obs_water_sample` accepts W codes |
@@ -309,7 +375,7 @@ without a password. If a phone is lost, stolen or handed over, **call MAGICS at 
 
 ### API summary
 Staff (login token): `GET /api/hh/{code}`, `POST /api/hh/{code}/register|activate|location|samples|members|addon`,
-`GET /api/survey/spec`, `GET /api/time`, `GET /api/my/survey` (field roles), `POST /api/auth/refresh|logout`, `GET /api/auth/devices`,
+`GET /api/survey/spec`, `GET /api/time`, `GET /api/my/survey`, `GET /api/hh/{code}/survey`, `GET /api/survey/pending` (field roles), `POST /api/auth/refresh|logout`, `GET /api/auth/devices`,
 `GET /api/admin/users/{username}/devices`, `POST /api/admin/users/{username}/devices/revoke-all`,
 `POST /api/bottles/decode`, `GET|POST /api/bottles/batches`, `GET|POST /api/households/batches`,
 `GET /api/geo`, `POST /api/geo/upload`, `POST /api/import/addon|nio|lab`, `GET /api/queues`,

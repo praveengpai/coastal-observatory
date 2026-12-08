@@ -64,13 +64,17 @@ phone: call MAGICS** (coordinator) to "Sign out all devices" for her; she then s
    top shows the accuracy, green when 50 m or better). Keep standing at the house.
 3. **Consent.** If the family says no, tap *No* and *Save refusal*: nothing else is recorded (no name, phone,
    location or answers).
-4. **Household:** head of household's name, phone (optional, 10 digits), house name, landmark, flat or shared
-   building, people in the house, under 5, 60 and above.
-5. **Bottle:** scan the barcode on bottle A (or take a photo of it, or type it; a wrong digit is caught at once), say
+4. **Which survey?** Choose by the time the family has: **Essential (≈5 min) / അത്യാവശ്യം**, **Priority survey /
+   മുൻഗണനാ സർവേ** (NIO's priority questions + Essential) or **Full survey / പൂർണ്ണ സർവേ**. If NIO's team already filled
+   their own app for this house, tap the small link *NIO already filled their app – add-on only*.
+5. **Household:** head of household's name, phone (optional, 10 digits), and, depending on the survey chosen, house
+   name, landmark, flat or shared building; people in the house, under 5, 60 and above.
+6. **Bottle:** scan the barcode on bottle A (or take a photo of it, or type it; a wrong digit is caught at once), say
    whose water it is, or tick *No sample from this house*.
-6. **Full survey (includes NIO questions)** or **Add-on only** (when NIO's team filled their own app for this house).
 7. Answer the questions screen by screen (*Next* / *Back*). Follow-up questions appear only when they apply.
    A phone call or a locked screen loses nothing: the page keeps a draft; open it again and tap *Continue*.
+   **The family has to go?** Tap **Save and exit / സേവ് ചെയ്ത് പുറത്തുകടക്കുക** at the bottom of any screen: what is
+   answered is saved (offline too) and the rest waits for the next visit.
 8. **Location step** (only if the GPS was refused, weak or missing): stand at the house entrance in the open and tap
    *Capture location now*. If it still fails, *Save without location*: the house goes to the "location pending" list
    for a later visit. **Never** take the location anywhere other than at this house.
@@ -78,6 +82,10 @@ phone: call MAGICS** (coordinator) to "Sign out all devices" for her; she then s
    *1 waiting to send* appears; it is sent automatically when the network returns (also after closing the page).
 10. **Stick the small QR copy on the household slip and fill this house's row on the ward sheet**, then
     *Next house (scan the QR)*.
+11. **Next visit to a house with questions left:** open the house (scan the QR, or tap it in *Houses with pending
+    questions* on the home screen). The page says *Survey: X of Y done · Z pending*. Tap **Continue survey / സർവേ
+    തുടരുക** (only the questions not yet answered are asked) or **Complete Priority set**. *Review / edit answers*
+    corrects an earlier answer; *Add NIO questions* adds NIO's survey to an add-on-only house.
 
 മലയാളം: QR ഭിത്തിയിൽ ഒട്ടിച്ച് ഫോൺ ക്യാമറ കൊണ്ട് സ്കാൻ ചെയ്യുക → "ഈ വീട് രജിസ്റ്റർ ചെയ്യുക" → ചോദ്യങ്ങൾ → സേവ്. നെറ്റ്‌വർക്ക് ഇല്ലെങ്കിലും
 വിവരം ഫോണിൽ സൂക്ഷിച്ച് പിന്നീട് തനിയെ അയയ്ക്കും. ഫോൺ നഷ്ടപ്പെട്ടാൽ ഉടനെ MAGICS-നെ അറിയിക്കുക.
@@ -88,7 +96,8 @@ Demo: the demo logins file lists, under "Try registering", stickers issued in wa
 ## 2b. NIO field staff and other surveyors
 
 NIO's field team (and any hired enumerator) gets a **surveyor** login: it can scan a house QR, register the house
-exactly as in 2a (consent, details, GPS, bottle, full survey or add-on only, works offline), link bottles, and see
+exactly as in 2a (consent, survey set, details, GPS, bottle, Save and exit, Continue survey, works offline), link
+bottles, see the houses with pending questions, and see
 the houses it registered and the houses of the ward. It cannot open onboarding, queues, epidemic, queries,
 programmes, exports or admin pages. After sign-in the phone shows **Field survey: scan the house QR sticker**;
 "Keep me signed in" is ticked by default. Lost phone: call MAGICS, as for ASHAs.

@@ -38,6 +38,8 @@ async def lifespan(_app):
         models.seed_districts(db)
     finally:
         db.close()
+    from .ext_survey_answers import startup as survey_answers_startup
+    survey_answers_startup()          # older per-visit survey rows -> merged per-household answers (once)
     yield
 
 

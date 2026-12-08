@@ -13,6 +13,12 @@ de-duplication work exactly as for ODK), save the add-on answers and the member 
 name and landmark in the PII table. Idempotent on the client's `submission_id` (double tap, retry from the offline
 queue): a repeat returns the first result. Consent "no" stores the refusal only: no names, no location, no answers.
 
+Modes (the survey set chosen right after consent, survey_spec.TIERS): `essential` (≈5 min), `priority` (NIO's
+suggested set + essential), `full` (every question), `addon` (MAGICS only: NIO's team filled their own app) and
+`continue` (a later visit: only answers to add or correct; `add_nio` opts an add-on house into NIO's questions). `partial: true` is "Save and exit": everything answered so far is saved through this same path and
+nothing is required; the rest stays pending. Every save also merges the answers into the household's current
+answers (app/ext_survey_answers.py), from which pending questions are computed.
+
     GET /api/survey/spec             the questions, options and rules (app/survey_spec.py), for the web form
     GET /api/time                    server time, recorded when "Register" is tapped
 """
@@ -28,7 +34,8 @@ from . import ids, nio_schema, survey_spec
 from .db import get_db
 from .households import (FIELD, SOURCE_KINDS, activate, bad_code, clean_symptoms, find_or_issue, household_view,
                          link_bottle, resolve_bottle, resolve_code)
-from .models import AddonResponse, DataIssue, NioRecord, WashSurvey
+from . import ext_survey_answers as sa
+from .models import AddonResponse, DataIssue, Household, NioRecord, WashSurvey
 from .onboarding_scope import require_ward
 from .queues import location_pending
 from .security import Principal, current_user, require
@@ -68,8 +75,10 @@ class Register(BaseModel):
     started_at: str | None = Field(default=None, max_length=40)       # device clock, when Register was tapped
     started_server: str | None = Field(default=None, max_length=40)   # server clock from /api/time, if online
     spec_version: str | None = Field(default=None, max_length=20)
-    consent: bool
-    mode: str = "full"                                                # full | addon
+    consent: bool = True
+    mode: str = "full"                                     # essential | priority | full | addon | continue
+    partial: bool = False                                             # "Save and exit": nothing required
+    add_nio: bool = False                                             # continue: opt into NIO's questions
     basic: dict = Field(default_factory=dict)
     addon: dict = Field(default_factory=dict)
     nio: dict = Field(default_factory=dict)
@@ -95,17 +104,21 @@ def _as_str(v):
     return v
 
 
-def check_magics(answers: dict) -> dict:
-    """Basic + add-on answers against app/survey_spec (relevance, required, options, constraints). Returns errors."""
+def check_magics(answers: dict, required=None, context: dict | None = None) -> dict:
+    """Basic + add-on answers against app/survey_spec (relevance, required, options, constraints). Returns errors.
+    `required`: None = every required question, else only these fields (empty for "save and exit" / continue).
+    `context`: the household's stored answers (continue visit), for relevance and constraints."""
     errors = {}
+    ctx = {**(context or {}), **answers}
     for a in survey_spec.BASIC + survey_spec.ADDON[1:]:
-        if a.rel and not nio_schema._truthy(nio_schema.evaluate(a.rel, answers)):
+        if a.rel and not nio_schema._truthy(nio_schema.evaluate(a.rel, ctx)):
             answers.pop(a.field, None)
+            ctx.pop(a.field, None)
             continue
         v = answers.get(a.field)
         if v in (None, "", []):
             answers.pop(a.field, None)
-            if a.required:
+            if a.required and (required is None or a.field in required) and ctx.get(a.field) in (None, "", []):
                 errors[a.field] = "required"
             continue
         kind, _, lst = a.kind.partition(" ")
@@ -127,9 +140,17 @@ def check_magics(answers: dict) -> dict:
                 errors[a.field] = "unknown option"
                 continue
             answers[a.field] = vals
-        if a.con and not nio_schema._truthy(nio_schema.evaluate(a.con, answers, dot=answers[a.field])):
+        ctx[a.field] = answers[a.field]
+        if a.con and not nio_schema._truthy(nio_schema.evaluate(a.con, ctx, dot=answers[a.field])):
             errors[a.field] = a.cmsg_en or "check this value"
     return errors
+
+
+def asked_magics(mode: str) -> set[str]:
+    """MAGICS fields a first visit with this survey set asks (and requires, unless saved part-way)."""
+    tier = sa.tier_fields(mode)
+    every = {a.field for a in survey_spec.BASIC + survey_spec.ADDON}
+    return every if tier is None else every & tier
 
 
 def _summary(db: Session, hh, p: Principal, row: AddonResponse, duplicate: bool) -> dict:
@@ -139,9 +160,11 @@ def _summary(db: Session, hh, p: Principal, row: AddonResponse, duplicate: bool)
             "status": view["status"], "ward": view["ward"], "consent": row.consent,
             "form_scope": meta.get("form_scope"), "location": view["location"],
             "location_pending": view["location"]["pending"], "bottle": meta.get("bottle"),
-            "survey_saved": meta.get("form_scope") == "full" and db.get(WashSurvey, row.instance_id) is not None,
+            "survey_saved": meta.get("form_scope") in ("full", "continue") and
+            db.query(WashSurvey).filter_by(hh_id=hh.hh_id, form_scope="full").first() is not None,
             "jmp": meta.get("jmp"), "issues": [i["kind"] for i in view["issues"]],
-            "head": view.get("head") if p.pii else None}
+            "head": view.get("head") if p.pii else None, "partial": bool(meta.get("partial")),
+            "progress": sa.progress(db, hh.hh_id, p.pii, detail=False)}
 
 
 def _existing_result(db: Session, iid: str, hh, p: Principal):
@@ -171,8 +194,10 @@ def register_household(code: str, body: Register, p: Principal = Depends(require
     done = _existing_result(db, iid, hh, p)
     if done:
         return done
-    if body.mode not in ("full", "addon"):
-        raise HTTPException(422, "mode must be full or addon.")
+    if body.mode not in ("essential", "priority", "full", "addon", "continue"):
+        raise HTTPException(422, "mode must be essential, priority, full, addon or continue.")
+    if body.mode == "continue":
+        return _continue(db, hh, body, p, iid)
     now = datetime.utcnow()
     gps = {k: body.gps.get(k) for k in ("status", "best_m", "tries", "watch_s") if k in body.gps}
     if gps.get("status") not in GPS_STATUS:
@@ -182,21 +207,34 @@ def register_household(code: str, body: Register, p: Principal = Depends(require
             "spec_version": body.spec_version, "gps": gps}
     today = date.today()
 
+    st = sa.ensure_state(db, hh.hh_id)          # older visits of this house -> merged answers (once)
+
     if not body.consent:                   # refusal: the visit only. No names, no location, no answers, no bottle.
         meta["form_scope"] = "refused"
         _supersede(db, hh.hh_id, today, p.username, iid, meta)
         row, _ = save_addon_row(db, hh.hh_id, {"collected_on": today, "consent": False}, p.username, iid, meta)
+        if st is None:
+            st = sa.SurveyState(hh_id=hh.hh_id, mode=body.mode, nio=False, visits=0, last_partial=False)
+            db.add(st)
+        st.consent = "no"
+        sa.record(db, hh.hh_id, {"consent": "no"}, by=p.username, at=now, source="web", visit_id=iid)
+        sa.touch(st, now, p.username, False)
         return _commit(db, iid, hh, p, row)
 
     answers = {k: _as_str(v) for k, v in {**body.basic, **body.addon}.items()
                if k in survey_spec.ADDON_BY_FIELD and k != "consent"}
     answers["consent"] = "yes"
-    errors = check_magics(answers)
+    errors = check_magics(answers, required=set() if body.partial else asked_magics(body.mode))
     nio_clean = {}
     if body.mode == "full":
-        nio_clean, nio_errors = nio_schema.validate_answers(body.nio or {})
+        nio_clean, nio_errors = nio_schema.validate_answers(body.nio or {}, required=set() if body.partial else None)
         errors.update({f"nio.{k}": v for k, v in nio_errors.items()})
-    if body.bottle is None and not body.no_sample:
+    elif body.mode in sa.TIER_MODES:
+        tier = sa.tier_fields(body.mode)
+        nio_clean, nio_errors = nio_schema.validate_answers(body.nio or {},
+                                                            required=set() if body.partial else tier)
+        errors.update({f"nio.{k}": v for k, v in nio_errors.items()})
+    if body.bottle is None and not body.no_sample and not body.partial:
         errors["bottle"] = "link a bottle or choose 'no sample from this house'"
     bcode = None
     if body.bottle is not None:
@@ -236,15 +274,25 @@ def register_household(code: str, body: Register, p: Principal = Depends(require
                           "issues": res["issues"]}
     else:
         meta["bottle"] = None
-        meta["no_sample"] = True
+        meta["no_sample"] = bool(body.no_sample)
 
-    scope = "full" if body.mode == "full" else "addon_only"
-    meta["form_scope"] = scope
+    scope = "full" if body.mode in sa.NIO_MODES else "addon_only"
+    meta["form_scope"] = "addon_only" if body.mode == "addon" else "full"
+    meta["survey_set"] = body.mode
+    meta["partial"] = bool(body.partial)
     _supersede(db, hh.hh_id, today, p.username, iid, meta)
-    save_survey(db, iid, hh.hh_id, nio_clean, entry_mode="on_site", form_scope=scope, collected_on=today,
-                collector=p.username, lat=loc.lat if loc else None, lon=loc.lon if loc else None,
+    st = _state(db, hh.hh_id, st, body.mode)
+    save_survey(db, iid, hh.hh_id, nio_clean, entry_mode="on_site", form_scope=scope,
+                collected_on=today, collector=p.username, lat=loc.lat if loc else None, lon=loc.lon if loc else None,
                 bottles=[bcode] if bcode else [], submitted_at=now)
-    meta["jmp"] = nio_schema.jmp_ladder(nio_clean, answers.get("sampled_source_kind")) if scope == "full" else None
+    st.consent = "yes"
+    sa.record(db, hh.hh_id, {**{k: v for k, v in answers.items() if k not in sa.PII_FIELDS}, **nio_clean},
+              by=p.username, at=now, source="web", visit_id=iid)
+    sa.touch(st, now, p.username, body.partial)
+    sa.sync_wash_survey(db, hh.hh_id, st, visit_id=iid, collector=p.username, on=today)
+    merged = sa.answers_of(db, hh.hh_id, with_pii=False)
+    meta["jmp"] = nio_schema.jmp_ladder(sa.nio_answers(merged), merged.get("sampled_source_kind")) \
+        if st.nio else None
     try:
         symptoms = clean_symptoms(" ".join(nio_schema.as_list(answers.get("ill_symptoms"))))
     except ValueError as exc:
@@ -261,6 +309,83 @@ def register_household(code: str, body: Register, p: Principal = Depends(require
         if rec and rec.match_status != "matched":
             from .imports import apply_nio_match
             apply_nio_match(db, rec, hh, reason="add-on reference", by=p.username)
+    return _commit(db, iid, hh, p, row)
+
+
+def _state(db: Session, hh_id: str, st, mode: str):
+    """The household's survey state after a first-visit registration with survey set `mode`."""
+    if st is None:
+        st = sa.SurveyState(hh_id=hh_id, mode=mode, nio=mode in sa.NIO_MODES, visits=0, last_partial=False)
+        db.add(st)
+    else:
+        st.mode = mode
+        st.nio = bool(st.nio) or mode in sa.NIO_MODES
+    db.flush()
+    return st
+
+
+def _magics_columns(merged: dict) -> dict:
+    """The add-on columns of AddonResponse from the household's merged answers (relevance applied)."""
+    ans = {k: v for k, v in merged.items() if k in survey_spec.ADDON_BY_FIELD}
+    check_magics(ans, required=set())
+    vals = {k: ans.get(k) for k in sa.ADDON_INTS}
+    vals["ill_2wk"] = {"yes": True, "no": False}.get(ans.get("ill_2wk"))
+    try:
+        vals["ill_symptoms"] = clean_symptoms(" ".join(nio_schema.as_list(ans.get("ill_symptoms"))))
+    except ValueError:
+        vals["ill_symptoms"] = None
+    vals["sampled_source_kind"] = ans.get("sampled_source_kind")
+    return vals
+
+
+def _continue(db: Session, hh, body: Register, p: Principal, iid: str):
+    """A later visit: save only the answers given (pending ones, or corrections from "Review / edit answers"),
+    merged into the household's answers. Nothing is required; what is still unanswered stays pending."""
+    st = sa.ensure_state(db, hh.hh_id)
+    if st is None or st.consent != "yes":
+        raise HTTPException(409, "Register this house first (no survey with consent yet).")
+    now, today = datetime.utcnow(), date.today()
+    if body.add_nio:
+        st.nio = True
+    current = sa.answers_of(db, hh.hh_id, with_pii=True)
+    answers = {k: _as_str(v) for k, v in {**body.basic, **body.addon}.items()
+               if k in survey_spec.ADDON_BY_FIELD and k != "consent"}
+    errors = check_magics(answers, required=set(), context=current)
+    allowed = set(nio_schema.BY_FIELD) if st.nio else set()
+    nio_in = {k: v for k, v in (body.nio or {}).items() if k in allowed}
+    nio_clean, nio_errors = nio_schema.validate_answers(nio_in, required=set(),
+                                                        context={k: v for k, v in current.items()
+                                                                 if k in nio_schema.BY_FIELD})
+    errors.update({f"nio.{k}": v for k, v in nio_errors.items()})
+    if errors:
+        return JSONResponse({"detail": "Please check: " + ", ".join(sorted(errors)), "errors": errors},
+                            status_code=422)
+    pii = {k: answers.get(k) for k in sa.PII_FIELDS if answers.get(k)}
+    if pii:
+        from .households import save_household_pii
+        save_household_pii(db, hh.hh_id, **pii)
+    if answers.get("sticker_status"):
+        hh.sticker_status = answers["sticker_status"]
+    for k in ("flat_no", "premises_id"):
+        if answers.get(k):
+            setattr(hh, k, str(answers[k]).strip()[:40 if k == "premises_id" else 20])
+    changed = sa.record(db, hh.hh_id, {**{k: v for k, v in answers.items() if k not in sa.PII_FIELDS},
+                                       **nio_clean}, by=p.username, at=now, source="web", visit_id=iid)
+    sa.touch(st, now, p.username, body.partial)
+    sa.sync_wash_survey(db, hh.hh_id, st, visit_id=iid, collector=p.username, on=today)
+    merged = sa.answers_of(db, hh.hh_id, with_pii=False)
+    meta = {"submission_id": body.submission_id, "source": "web", "started_device": body.started_at,
+            "started_server": body.started_server, "received_server": now.isoformat(),
+            "spec_version": body.spec_version, "form_scope": "continue", "partial": bool(body.partial),
+            "add_nio": bool(body.add_nio), "changed": changed + sorted(pii),
+            "jmp": nio_schema.jmp_ladder(sa.nio_answers(merged), merged.get("sampled_source_kind"))
+            if st.nio else None}
+    from .households import save_addon
+    row = AddonResponse(hh_id=hh.hh_id, collected_on=today, collector=p.username, mode="phone", instance_id=iid)
+    db.add(row)
+    db.flush()
+    save_addon(db, hh.hh_id, {"collected_on": today, "consent": True, **_magics_columns(merged),
+                              "data": {"visit": meta}}, "phone", p.username, instance_id=iid)
     return _commit(db, iid, hh, p, row)
 
 

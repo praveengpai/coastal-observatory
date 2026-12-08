@@ -324,8 +324,8 @@ def xlsx(client, user="coordinator", **params):
 
 def test_export_has_nio_headers_rows_per_bottle_and_no_pii(client):
     rows_ = xlsx(client)
-    assert rows_[0] == NIO_HEADERS
-    h = {n: i for i, n in enumerate(NIO_HEADERS)}
+    assert rows_[0] == NIO_HEADERS + ["Survey status"]          # NIO's columns unchanged, our status column last
+    h = {n: i for i, n in enumerate(rows_[0])}
     body = rows_[1:]
     two = [r for r in body if r[h["Date"]] is not None and str(r[h["Date"]]).startswith("2026-12-07")]
     assert len(two) == 2                                                # hs1: two bottles -> two rows
@@ -356,6 +356,7 @@ def test_export_has_nio_headers_rows_per_bottle_and_no_pii(client):
     for secret in ("Test Head", "9447001234", "Rose Villa", "Private Person", "9447009999", HH[0], "KL-07-902", "KL0702"):
         assert secret not in flat
     assert len(rows_) == 4                                              # header + 2 + 1; add-on-only and no-consent visits absent
+    assert {r[h["Survey status"]] for r in body} <= {"complete", "partial"}
 
 
 def test_export_date_range_roles_and_csv(client):
@@ -373,7 +374,7 @@ def test_export_date_range_roles_and_csv(client):
     text = r.content.decode("utf-8-sig")
     import csv
     lines = list(csv.reader(io.StringIO(text)))
-    assert lines[0] == NIO_HEADERS and len(lines) == 4
+    assert lines[0] == NIO_HEADERS + ["Survey status"] and len(lines) == 4
     assert HH[0] not in text and "Test Head" not in text and "9447001234" not in text
 
 

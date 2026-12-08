@@ -106,13 +106,13 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> Principal:
 
 # The surveyor (field data collector) answers ONLY on these routes, whatever role lists elsewhere say: sign-in
 # housekeeping, the staff household page (open, register, activate, location, bottle, members, add-on), the survey
-# spec and "my survey work". Everything else (onboarding, users, queues, epidemic, IDSP, programmes, brain, portals,
-# exports, admin) is 403 for this role. Paths are FastAPI route templates.
+# spec, "my survey work", a house's survey progress and the houses with pending questions. Everything else
+# (onboarding, users, queues, epidemic, IDSP, programmes, brain, portals, exports, admin) is 403 for this role. Paths are FastAPI route templates.
 SURVEYOR_PATHS = {
     "/api/me", "/api/onboarding/account", "/api/onboarding/password", "/api/auth/devices", "/api/portal/me",
     "/api/hh/{code}", "/api/hh/{code}/register", "/api/hh/{code}/activate", "/api/hh/{code}/location",
     "/api/hh/{code}/samples", "/api/hh/{code}/members", "/api/hh/{code}/addon", "/api/bottles/decode",
-    "/api/survey/spec", "/api/time", "/api/my/survey",
+    "/api/survey/spec", "/api/time", "/api/my/survey", "/api/hh/{code}/survey", "/api/survey/pending",
 }
 
 

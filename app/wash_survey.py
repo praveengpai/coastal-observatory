@@ -2,7 +2,9 @@
 
 - `save_survey` is called by the ODK ingester (app/sync_odk.py). Idempotent on the ODK instance id.
 - `GET /api/export/nio-format.xlsx|.csv` gives CSIR-NIO the full surveys in THEIR column order, with "Sample ID"
-  (our bottle code) where they have "Ward name". No names, phones or household codes leave in this file.
+  (our bottle code) where they have "Ward name", and one extra column at the end, "Survey status" (complete |
+  partial: a house surveyed over several visits). One survey per household (answers merged over its visits). No
+  names, phones or household codes leave in this file.
 - When NIO's own export is imported and a record carries a bottle that already has a MAGICS full survey, the
   NioRecord is kept but its `match_reason` says "duplicate of MAGICS full survey". Analysis must count the home
   once: use `nio_records_for_analysis()` (or `is_duplicate_of_magics()`), never `db.query(NioRecord)` directly.
@@ -116,27 +118,47 @@ def _day(v: str | None, name: str) -> date | None:
         raise HTTPException(422, f"{name} must be a date like 2026-12-07.")
 
 
+STATUS_HEADER = "Survey status"                 # ours, appended after NIO's last column: complete | partial
+HEADERS = nio_schema.EXPORT_HEADERS + [STATUS_HEADER]
+
+
 def export_rows(db: Session, p: Principal, d_from: date | None = None, d_to: date | None = None) -> list[list]:
-    """Rows in NIO's column order. One row per bottle; a survey with no sample gives one row with Sample ID blank."""
-    q = db.query(WashSurvey).filter(WashSurvey.form_scope == "full")
-    if d_from:
-        q = q.filter(WashSurvey.collected_on >= d_from)
-    if d_to:
-        q = q.filter(WashSurvey.collected_on <= d_to)
+    """Rows in NIO's column order, then "Survey status". One survey per household (its answers merged over every
+    visit, app/ext_survey_answers.py; Timestamp and Date of its latest NIO survey row), one row per bottle linked by
+    any of its survey visits; no sample gives one row with Sample ID blank. "partial" when an applicable NIO
+    question is still unanswered (Essential or Priority set, "Save and exit"), else "complete"."""
+    from . import ext_survey_answers as sa
+    rows = (db.query(WashSurvey).filter(WashSurvey.form_scope == "full")
+            .order_by(WashSurvey.created_at, WashSurvey.instance_id).all())
+    by_hh: dict[str, list[WashSurvey]] = {}
+    for s in rows:
+        by_hh.setdefault(s.hh_id, []).append(s)
+    picked = []
+    for hh_id, group in by_hh.items():
+        s = group[-1]                                     # the household's latest NIO survey row
+        if (d_from and (s.collected_on is None or s.collected_on < d_from)) or \
+                (d_to and (s.collected_on is None or s.collected_on > d_to)):
+            continue
+        picked.append((s, group))
+    picked.sort(key=lambda x: (x[0].collected_on or date.min, x[0].created_at or datetime.min, x[0].instance_id))
     out = []
-    for s in q.order_by(WashSurvey.collected_on, WashSurvey.created_at, WashSurvey.instance_id):
+    for s, group in picked:
         hh = db.get(Household, s.hh_id)
         if hh is not None and hh.site_code and not p.can_see_site(hh.site_code):
             continue
         lat, lon = (hh.lat, hh.lon) if hh is not None and hh.lat is not None and hh.lon is not None else (None, None)
-        answers = nio_schema.export_values(s.data or {})
-        codes = survey_codes(s) or [None]
+        st = sa.ensure_state(db, s.hh_id)
+        merged = sa.nio_answers(sa.answers_of(db, s.hh_id, with_pii=False)) if st is not None else (s.data or {})
+        answers = nio_schema.export_values(merged)
+        status = sa.nio_status(merged)
+        codes = list(dict.fromkeys(c for g in group for c in survey_codes(g))) or [None]
         for code in codes:
             auto = {"Timestamp": s.created_at, "Score": None,
                     "Sample ID": ids.display_bottle(code) if code and ids.parse_bottle(code) else code,
                     "Date": s.collected_on, "Latitude": lat, "Longitude": lon,
-                    "Microbiology samples": "Microbiology" if code else None}
-            out.append([auto[h] if h in auto else answers.get(h) for h in nio_schema.EXPORT_HEADERS])
+                    "Microbiology samples": "Microbiology" if code else None, STATUS_HEADER: status}
+            out.append([auto[h] if h in auto else answers.get(h) for h in HEADERS])
+    db.commit()                    # ensure_state may have migrated an older household: release the write lock
     return out
 
 
@@ -152,7 +174,7 @@ def export_nio_xlsx(date_from: str | None = Query(None, alias="from"), date_to: 
     wb = Workbook()
     ws = wb.active
     ws.title = "Form responses 1"
-    ws.append(nio_schema.EXPORT_HEADERS)
+    ws.append(HEADERS)
     for c in ws[1]:
         c.font = Font(bold=True)
         c.alignment = Alignment(wrap_text=True, vertical="top")
@@ -178,7 +200,7 @@ def export_nio_csv(date_from: str | None = Query(None, alias="from"), date_to: s
     d_from, d_to = _day(date_from, "from"), _day(date_to, "to")
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(nio_schema.EXPORT_HEADERS)
+    w.writerow(HEADERS)
     for r in export_rows(db, p, d_from, d_to):
         w.writerow(["" if v is None else (v.isoformat(sep=" ") if isinstance(v, datetime) else
                                           v.isoformat() if isinstance(v, date) else nio_schema.safe_cell(v))
