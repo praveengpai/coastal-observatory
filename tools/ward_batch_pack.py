@@ -41,7 +41,8 @@ COLS, ROWS, LW, LH, X0, Y_TOP = 0, 0, 0.0, 0.0, 0.0, 0.0
 
 def use_sheet(name):
     """Switch the label grid (labels butt-joined, grid centred on A4)."""
-    global COLS, ROWS, LW, LH, X0, Y_TOP
+    global COLS, ROWS, LW, LH, X0, Y_TOP, CUR
+    CUR = name
     COLS, ROWS, w, h = SHEETS[name]
     LW, LH = w * mm, h * mm
     X0 = (A4[0] - COLS * LW) / 2
@@ -51,9 +52,17 @@ def use_sheet(name):
 use_sheet("48L")
 
 
+# Per-column nudges (mm) measured on a real test print, for sheets whose labels have gaps between columns.
+# Novajet 24L (8 Dec 2026 test): columns 2 and 3 printed 5-6 mm too far left.
+COL_SHIFT_MM = {"24L": [0.0, 5.0, 6.0]}
+CUR = "48L"
+
+
 def cell(col, row):
     """Bottom-left corner of label (col, row), row 0 at the top."""
-    return X0 + col * LW, Y_TOP - (row + 1) * LH
+    shift = COL_SHIFT_MM.get(CUR, [])
+    dx = (shift[col] if col < len(shift) else 0.0) * mm
+    return X0 + col * LW + dx, Y_TOP - (row + 1) * LH
 
 
 def draw_qr(c, text, x, y, size, border=2):
@@ -231,12 +240,15 @@ def main(argv=None):
     ap.add_argument("--bottle-first", type=int, required=True)
     ap.add_argument("--bottle-count", type=int, required=True)
     ap.add_argument("--qr-sheet", default="48L", choices=sorted(SHEETS))
+    ap.add_argument("--col-shift", help="per-column nudge in mm for the QR sheet, e.g. 0,5,6")
     ap.add_argument("--bottle-sheet", default="48L", choices=sorted(SHEETS))
     ap.add_argument("--sheet-rows", type=int, default=10, help="rows on each ward's sampling sheet (one page)")
     ap.add_argument("--out", default="batch_pack")
     ap.add_argument("--outline", action="store_true", help="draw grey label outlines (for a plain-paper test print)")
     a = ap.parse_args(argv)
     p = PANCHAYATS[a.panchayat]
+    if a.col_shift:
+        COL_SHIFT_MM[a.qr_sheet] = [float(v) for v in a.col_shift.split(",")]
     os.makedirs(a.out, exist_ok=True)
     sfx = "_TEST_outline" if a.outline else ""
     rows = house_sheets(os.path.join(a.out, f"House_QR_sheets_{a.qr_sheet}{sfx}.pdf"), p, a.houses_per_ward, a.outline, a.qr_sheet)
