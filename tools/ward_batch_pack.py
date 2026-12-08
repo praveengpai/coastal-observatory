@@ -55,7 +55,7 @@ use_sheet("48L")
 # Per-column nudges (mm) measured on a real test print, for sheets whose labels have gaps between columns.
 # Novajet 24L (8 Dec 2026 tests): col 2,3 were 5-6 mm too far left, then all 3 another 5 mm.
 COL_SHIFT_MM = {"24L": [5.0, 10.0, 11.0],
-                "56L": [5.0, 5.0, 5.0, 5.0]}      # same printer: start with the +5 mm it needed on 24L
+                "56L": [0.0, 2.0, 5.0, 5.0]}      # test print 8 Dec: col 1 -5, col 2 -3 from +5 each
 # Sheets whose real top margin / row pitch differ from a butt-joined centred grid: name -> (top margin mm, row pitch mm)
 ROW_GEOM_MM = {"56L": (5.0, 20.5)}                # owner measured ~5 mm top/bottom margin: 14 rows over 287 mm
 CUR = "48L"
@@ -131,20 +131,23 @@ def house_label(c, x, y, code, tag, ward_no, ward_name):
         c.drawString(tx, y + (3.2 if big else 2.2) * mm, disp[10:])     # 011-0007-0
 
 
-def bottle_label(c, x, y, code, tag, place):
+def bottle_label(c, x, y, code, tag, place, last_row=False):
     bh = LH - 14 * mm                              # 10 mm on 24 mm labels, 6 mm on 20 mm labels
     bh = max(bh, 7 * mm)
+    small = LH <= 20 * mm
+    top = 1.6 * mm if small else 2.2 * mm
+    if small and last_row:                         # bottom row: everything ~2 mm higher (printer's blank strip)
+        top, bh = 0.3 * mm, bh - 0.7 * mm
     bc = Code128(code, barWidth=0.33 * mm, barHeight=bh, humanReadable=False, quiet=False)
     bx = x + (LW - bc.width) / 2
-    top = 1.6 * mm if LH <= 20 * mm else 2.2 * mm
     bc.drawOn(c, bx, y + LH - top - bh)
     c.setFont("Helvetica-Bold", 9.5)
-    c.drawCentredString(x + LW / 2, y + LH - top - bh - 3.6 * mm, ids.display_bottle(code))
+    base = y + LH - top - bh - 3.6 * mm
+    c.drawCentredString(x + LW / 2, base, ids.display_bottle(code))
     c.setFont("Helvetica-Bold" if tag == "BOTTLE" else "Helvetica", 5.6)
-    # keep the small line well above the label's bottom edge: many printers (e.g. Canon) cannot print the last
-    # 5-8 mm of the page, which is where the bottom row of a 56L sheet ends
-    foot = 4.4 if LH <= 20 * mm else 1.6
-    c.drawCentredString(x + LW / 2, y + foot * mm, f"{tag}  ·  {place} water 2026")
+    # small line close under the code number (smaller gap than before)
+    foot = base - 2.6 * mm if small else y + 1.6 * mm
+    c.drawCentredString(x + LW / 2, foot, f"{tag}  ·  {place} water 2026")
 
 
 def house_sheets(path, p, per_ward, outline, sheet="48L"):
@@ -193,7 +196,7 @@ def bottle_sheets(path, p, first, count, outline, sheet="48L"):
         row, pair = j // 2, j % 2
         for k, tag in enumerate(("BOTTLE", "REGISTER")):
             x, y = cell(pair * 2 + k, row)
-            bottle_label(c, x, y, code, tag, p["name"])
+            bottle_label(c, x, y, code, tag, p["name"], last_row=(row == ROWS - 1))
         rows.append(("bottle", "", "", first + i, code, ids.display_bottle(code)))
     c.showPage()
     c.save()
