@@ -353,6 +353,7 @@
     $("#sec-hist").hidden = !hh;
     renderHead(); renderLoc(); renderHist(); renderEpi();
     if (window.Register) window.Register.onRender();
+    if (window.HousePhoto) window.HousePhoto.onRender();
     if (S.regOpen) document.querySelectorAll("#app > section, #app > footer").forEach((x) => { x.hidden = true; });
   }
 

@@ -113,6 +113,7 @@ SURVEYOR_PATHS = {
     "/api/hh/{code}", "/api/hh/{code}/register", "/api/hh/{code}/activate", "/api/hh/{code}/location",
     "/api/hh/{code}/samples", "/api/hh/{code}/members", "/api/hh/{code}/addon", "/api/bottles/decode",
     "/api/survey/spec", "/api/time", "/api/my/survey", "/api/hh/{code}/survey", "/api/survey/pending",
+    "/api/hh/{code}/photos", "/api/hh/{code}/photos/{photo_id}",
 }
 
 

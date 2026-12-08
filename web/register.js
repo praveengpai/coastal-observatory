@@ -531,13 +531,18 @@
     const a = D.a, s = steps(), row = (k, v, step) => `<dt>${esc(t(k))}</dt><dd>${esc(v == null || v === "" ? "–" : v)}${step ? ` <button type="button" class="btn small" data-goto="${esc(step)}">${esc(t("edit"))}</button>` : ""}</dd>`;
     const nio = SPEC.nio.filter((q) => !isEmpty(a[q.field])).length;
     const l = D.loc;
-    const body = `<dl class="rev">${row("rev_consent", t("yes"), "consent")}${row("rev_head", a.head_name, "basic")}${row("rev_phone", a.phone)}
+    let body = `<dl class="rev">${row("rev_consent", t("yes"), "consent")}${row("rev_head", a.head_name, "basic")}${row("rev_phone", a.phone)}
       ${row("rev_people", [a.members_total, a.n_under5, a.n_over60].join(" / ").replace(/^ \/ /, ""))}
       ${row("rev_bottle", D.bottle ? H.displayBottle(D.bottle.code) + " · " + t(D.bottle.scope) : t("no_sample"), "bottle")}
       ${row("rev_mode", setName(D.mode), "mode")}
       ${nioOn() ? row("rev_answers", nio + " ✓", s.find((x) => x.startsWith("nio:"))) : ""}
       ${row("rev_ill", a.ill_2wk ? label("ill_2wk", a.ill_2wk) + (a.ill_2wk === "yes" ? " · " + (a.ill_count || "?") + " · " + label("ill_symptoms", a.ill_symptoms || []) : "") : "", "addon")}
       ${row("rev_loc", l ? "±" + Math.round(l.accuracy_m) + " " + t("m") + (l.accuracy_m > GOOD_M ? " (" + t("gps_poor") + ")" : "") : t("pending"), gpsGood() ? null : "location")}</dl>`;
+    if (D.a.consent === "yes" && window.HousePhoto) {         // photo now (optional) or on the Saved screen
+      const P = window.HousePhoto;
+      body += `<div class="done-photo">${D.photos ? `<p class="small"><b>✓ ${esc(P.t("sent"))}</b></p>` : ""}<button type="button" class="btn" data-r="house-photo">${esc(P.t(D.photos ? "done_more" : "done_btn"))}</button>
+        <p class="mut small" style="margin:4px 0 0">${esc(P.t("tip"))}</p></div>`;
+    }
     shell(body, navStd("✓ " + t("save")));
   }
   function payload(partial) {
@@ -638,6 +643,12 @@
       }
     }
     if (!refused && isFirst()) body += `<p class="remind">📌 ${esc(t("remind"))}</p>`;
+    if (!refused && window.HousePhoto) {        // a photo of the house helps anyone visiting later to find it
+      const n = (D.photos || 0) + window.HousePhoto.waiting(D.code);
+      body += `<div class="done-photo">${D.photos ? `<p class="small"><b>✓ ${esc(window.HousePhoto.t("sent"))}</b></p>` : ""}
+        <button type="button" class="btn ${n ? "" : "ok"} big" data-r="house-photo">${esc(window.HousePhoto.t(D.photos ? "done_more" : "done_btn"))}</button>
+        <p class="mut small" style="margin:4px 0 0">${esc(window.HousePhoto.t("tip"))}</p></div>`;
+    }
     body += `<button type="button" class="btn primary big" data-r="next-house">📷 ${esc(t("next_house"))}</button>
       <div id="scanbox" class="scanbox" hidden><p>${esc(t("scan_qr"))}</p><video id="reg-video" playsinline muted></video><button type="button" class="btn small" data-r="scan-stop">${esc(t("stop"))}</button></div>
       <form id="next-form" class="form-row"><input id="next-code" autocapitalize="characters" autocomplete="off" placeholder="KL-07-045-012-0234-4"><button class="btn" type="submit">${esc(t("open"))}</button></form>
@@ -796,6 +807,10 @@
       return;
     }
     const r = b.dataset.r;
+    if (r === "house-photo" && D && window.HousePhoto) {
+      window.HousePhoto.take(D.code).then((ok) => { if (ok && D) { D.photos = (D.photos || 0) + 1; render(); } });
+      return;
+    }
     if (r === "start") begin(null);
     else if (r === "cont-all") beginContinue("continue", "all", false);
     else if (r === "cont-priority") beginContinue("continue", "priority", false);
