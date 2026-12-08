@@ -340,3 +340,26 @@ def test_old_style_database_migrates_on_startup(client):
     db = SessionLocal()
     assert sa.backfill(db) == 0
     db.close()
+
+
+def test_asha_and_nio_surveyor_register_same_house_at_once(client):
+    """An ASHA and an NIO surveyor scan the same house and both send a first visit: both are kept, nothing is lost,
+    the later answer wins per question and each visit stays in the log."""
+    rc, out = _bulk("username,full_name,role,password,sites\nnio.svp2,Second surveyor,surveyor," + PW + ",*\n")
+    assert rc == 0, out
+    code = W1[10]
+    a = first("pend-both-asha1", "essential", addon={"ill_2wk": "no"}, nio=dict(ESSENTIAL_NIO))
+    n = first("pend-both-nio01", "essential", addon={"ill_2wk": "yes", "ill_count": 1, "ill_symptoms": ["fever"]},
+              nio={**ESSENTIAL_NIO, "septic_distance": "gt5"})
+    ra, rn = reg(client, code, a), reg(client, code, n, user="nio.svp2")
+    assert ra.status_code == 200 and rn.status_code == 200, (ra.text, rn.text)
+    assert reg(client, code, a).json()["duplicate"] is True          # a resend of either visit is not a new visit
+    db = SessionLocal()
+    try:
+        assert db.query(AddonResponse).filter_by(hh_id=code).count() == 2
+        ans = {r.field: r.value for r in db.query(sa.SurveyAnswer).filter_by(hh_id=code)}
+        assert ans["septic_distance"] == "gt5" and ans["ill_2wk"] == "yes" and ans["water_acceptable"] == "yes"
+        log = db.query(sa.SurveyAnswerLog).filter_by(hh_id=code, field="septic_distance").all()
+        assert {(l.answered_by, l.value) for l in log} == {("asha.pend1", "lt5"), ("nio.svp2", "gt5")}
+    finally:
+        db.close()
