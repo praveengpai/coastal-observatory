@@ -338,7 +338,7 @@ def slip_html() -> str:
 .en{font-size:7.6pt;color:#333}.en2{font-size:10.5pt}
 .st{font-size:11pt;text-align:center;margin-bottom:2mm;padding-bottom:1.5mm;border-bottom:.4mm solid #000}
 .top2{display:flex;gap:2.5mm;align-items:stretch}
-.qrbox{flex:none;width:51mm;height:27mm;border:.45mm dashed #000;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7.4pt;color:#555}
+.qrbox{flex:none;width:67mm;height:37mm;border:.45mm dashed #000;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7.4pt;color:#555}
 .side{flex:1;font-size:7.8pt;line-height:1.2}
 .bcode{margin-top:1.5mm;font-size:8pt;font-weight:700}
 .rep{margin:2.5mm 0;font-size:8.8pt}

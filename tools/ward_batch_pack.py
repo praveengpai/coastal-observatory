@@ -170,44 +170,57 @@ def bottle_sheets(path, p, first, count, outline, sheet="48L"):
     return rows
 
 
-def register(path, p, per_ward, first_page_rows=10):
-    """Per ward: Sl. No. | QR copy | Barcode copy | Remarks. Rows fit a 48 x 24 mm label with room to spare.
-    Page 1 has the first `first_page_rows` rows (the planned samples); the rest go on a second page."""
-    c = canvas.Canvas(path, pagesize=A4)
+def register(path, p, per_ward, first_page_rows=10, big=False):
+    """Per ward, one page: Sl. No. | QR copy | Barcode copy | Remarks.
+    big=False: A4 portrait, 10 rows for 48 x 24 mm labels.
+    big=True: A4 landscape, 2 x 5 entries, boxes for a 64 x 34 mm QR label and a 48 x 20 mm bottle label."""
+    from reportlab.lib.pagesizes import landscape
+    size = landscape(A4) if big else A4
+    c = canvas.Canvas(path, pagesize=size)
     c.setTitle(f"{p['name']} water sampling sheets by ward")
-    W, H = A4
-    cols = [("Sl. No.", 14), ("QR copy (house)", 54), ("Barcode copy (bottle)", 54), ("Remarks", 68)]
-    rh, left = 26 * mm, 10 * mm
+    W, H = size
+    n = min(first_page_rows, per_ward)
+    if big:
+        cols = [("No.", 8), ("QR copy (house)", 67), ("Barcode copy (bottle)", 51), ("Remarks", 16)]
+        rh, per_col, blocks, left, gap = 36 * mm, (n + 1) // 2, 2, 6 * mm, 2 * mm
+    else:
+        cols = [("Sl. No.", 14), ("QR copy (house)", 54), ("Barcode copy (bottle)", 54), ("Remarks", 68)]
+        rh, per_col, blocks, left, gap = 26 * mm, n, 1, 10 * mm, 0
+    bw = sum(w for _, w in cols) * mm
     for wi, wname in enumerate(p["wards"], start=1):
-        pages = [range(1, min(first_page_rows, per_ward) + 1)]
-        for pi, rows in enumerate(pages):
-            c.setFont("Helvetica-Bold", 13)
-            c.drawString(left, H - 13 * mm, f"Ward {wi} - {wname}")
-            c.setFont("Helvetica", 9)
-            c.drawRightString(W - left, H - 13 * mm, f"{p['name']} water sampling")
-            c.drawString(left, H - 19 * mm, "Date: ____________   Team: ______________________________   "
-                                           "Stick the house QR copy and the bottle barcode copy in the SAME row.")
-            y = H - 23 * mm
-            x = left
-            c.setFont("Helvetica-Bold", 8.5)
+        c.setFont("Helvetica-Bold", 13)
+        top = 8 * mm if big else 13 * mm
+        c.drawString(left, H - top, f"Ward {wi} - {wname}")
+        c.setFont("Helvetica", 9)
+        c.drawRightString(W - left, H - top, f"{p['name']} water sampling")
+        c.drawString(left, H - top - 5 * mm, "Date: ____________   Team: ______________________   "
+                                         "Stick the house QR copy and the bottle barcode copy in the SAME row.")
+        for blk in range(blocks):
+            x0 = left + blk * (bw + gap)
+            y = H - (16 if big else 23) * mm
+            x = x0
+            c.setFont("Helvetica-Bold", 8)
             for name, w in cols:
-                c.rect(x, y - 6 * mm, w * mm, 6 * mm)
-                c.drawString(x + 1.5 * mm, y - 4.2 * mm, name)
+                c.rect(x, y - 5.5 * mm, w * mm, 5.5 * mm)
+                c.drawString(x + 1.2 * mm, y - 3.9 * mm, name)
                 x += w * mm
-            y -= 6 * mm
-            for n in rows:
-                x = left
+            y -= 5.5 * mm
+            for r in range(per_col):
+                num = blk * per_col + r + 1
+                if num > n:
+                    break
+                x = x0
                 for k, (name, w) in enumerate(cols):
                     c.rect(x, y - rh, w * mm, rh)
                     if k == 0:
                         c.setFont("Helvetica-Bold", 11)
-                        c.drawCentredString(x + w * mm / 2, y - rh / 2 - 1.5 * mm, str(n))
+                        c.drawCentredString(x + w * mm / 2, y - rh / 2 - 1.5 * mm, str(num))
                     x += w * mm
                 y -= rh
-            c.setFont("Helvetica", 7.5)
-            c.drawString(left, 3.5 * mm, "Remarks: source (well / tap / borewell / tanker / sump), refused, not at home, "
-                                       "shared source, etc.  Refused house: do not use its QR; take the next house.")
-            c.showPage()
+        c.setFont("Helvetica", 7.5)
+        c.drawString(left, 3 * mm, "Remarks: source (W well, T tap, B borewell, K tanker, S sump), refused, not at home, "
+                                     "shared source.  Refused house: do not use its QR; take the next house.")
+        c.showPage()
     c.save()
 
 
@@ -229,7 +242,8 @@ def main(argv=None):
     rows = house_sheets(os.path.join(a.out, f"House_QR_sheets_{a.qr_sheet}{sfx}.pdf"), p, a.houses_per_ward, a.outline, a.qr_sheet)
     rows += bottle_sheets(os.path.join(a.out, f"Bottle_sheets_{a.bottle_sheet}{sfx}.pdf"), p, a.bottle_first, a.bottle_count, a.outline, a.bottle_sheet)
     if not a.outline:
-        register(os.path.join(a.out, "Ward_sampling_sheets.pdf"), p, a.houses_per_ward, a.sheet_rows)
+        register(os.path.join(a.out, "Ward_sampling_sheets.pdf"), p, a.houses_per_ward, a.sheet_rows,
+                 big=a.qr_sheet == "24L")
         with open(os.path.join(a.out, "batch_codes.csv"), "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["kind", "ward_no", "ward_name", "number", "code", "display"])
