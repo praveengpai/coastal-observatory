@@ -17,7 +17,7 @@ from ..security import PII_ROLES, ROLES
 
 ENTITY_TYPES = ("person", "household", "ward", "source", "sample", "camp", "region")
 VALUE_TYPES = ("num", "bool", "text")
-ALL = tuple(ROLES)
+ALL = tuple(r for r in ROLES if r != "surveyor")     # the surveyor has no brain access
 # Role groups used by module files (roles themselves are defined in app/security.py)
 ANALYSTS = ("admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol", "jphn")
 CLINICAL = ANALYSTS + ("asha",)

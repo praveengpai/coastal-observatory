@@ -93,7 +93,7 @@
   function addBox() {
     var f = document.getElementById("login-form");
     if (!f || document.getElementById("remember-me")) return;
-    var field = f.dataset.remember === "on" || ["asha", "jphn"].indexOf(ls(ROLE)) >= 0;
+    var field = f.dataset.remember === "on" || ["asha", "jphn", "surveyor"].indexOf(ls(ROLE)) >= 0;
     var lab = document.createElement("label");
     lab.className = "check remember-me";
     lab.innerHTML = '<input type="checkbox" id="remember-me"> <span><b>' + TXT.en + '</b> / ' + TXT.ml +

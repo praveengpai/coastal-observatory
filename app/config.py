@@ -14,7 +14,7 @@ TOKEN_HOURS = _env("OBS_TOKEN_HOURS", "8", int)
 # short access tokens. Default ON for field roles, OFF (but allowed) for everyone else.
 DEVICE_SESSION_DAYS = _env("OBS_DEVICE_SESSION_DAYS", "180", int)
 DEVICE_ACCESS_MINUTES = _env("OBS_DEVICE_ACCESS_MINUTES", "60", int)
-REMEMBER_DEFAULT_ROLES = tuple(_env("OBS_REMEMBER_DEFAULT_ROLES", "asha jphn").split())
+REMEMBER_DEFAULT_ROLES = tuple(_env("OBS_REMEMBER_DEFAULT_ROLES", "asha jphn surveyor").split())
 ENVIRONMENT = _env("OBS_ENVIRONMENT", "development")  # development | staging | production
 DEMO_MODE = _env("OBS_DEMO_MODE", "") == "1"         # public demo with invented data: shows a banner
 

@@ -2,7 +2,7 @@
 
     python -m tools.create_user <username> "<Full name>" <role> [sites]
 
-Roles: admin, coordinator, scientist, doctor, asha, ward. Sites: space-separated codes or * (all).
+Roles: see app.security.ROLES (admin, coordinator, ..., surveyor). Many at once: tools/bulk_users.py. Sites: space-separated codes or * (all).
 The password is asked for interactively and never appears in shell history.
 """
 import getpass

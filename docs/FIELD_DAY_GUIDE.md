@@ -85,6 +85,24 @@ phone: call MAGICS** (coordinator) to "Sign out all devices" for her; she then s
 Demo: the demo logins file lists, under "Try registering", stickers issued in wards 11 and 14 but not yet registered
 (sign in as `asha.ward11` or `asha.ward14`).
 
+## 2b. NIO field staff and other surveyors
+
+NIO's field team (and any hired enumerator) gets a **surveyor** login: it can scan a house QR, register the house
+exactly as in 2a (consent, details, GPS, bottle, full survey or add-on only, works offline), link bottles, and see
+the houses it registered and the houses of the ward. It cannot open onboarding, queues, epidemic, queries,
+programmes, exports or admin pages. After sign-in the phone shows **Field survey: scan the house QR sticker**;
+"Keep me signed in" is ticked by default. Lost phone: call MAGICS, as for ASHAs.
+
+Making the logins (MAGICS admin, on the server; one line per person; passwords are not printed back):
+
+    docker compose exec -T app python -m tools.bulk_users <<'EOF'
+    username,full_name,role,password,sites
+    nio.field01,NIO field staff 01,surveyor,a-long-password-1,*
+    EOF
+
+Running it again with a new password resets that password, unlocks the account and signs the old phone out.
+Details: `docs/HOUSEHOLD_QR_MODULE.md`, section 3 ("The surveyor role").
+
 ## 3. Back at the office (same evening)
 
 1. Count the bottles: taken, handed to the lab, left over. Write down any difference and why.

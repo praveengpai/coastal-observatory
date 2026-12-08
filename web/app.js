@@ -9,18 +9,19 @@
     iweek: null, istatus: "verified", hq: null, hxLast: null,
   };
   const TABS = { master: "Master dashboard", idsp: "IDSP surveillance", asha: "ASHA / field", ward: "Ward member",
-    science: "Scientist / Health Dept / Medical College", reports: "Household reports", hh: "Households & samples", advisories: "Advisories", admin: "Admin" };
+    science: "Scientist / Health Dept / Medical College", reports: "Household reports", hh: "Households & samples", advisories: "Advisories", admin: "Admin",
+    survey: "Field survey · സർവേ" };
   const ROLE_TABS = {
     admin: ["master", "idsp", "asha", "ward", "science", "reports", "hh", "advisories", "admin"],
     coordinator: ["master", "idsp", "asha", "ward", "science", "reports", "hh", "advisories", "admin"],
     scientist: ["master", "science", "idsp", "reports", "hh"], doctor: ["master", "idsp", "reports", "hh", "advisories", "asha"],
     asha: ["asha", "hh", "idsp", "reports", "advisories"], ward: ["ward", "reports"],
     jphn: ["idsp", "hh"], mo: ["idsp", "hh", "master"], dso: ["idsp", "master"], lab: ["idsp"],
-    medcol: ["master", "asha", "science", "reports", "idsp"],
+    medcol: ["master", "asha", "science", "reports", "idsp"], surveyor: ["survey"],
   };
   const ROLE_NAMES = { admin: "Admin", coordinator: "Coordinator", scientist: "Scientist", doctor: "Doctor",
     asha: "ASHA", ward: "Ward member", jphn: "JPHN / JHI", mo: "Medical officer", dso: "District Surveillance Officer",
-    lab: "Laboratory", medcol: "Medical college (Family Adoption Programme)" };
+    lab: "Laboratory", medcol: "Medical college (Family Adoption Programme)", surveyor: "Field surveyor" };
   // Pages outside this dashboard (each has its own sign-in check on the server).
   const PAGE_LINKS = [
     { href: "/onboarding", roles: ["admin", "coordinator"], label: () => "Onboarding / ഓൺബോർഡിങ്" },
@@ -171,7 +172,7 @@
     view().innerHTML = `<p class="mut">Loading…</p>`;
     try {
       await ({ master: renderMaster, idsp: renderIdsp, asha: renderAsha, ward: renderWard, science: renderScience,
-        reports: renderReports, hh: renderHouseholds, advisories: renderAdvisories, admin: renderAdmin })[S.tab](rid);
+        reports: renderReports, hh: renderHouseholds, advisories: renderAdvisories, admin: renderAdmin, survey: renderSurvey })[S.tab](rid);
     } catch (err) {
       if (err.message !== "Signed out") view().innerHTML = `<p class="error">${esc(err.message)}</p>`;
     }
@@ -485,6 +486,43 @@
       <p class="mut small">Counts only. Open a house from My households for details. · എണ്ണം മാത്രം.</p></section>`;
   }
   const taskKey = (t) => [t.kind, t.person_id || "", t.hh_id || "", t.title].join("|");
+
+  // ---------------------------------------------------------------- field surveyor view (GET /api/my/survey)
+  async function renderSurvey(rid) {
+    const r = await api("/api/my/survey" + (S.svWard ? "?ward_id=" + encodeURIComponent(S.svWard) : ""));
+    if (rid !== S.rid) return;
+    const sm = r.summary || {};
+    const wl = (w) => [w.lsgi_name, w.ward_no ? "ward " + Number(w.ward_no) : "", w.ward_name].filter(Boolean).join(" · ") || "ward " + w.ward_id;
+    const link = (h) => `<a class="mono" href="/staff/hh/${encodeURIComponent(h.code)}">${esc(h.display || h.code)}</a>`;
+    const who = (h) => `${esc(h.head_name || "")} <span class="mut small">${esc(h.house_name || "")}</span>`;
+    const scope = { full: "full survey", addon_only: "add-on only", refused: "refused" };
+    const mine = (r.mine || []).length ? `<div class="scroll" style="max-height:360px;overflow:auto"><table><tr><th>Date</th><th>House · വീട്</th><th>Head · കുടുംബനാഥൻ</th><th>Phone</th><th>Form</th><th>Bottle</th><th>Location</th></tr>
+        ${r.mine.map((m) => `<tr><td class="small">${esc(m.collected_on || "")}</td><td>${link(m)}</td><td>${who(m)}</td><td class="small">${esc(m.phone || "")}</td>
+          <td>${esc(scope[m.form_scope] || m.form_scope || m.mode || "")}</td><td class="mono small">${esc(m.bottle || "–")}</td>
+          <td>${m.location_pending ? '<span class="pill warn">pending</span>' : "ok"}</td></tr>`).join("")}</table></div>`
+      : `<p class="empty">Nothing registered yet. Scan a house QR to start. · ഇതുവരെ ഒന്നും രജിസ്റ്റർ ചെയ്തിട്ടില്ല.</p>`;
+    const wards = r.wards || [];
+    const houses = (r.households || []).length ? `<div class="scroll" style="max-height:420px;overflow:auto"><table><tr><th>House · വീട്</th><th>Head · കുടുംബനാഥൻ</th><th>Status</th><th>Location</th><th>By me</th></tr>
+        ${r.households.map((h) => `<tr><td>${link(h)}</td><td>${who(h)}</td><td>${esc(h.status)}</td>
+          <td>${h.location_pending ? '<span class="pill warn">pending</span>' : "ok"}</td><td>${h.registered_by_me ? "✓" : ""}</td></tr>`).join("")}</table></div>`
+      : `<p class="empty">No houses issued in this ward yet.</p>`;
+    view().innerHTML = `
+    <section class="card" aria-label="Scan a house"><p class="lbl">Field survey · ഫീൽഡ് സർവേ</p>
+      <h2 style="font-size:22px">Scan the house QR sticker · വീടിന്റെ QR സ്റ്റിക്കർ സ്കാൻ ചെയ്യുക</h2>
+      <p class="mut">Open the phone camera and point it at the sticker on the wall; the house page opens. Tap <b>Register this house</b> there.
+        No signal? The form saves on the phone and sends itself later. · സിഗ്നൽ ഇല്ലെങ്കിൽ ഫോണിൽ സൂക്ഷിച്ച് പിന്നീട് അയയ്ക്കും.</p>
+      <form id="hx-lookup" class="form-row"><label>Or type the house code · അല്ലെങ്കിൽ കോഡ് ടൈപ്പ് ചെയ്യുക<input id="hx-code" autocomplete="off" autocapitalize="characters" placeholder="KL-07-045-012-0234-4" style="min-width:240px"></label>
+        <button class="btn primary" type="submit">Open</button></form></section>
+    <div class="row">
+      <section class="card grow" aria-label="My registrations"><p class="lbl">My registrations · എന്റെ രജിസ്ട്രേഷനുകൾ</p>
+        <h2 style="font-size:20px">${esc(sm.registered_total || 0)} houses · ${esc(sm.registered_today || 0)} today · ഇന്ന്</h2>${mine}</section>
+      <section class="card grow" aria-label="Ward houses"><p class="lbl">Houses in the ward · വാർഡിലെ വീടുകൾ</p>
+        ${wards.length ? `<label>Ward<select id="sv-ward">${wards.map((w) => `<option value="${esc(w.ward_id)}" ${w.ward_id === r.ward_id ? "selected" : ""}>${esc(wl(w))} (${esc(w.registered_by_me)}/${esc(w.households)})</option>`).join("")}</select></label>` : `<p class="empty">No wards in your sites yet.</p>`}
+        ${wards.length ? houses : ""}</section>
+    </div>`;
+    const sel = $("#sv-ward");
+    if (sel) sel.addEventListener("change", () => { S.svWard = sel.value; render(); });
+  }
 
   // ---------------------------------------------------------------- ward view
   async function renderWard(rid) {

@@ -30,7 +30,7 @@ from .security import Principal, current_user, require
 
 router = APIRouter(prefix="/api", tags=["households"])
 
-FIELD = ("admin", "coordinator", "asha", "doctor", "jphn", "mo")
+FIELD = ("admin", "coordinator", "asha", "doctor", "jphn", "mo", "surveyor")
 VIEW = FIELD + ("scientist", "medcol", "dso")
 MANAGERS = ("admin", "coordinator")
 GOOD_GPS_M = 50.0

@@ -248,7 +248,7 @@ class User(Base):
     __tablename__ = "app_user"
     username: Mapped[str] = mapped_column(String(60), primary_key=True)
     full_name: Mapped[str] = mapped_column(String(120))
-    role: Mapped[str] = mapped_column(String(12))     # admin coordinator scientist doctor asha ward jphn mo dso lab
+    role: Mapped[str] = mapped_column(String(12))     # admin coordinator scientist doctor asha ward jphn mo dso lab medcol surveyor
     sites: Mapped[str] = mapped_column(String(200), default="*")   # space-separated site codes or *
     password_hash: Mapped[str] = mapped_column(String(200))
     active: Mapped[bool] = mapped_column(Boolean, default=True)

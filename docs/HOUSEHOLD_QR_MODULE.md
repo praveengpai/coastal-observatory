@@ -49,13 +49,45 @@ Water quality belongs to a home, so the **household** is the unit.
 | --- | --- |
 | admin, coordinator | Upload the geography; create household and bottle batches; import NIO exports and add-on CSVs; work all queues; confirm NIO matches |
 | asha, doctor, jphn, mo | Field roles: open a household page, activate a house, capture its location, link bottles, add members, enter add-on questions; import add-on CSVs; work queues |
+| surveyor | Field data collector only (e.g. NIO field staff): see "The surveyor role" below |
 | scientist | Views households (no names), queues and ward water; imports NIO exports and lab CSVs |
 | dso | Views households (no names) and ward water |
 | medcol | Views households with names (a PII role), no field actions |
 | ward | Ward water picture only (through the dashboard's general endpoints) |
 
 Names, phones, house names and landmarks are shown only to the PII roles: admin, coordinator, doctor, asha, jphn,
-mo, medcol (the same roles that read `person_pii`).
+mo, medcol, surveyor (the same roles that read `person_pii`).
+
+### The surveyor role (field data collector)
+
+For field staff who only scan houses and collect data (NIO's field team, hired enumerators).
+
+| Surveyor CAN | Surveyor CANNOT (403) |
+| --- | --- |
+| Sign in; "Keep me signed in on this phone" is ON by default (like ASHA and JPHN) | Onboarding, ASHA roster, geography, batches, user management, device revocation for others |
+| Open the staff household page `/staff/hh/{code}` for houses in their sites (scan the QR) | Work queues, ward water, data-quality actions |
+| **Register this house**: consent, head's name / phone / house name / landmark, GPS, bottle, full survey or add-on only, offline queue | Epidemic verification, follow-ups, approvals; IDSP; queries inbox (helpdesk); programmes |
+| Link bottles, capture location, add members, add-on answers (`/api/hh/{code}/...`) | Brain, portals, dashboard summaries, records and exports (including the NIO-format download) |
+| See their own registrations and the houses of each ward in their sites, with names and phones (`GET /api/my/survey`) | Admin pages, audit log, passcodes |
+
+After sign-in the dashboard opens a single **Field survey** tab: "Scan the house QR sticker", a code box, *My
+registrations* (date, house, head, phone, form, bottle, location) and *Houses in the ward* (pick the ward). It is
+enforced on the server by an allow-list (`app/security.py` `SURVEYOR_PATHS`): a surveyor token answers only on the
+routes the field work needs, whatever the other role lists say. Scope: `sites` as for every role; `*` (recommended)
+means all wards. With site codes, the surveyor lists every ward of each LSGI that has a ward in one of those sites.
+
+Accounts in bulk (console; passwords never printed; re-running the same file changes nothing):
+
+    docker compose exec -T app python -m tools.bulk_users <<'EOF'
+    username,full_name,role,password,sites
+    nio.field01,NIO field staff 01,surveyor,a-long-password-1,*
+    nio.field02,NIO field staff 02,surveyor,a-long-password-2,*
+    EOF
+
+Username `[a-z0-9._-]{3,60}`, role from `app.security.ROLES`, password at least 10 characters, `sites` optional
+(default `*`). An existing user is updated (name, role, sites, re-activated, failed logins and lockout cleared); a
+changed password is reset and signs that user out of every device. Any invalid row: nothing is saved and the problems
+are listed. `--dry-run` checks without saving.
 
 ## 4. Flows
 
@@ -229,7 +261,7 @@ options, the MAGICS extras and the reasons are in `docs/SURVEY_OPTIONS_RATIONALE
 ## 7b. Staying signed in on the phone (device sessions)
 
 ASHAs sign in once. The sign-in screens have **"Keep me signed in on this phone / ഈ ഫോണിൽ ലോഗിൻ ആയി തുടരുക"**, ON by
-default for ASHA and JPHN (`OBS_REMEMBER_DEFAULT_ROLES`), OFF by default for admin, coordinator and the others (they
+default for ASHA, JPHN and surveyor (`OBS_REMEMBER_DEFAULT_ROLES`), OFF by default for admin, coordinator and the others (they
 can tick it). With it on (`app/ext_devices.py`, `web/auth.js`):
 - the server keeps a `device_session` row (user, device label such as "Android phone, Chrome", created, last used,
   expiry) and sets an **httpOnly, SameSite=Lax cookie** (Secure on HTTPS, path `/api/auth`) with a random token
@@ -277,7 +309,7 @@ without a password. If a phone is lost, stolen or handed over, **call MAGICS at 
 
 ### API summary
 Staff (login token): `GET /api/hh/{code}`, `POST /api/hh/{code}/register|activate|location|samples|members|addon`,
-`GET /api/survey/spec`, `GET /api/time`, `POST /api/auth/refresh|logout`, `GET /api/auth/devices`,
+`GET /api/survey/spec`, `GET /api/time`, `GET /api/my/survey` (field roles), `POST /api/auth/refresh|logout`, `GET /api/auth/devices`,
 `GET /api/admin/users/{username}/devices`, `POST /api/admin/users/{username}/devices/revoke-all`,
 `POST /api/bottles/decode`, `GET|POST /api/bottles/batches`, `GET|POST /api/households/batches`,
 `GET /api/geo`, `POST /api/geo/upload`, `POST /api/import/addon|nio|lab`, `GET /api/queues`,

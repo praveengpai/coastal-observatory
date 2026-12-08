@@ -12,7 +12,7 @@
   const $ = (s, el) => (el || document).querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const QKEY = "obs_reg_queue", SPEC_KEY = "obs_survey_spec", DKEY = (code) => "obs_reg_draft:" + code;
-  const GPS_WINDOW_MS = 20000, GOOD_M = 50, FIELD_ROLES = ["admin", "coordinator", "asha", "doctor", "jphn", "mo"];
+  const GPS_WINDOW_MS = 20000, GOOD_M = 50, FIELD_ROLES = ["admin", "coordinator", "asha", "doctor", "jphn", "mo", "surveyor"];
 
   // ------------------------------------------------------------ text
   const T = {

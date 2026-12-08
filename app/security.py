@@ -16,8 +16,9 @@ from .models import User
 ITERATIONS = 310_000
 ROLES = ("admin", "coordinator", "scientist", "doctor", "asha", "ward",
          "jphn", "mo", "dso", "lab",          # IDSP: JPHN / JHI, PHC medical officer, District Surveillance Officer, lab
-         "medcol")                            # medical college Family Adoption Programme: camps and follow-up
-PII_ROLES = {"admin", "coordinator", "doctor", "asha", "jphn", "mo", "medcol"}
+         "medcol",                            # medical college Family Adoption Programme: camps and follow-up
+         "surveyor")                          # field data collector (e.g. NIO field staff): scan, register, link bottles
+PII_ROLES = {"admin", "coordinator", "doctor", "asha", "jphn", "mo", "medcol", "surveyor"}
 MAX_FAILED = 50 if config.DEMO_MODE else 5     # demo: shared training logins, many people typing at once
 LOCK_MINUTES = 15
 
@@ -96,9 +97,28 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> Principal:
         if not session_ok(db, sid):
             raise HTTPException(401, "Signed out on this device. Please sign in again.")
     request.state.username = user.username
+    if user.role == "surveyor" and _route_path(request) not in SURVEYOR_PATHS:
+        raise HTTPException(403, "Your role cannot open this page.")
     if user.role == "asha" and request.url.path not in PASSWORD_CHANGE_PATHS and _must_change(db, user.username):
         raise HTTPException(403, "Change your one-time password first (Dashboard: first sign-in).")
     return Principal(user.username, user.role, user.sites, sid if isinstance(sid, int) else None)
+
+
+# The surveyor (field data collector) answers ONLY on these routes, whatever role lists elsewhere say: sign-in
+# housekeeping, the staff household page (open, register, activate, location, bottle, members, add-on), the survey
+# spec and "my survey work". Everything else (onboarding, users, queues, epidemic, IDSP, programmes, brain, portals,
+# exports, admin) is 403 for this role. Paths are FastAPI route templates.
+SURVEYOR_PATHS = {
+    "/api/me", "/api/onboarding/account", "/api/onboarding/password", "/api/auth/devices", "/api/portal/me",
+    "/api/hh/{code}", "/api/hh/{code}/register", "/api/hh/{code}/activate", "/api/hh/{code}/location",
+    "/api/hh/{code}/samples", "/api/hh/{code}/members", "/api/hh/{code}/addon", "/api/bottles/decode",
+    "/api/survey/spec", "/api/time", "/api/my/survey",
+}
+
+
+def _route_path(request: Request) -> str:
+    route = request.scope.get("route")
+    return getattr(route, "path", None) or request.url.path
 
 
 # A roster-made account signs in with a one-time password; until it is changed only these paths answer.

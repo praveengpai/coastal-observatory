@@ -295,3 +295,96 @@ def _commit(db: Session, iid: str, hh, p: Principal, row: AddonResponse) -> dict
             return done
         raise
     return _summary(db, hh, p, row, duplicate=False)
+
+
+# ------------------------------------------------------------------ the collector's own work (surveyor landing)
+
+MY_SURVEY_LIMIT = 300
+
+
+def _scope_wards(db: Session, p: Principal) -> set[int] | None:
+    """Wards this field user may list. sites "*" -> None (all wards). Otherwise every ward of each LSGI that has a
+    ward in one of the user's sites (a site usually covers part of a panchayat; the collector works the whole LSGI).
+    An ASHA with assigned wards is further limited to them (onboarding_scope)."""
+    from .models import GeoWard
+    from .onboarding_scope import ward_scope
+    wards = None
+    if p.sites is not None:
+        lsgis = {l for (l,) in db.query(GeoWard.lsgi_id).filter(GeoWard.site_code.in_(list(p.sites) or [""]))}
+        wards = {w for (w,) in db.query(GeoWard.id).filter(GeoWard.lsgi_id.in_(list(lsgis) or [-1]))}
+    asha = ward_scope(db, p)
+    if asha is not None:
+        wards = asha if wards is None else wards & asha
+    return wards
+
+
+@router.get("/api/my/survey")
+def my_survey(ward_id: int | None = None, p: Principal = Depends(require(*FIELD)), db: Session = Depends(get_db)):
+    """A field collector's landing: the houses I registered (newest first) and the houses of one ward in my scope,
+    with names and phones (field roles are PII roles; they collect them). ?ward_id= picks the ward; default is the
+    ward of my latest registration, else the first ward with houses."""
+    from .models import Household, HouseholdPII
+    from .onboarding_scope import hh_ward
+    from .queues import ward_label
+    scope = _scope_wards(db, p)
+
+    def visible(h) -> bool:
+        if h.site_code and not p.can_see_site(h.site_code):
+            return False
+        return scope is None or hh_ward(h) in scope
+
+    def pii(code):
+        hp = db.get(HouseholdPII, code) if p.pii else None
+        return {"head_name": hp.head_name if hp else None, "house_name": hp.house_name if hp else None,
+                "phone": hp.phone if hp else None} if p.pii else {}
+
+    def disp(code):
+        return ids.display_household(code) if ids.parse_household(code) else code
+
+    rows = (db.query(AddonResponse).filter(AddonResponse.collector == p.username)
+            .order_by(AddonResponse.collected_on.desc(), AddonResponse.id.desc()).limit(MY_SURVEY_LIMIT).all())
+    hh_by = {h.hh_id: h for h in db.query(Household).filter(Household.hh_id.in_([r.hh_id for r in rows] or [""]))}
+    mine = []
+    for r in rows:
+        h = hh_by.get(r.hh_id)
+        meta = (r.data or {}).get("visit", {})
+        b = meta.get("bottle") or {}
+        mine.append({"code": r.hh_id, "display": disp(r.hh_id), "collected_on": r.collected_on.isoformat()
+                     if r.collected_on else None, "consent": r.consent, "mode": r.mode,
+                     "form_scope": meta.get("form_scope") or ("refused" if r.consent is False else None),
+                     "bottle": b.get("display") or b.get("code"), "ward_id": hh_ward(h) if h else None,
+                     "location_pending": location_pending(h) if h else None, **pii(r.hh_id)})
+    by_me = {r.hh_id for r in rows}
+
+    q = db.query(Household)
+    if scope is not None:
+        q = q.filter(Household.current_ward_id.in_(scope) |
+                     (Household.current_ward_id.is_(None) & Household.issued_ward_id.in_(scope)))
+    else:
+        q = q.filter(Household.current_ward_id.isnot(None) | Household.issued_ward_id.isnot(None))
+    hhs = [h for h in q.all() if visible(h)]
+    counts: dict[int, dict] = {}
+    for h in hhs:
+        c = counts.setdefault(hh_ward(h), {"households": 0, "active": 0, "registered_by_me": 0})
+        c["households"] += 1
+        c["active"] += (h.status or "active") == "active"
+        c["registered_by_me"] += h.hh_id in by_me
+    wards = sorted(({**ward_label(db, w), **c} for w, c in counts.items()),
+                   key=lambda w: (w["lsgi_name"] or "", w["ward_no"] or "", w["ward_id"] or 0))
+    if ward_id is not None and ward_id not in counts:
+        raise HTTPException(403, "This ward is outside your sites.")
+    sel = ward_id
+    if sel is None:
+        sel = next((m["ward_id"] for m in mine if m["ward_id"] in counts), None)
+    if sel is None and wards:
+        sel = wards[0]["ward_id"]
+    houses = []
+    for h in sorted((h for h in hhs if hh_ward(h) == sel), key=lambda h: h.hh_id):
+        houses.append({"code": h.hh_id, "display": disp(h.hh_id), "status": h.status or "active",
+                       "sticker_status": h.sticker_status, "location_pending": location_pending(h),
+                       "registered_by_me": h.hh_id in by_me, **pii(h.hh_id)})
+    today = date.today().isoformat()
+    return {"username": p.username, "pii": p.pii, "wards": wards, "ward_id": sel, "households": houses,
+            "mine": mine, "summary": {"registered_total": len(by_me),
+                                      "registered_today": len({m["code"] for m in mine if m["collected_on"] == today}),
+                                      "refused": sum(1 for m in mine if m["consent"] is False)}}
