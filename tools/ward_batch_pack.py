@@ -34,10 +34,21 @@ PANCHAYATS = {
     },
 }
 
-COLS, ROWS = 4, 12
-LW, LH = 48 * mm, 24 * mm
-X0 = (A4[0] - COLS * LW) / 2
-Y_TOP = A4[1] - (A4[1] - ROWS * LH) / 2
+# Novajet MPL sheets: name -> (columns, rows, label width mm, label height mm)
+SHEETS = {"48L": (4, 12, 48, 24), "56L": (4, 14, 48, 20), "24L": (3, 8, 64, 34)}
+COLS, ROWS, LW, LH, X0, Y_TOP = 0, 0, 0.0, 0.0, 0.0, 0.0
+
+
+def use_sheet(name):
+    """Switch the label grid (labels butt-joined, grid centred on A4)."""
+    global COLS, ROWS, LW, LH, X0, Y_TOP
+    COLS, ROWS, w, h = SHEETS[name]
+    LW, LH = w * mm, h * mm
+    X0 = (A4[0] - COLS * LW) / 2
+    Y_TOP = A4[1] - (A4[1] - ROWS * LH) / 2
+
+
+use_sheet("48L")
 
 
 def cell(col, row):
@@ -76,51 +87,67 @@ def guides(c, outline):
 
 
 def house_label(c, x, y, code, tag, ward_no, ward_name):
-    q = 21 * mm
+    big = LH >= 30 * mm
+    q = LH - 3 * mm
     pad = (LH - q) / 2
     draw_qr(c, f"HTTPS://KCOH.IN/H/{code}", x + 1.2 * mm, y + pad, q)
-    tx = x + 1.2 * mm + q + 1.2 * mm
-    top = y + LH - 4.2 * mm
-    c.setFont("Helvetica-Bold", 7.5 if tag == "SCAN ME" else 6.2)
+    tx = x + 1.2 * mm + q + 1.5 * mm
+    top = y + LH - (5.5 if big else 4.2) * mm
+    c.setFont("Helvetica-Bold", (9 if big else 7.5) if tag == "SCAN ME" else (7.5 if big else 6.2))
     c.drawString(tx, top, tag)
-    c.setFont("Helvetica", 5.6)
-    c.drawString(tx, top - 3.0 * mm, f"Ward {ward_no}")
-    c.drawString(tx, top - 5.6 * mm, ward_name[:14])
+    c.setFont("Helvetica", 7 if big else 5.6)
+    c.drawString(tx, top - (4 if big else 3.0) * mm, f"Ward {ward_no}")
+    c.drawString(tx, top - (7.2 if big else 5.6) * mm, ward_name[:14])
     disp = ids.display_household(code)            # KL-07-036-011-0007-0
-    c.setFont("Courier-Bold", 6.2)
-    c.drawString(tx, y + 5.0 * mm, disp[:9])      # KL-07-036
-    c.drawString(tx, y + 2.2 * mm, disp[10:])     # 011-0007-0
+    c.setFont("Courier-Bold", 7.6 if big else 6.2)
+    c.drawString(tx, y + (6.8 if big else 5.0) * mm, disp[:9])      # KL-07-036
+    c.drawString(tx, y + (3.2 if big else 2.2) * mm, disp[10:])     # 011-0007-0
 
 
 def bottle_label(c, x, y, code, tag, place):
-    bc = Code128(code, barWidth=0.33 * mm, barHeight=10 * mm, humanReadable=False, quiet=False)
+    bh = LH - 14 * mm                              # 10 mm on 24 mm labels, 6 mm on 20 mm labels
+    bh = max(bh, 7 * mm)
+    bc = Code128(code, barWidth=0.33 * mm, barHeight=bh, humanReadable=False, quiet=False)
     bx = x + (LW - bc.width) / 2
-    bc.drawOn(c, bx, y + LH - 12.5 * mm)
+    bc.drawOn(c, bx, y + LH - 2.2 * mm - bh)
     c.setFont("Helvetica-Bold", 9.5)
-    c.drawCentredString(x + LW / 2, y + 6.8 * mm, ids.display_bottle(code))
+    c.drawCentredString(x + LW / 2, y + LH - 2.2 * mm - bh - 3.9 * mm, ids.display_bottle(code))
     c.setFont("Helvetica-Bold" if tag == "BOTTLE" else "Helvetica", 5.6)
-    c.drawCentredString(x + LW / 2, y + 2.6 * mm, f"{tag}  ·  {place} water 2026")
+    c.drawCentredString(x + LW / 2, y + 1.6 * mm, f"{tag}  ·  {place} water 2026")
 
 
-def house_sheets(path, p, per_ward, outline):
+def house_sheets(path, p, per_ward, outline, sheet="48L"):
+    """48L: each house's 3 copies stacked in a column (16 houses a sheet).
+    24L: each row of 3 labels is one house (8 houses a sheet; a ward starts on a new sheet)."""
+    use_sheet(sheet)
     c = canvas.Canvas(path, pagesize=A4)
     c.setTitle(f"{p['name']} house QR stickers")
     rows = []
+    tags = ("SCAN ME", "SLIP COPY", "REGISTER COPY")
+    per_sheet = (COLS // 3) * ROWS if COLS == 3 else COLS * (ROWS // 3)
     for wi, wname in enumerate(p["wards"], start=1):
-        guides(c, outline)
         for h in range(1, per_ward + 1):
+            k0 = (h - 1) % per_sheet
+            if k0 == 0:
+                if h > 1:
+                    c.showPage()
+                guides(c, outline)
             code = ids.make_household(p["district"], p["lsgi"], wi, h)
-            col, block = (h - 1) // 4, (h - 1) % 4
-            for k, tag in enumerate(("SCAN ME", "SLIP COPY", "REGISTER COPY")):
-                x, y = cell(col, block * 3 + k)
+            for k, tag in enumerate(tags):
+                if COLS == 3:
+                    x, y = cell(k, k0)
+                else:
+                    x, y = cell(k0 // 4, (k0 % 4) * 3 + k)
                 house_label(c, x, y, code, tag, wi, wname)
             rows.append(("house", wi, wname, h, code, ids.display_household(code)))
         c.showPage()
     c.save()
+    use_sheet("48L")
     return rows
 
 
-def bottle_sheets(path, p, first, count, outline):
+def bottle_sheets(path, p, first, count, outline, sheet="48L"):
+    use_sheet(sheet)
     c = canvas.Canvas(path, pagesize=A4)
     c.setTitle(f"{p['name']} bottle barcodes")
     rows = []
@@ -139,6 +166,7 @@ def bottle_sheets(path, p, first, count, outline):
         rows.append(("bottle", "", "", first + i, code, ids.display_bottle(code)))
     c.showPage()
     c.save()
+    use_sheet("48L")
     return rows
 
 
@@ -189,6 +217,8 @@ def main(argv=None):
     ap.add_argument("--houses-per-ward", type=int, default=16)
     ap.add_argument("--bottle-first", type=int, required=True)
     ap.add_argument("--bottle-count", type=int, required=True)
+    ap.add_argument("--qr-sheet", default="48L", choices=sorted(SHEETS))
+    ap.add_argument("--bottle-sheet", default="48L", choices=sorted(SHEETS))
     ap.add_argument("--sheet-rows", type=int, default=10, help="rows on each ward's sampling sheet (one page)")
     ap.add_argument("--out", default="batch_pack")
     ap.add_argument("--outline", action="store_true", help="draw grey label outlines (for a plain-paper test print)")
@@ -196,8 +226,8 @@ def main(argv=None):
     p = PANCHAYATS[a.panchayat]
     os.makedirs(a.out, exist_ok=True)
     sfx = "_TEST_outline" if a.outline else ""
-    rows = house_sheets(os.path.join(a.out, f"House_QR_sheets{sfx}.pdf"), p, a.houses_per_ward, a.outline)
-    rows += bottle_sheets(os.path.join(a.out, f"Bottle_sheets{sfx}.pdf"), p, a.bottle_first, a.bottle_count, a.outline)
+    rows = house_sheets(os.path.join(a.out, f"House_QR_sheets_{a.qr_sheet}{sfx}.pdf"), p, a.houses_per_ward, a.outline, a.qr_sheet)
+    rows += bottle_sheets(os.path.join(a.out, f"Bottle_sheets_{a.bottle_sheet}{sfx}.pdf"), p, a.bottle_first, a.bottle_count, a.outline, a.bottle_sheet)
     if not a.outline:
         register(os.path.join(a.out, "Ward_sampling_sheets.pdf"), p, a.houses_per_ward, a.sheet_rows)
         with open(os.path.join(a.out, "batch_codes.csv"), "w", newline="", encoding="utf-8") as f:
