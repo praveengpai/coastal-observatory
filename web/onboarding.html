@@ -18,6 +18,9 @@
   .onb-grid label.onb-check{flex-direction:row;align-items:center;gap:8px}
   .onb-grid label.onb-check input{min-height:auto;width:auto}
   .onb-note{font-size:12px;color:#5B6B70}
+  .onb-check{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-weight:600}
+  .onb-check input{width:auto;min-height:auto}
+  .onb-creds th{text-align:left;padding-right:12px;font-weight:600}
 </style>
 </head>
 <body class="hhp">
@@ -112,6 +115,9 @@
       <input type="file" id="asha-file" accept=".csv,text/csv">
       <button class="btn" type="button" id="asha-upload" data-i="upload">Upload</button>
     </div>
+    <label class="onb-check"><input type="checkbox" id="asha-replace"> <span data-i="asha_replace">This file is the full roster for these wards (replace existing assignments)</span></label>
+    <p class="onb-note" data-i="asha_replace_help">Ticked: in every ward named in the file, ASHAs not in the file are removed from that ward; a username whose phone changed is treated as a new person (password reset, signed out on all devices); ASHAs left with no ward are deactivated. If any row has a problem, nothing is changed.</p>
+    <div id="asha-summary"></div>
     <div id="asha-creds"></div>
     <div id="asha-errors"></div>
     <h3 data-i="asha_list">Assignments</h3>

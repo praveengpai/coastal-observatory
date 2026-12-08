@@ -51,7 +51,7 @@ HOUSES_PER_WARD = 15
 TRY_REGISTER_WARDS = (11, 14)          # demo ASHAs' wards: issued stickers left unregistered for the registration flow
 TRY_REGISTER_PER_WARD = 6
 # 2025 ward names, numbered 1-16 (laid out north -> south along the strip for the demo)
-WARDS = ["Kadappuram", "Mayabazar", "Chathangad", "FHC", "Panchayath", "Thamaravattom", "High School", "Aniyil",
+WARDS = ["Kadappuram", "Mayabazar", "Chathangad", "FHC", "Panchayat", "Thamaravattom", "High School", "Aniyil",
          "Market Road", "Moorippadam", "Church", "Nethaji", "Village", "Vachakkal West", "Illathupady West",
          "Kannuppillakkettu"]
 LOW_LYING = {6, 10, 14, 16}           # canal-side / low-lying wards: more contamination

@@ -28,7 +28,7 @@ from app import ids
 PANCHAYATS = {
     "edavanakkad": {
         "name": "Edavanakkad", "district": 7, "lsgi": 36,
-        "wards": ["Kadappuram", "Mayabazar", "Chathangad", "FHC", "Panchayath", "Thamaravattom", "High School",
+        "wards": ["Kadappuram", "Mayabazar", "Chathangad", "FHC", "Panchayat", "Thamaravattom", "High School",
                   "Aniyil", "Market Road", "Moorippadam", "Church", "Nethaji", "Village", "Vachakkal West",
                   "Illathupady West", "Kannuppillakkettu"],
     },

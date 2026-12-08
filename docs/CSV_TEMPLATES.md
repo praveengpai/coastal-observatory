@@ -113,3 +113,40 @@ The ASHA roster upload (Onboarding → ASHA) accepts two optional columns, `user
   characters) and is NOT forced to change it. One person covering two wards: repeat the same username.
 - Re-uploading with a new password for an existing username resets that password.
 - Keep this file private (it holds passwords). Do not commit it.
+
+## ASHA roster: replace mode (the file is the full roster for its wards)
+
+Use this to correct who covers which ward. Onboarding → **ASHA roster** tab → choose the CSV → tick
+**"This file is the full roster for these wards (replace existing assignments)"** (Malayalam: "ഈ ഫയൽ ഈ
+വാർഡുകളുടെ മുഴുവൻ ആശ പട്ടികയാണ്…") → **Upload** → confirm. API: `POST /api/onboarding/asha/upload` with
+`mode=replace` as a form field or query parameter (default `mode=add` behaves exactly as before).
+
+Same columns as above (`username` and `password` recommended):
+
+    lsgd_code,ward_no,ward_name,asha_name,asha_phone,role,username,password
+    G07036,4,FHC,<name>,<10-digit phone>,primary,asha04,<10+ characters>
+    G07036,5,Panchayat,<name>,<10-digit phone>,primary,asha05,<10+ characters>
+
+What happens, for every ward named in the file (other wards are not touched):
+
+- ASHA assignments in that ward that are not in the file are ended. They move to the assignment history
+  (reason `replaced`) and each one is written to the geography change log.
+- Existing usernames take the row's name and phone. If another ASHA account still holds that phone, the phone
+  is cleared there (logged as `asha_phone_moved`): one phone, one account.
+- A username whose phone differs from before is treated as a **new person**: the password is reset (to the
+  file's `password`, or a new one-time password shown once), failed sign-ins are cleared, and every device
+  sign-in of that username is revoked, so the previous holder is signed out everywhere.
+- `ward_name` / `ward_name_ml` correct the ward's name (logged as `ward_edit`), e.g. Panchayath → Panchayat.
+- ASHA accounts left with no ward anywhere are not deleted. They are deactivated (cannot sign in, devices
+  signed out); Geography changes → reactivate brings one back.
+- All or nothing: if any row has a problem (bad phone, unknown ward, one phone given for two usernames…),
+  nothing is changed and the problem rows are listed. Fix them and upload the whole file again.
+- Uploading the same file twice is safe: the second upload changes nothing.
+
+The response (and the yellow "Roster replaced" box on the page) lists: assignments added, assignments ended
+(username + ward), names changed, phones changed, new person on an existing username, passwords reset, device
+sign-ins revoked, accounts deactivated, ward names corrected. New accounts' one-time passwords appear below it
+as before.
+
+The Geography → wards CSV also corrects names of existing wards (a blank name never wipes one); each rename is
+logged and listed in `wards_renamed`.

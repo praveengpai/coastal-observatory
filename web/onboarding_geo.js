@@ -37,7 +37,7 @@
       ward_edit: "Ward edited", ward_added: "Ward added", ward_deactivate: "Ward deactivated", ward_reactivate: "Ward reactivated",
       ward_retired: "Ward retired", ward_created: "Ward created", set_created: "Ward set created", set_applied: "Ward set applied",
       set_cancelled: "Ward set cancelled", asha_assigned: "ASHA assigned", asha_change: "ASHA assignment changed",
-      asha_removed: "ASHA assignment removed", asha_deactivated: "ASHA deactivated", asha_reactivated: "ASHA reactivated",
+      asha_removed: "ASHA assignment removed", asha_person_changed: "New person on ASHA username", asha_phone_moved: "ASHA phone moved to another account", asha_deactivated: "ASHA deactivated", asha_reactivated: "ASHA reactivated",
       ward_review_resolved: "Ward review settled",
     },
     ml: {
@@ -69,7 +69,7 @@
       ward_edit: "വാർഡ് മാറ്റി", ward_added: "വാർഡ് ചേർത്തു", ward_deactivate: "വാർഡ് നിർത്തി", ward_reactivate: "വാർഡ് വീണ്ടും തുടങ്ങി",
       ward_retired: "വാർഡ് നിർത്തലാക്കി", ward_created: "വാർഡ് ഉണ്ടാക്കി", set_created: "വാർഡ് സെറ്റ് ഉണ്ടാക്കി", set_applied: "വാർഡ് സെറ്റ് നടപ്പാക്കി",
       set_cancelled: "വാർഡ് സെറ്റ് റദ്ദാക്കി", asha_assigned: "ആശയെ നിയോഗിച്ചു", asha_change: "ആശ ചുമതല മാറ്റി",
-      asha_removed: "ആശ ചുമതല നീക്കി", asha_deactivated: "ആശയെ നിർത്തി", asha_reactivated: "ആശയെ വീണ്ടും തുടങ്ങി",
+      asha_removed: "ആശ ചുമതല നീക്കി", asha_person_changed: "ആശ യൂസർനെയിമിൽ പുതിയ ആൾ", asha_phone_moved: "ആശയുടെ ഫോൺ മറ്റൊരു അക്കൗണ്ടിലേക്ക് മാറ്റി", asha_deactivated: "ആശയെ നിർത്തി", asha_reactivated: "ആശയെ വീണ്ടും തുടങ്ങി",
       ward_review_resolved: "വാർഡ് പരിശോധന പൂർത്തിയായി",
     },
   };

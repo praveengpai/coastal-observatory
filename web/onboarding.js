@@ -18,6 +18,12 @@
       ward_one: "Add or update one ward", ward_save: "Save ward", ward_csv: "Upload wards (CSV)", dl_template: "Download template",
       upload: "Upload", asha_h: "ASHA roster",
       asha_help: "Columns: lsgd_code (or lsgi_no), ward_no, ward_name, asha_name, asha_phone, role (primary or backup). New ASHAs get an account (username asha + phone) and a one-time password shown only once below.",
+      asha_replace: "This file is the full roster for these wards (replace existing assignments)",
+      asha_replace_help: "Ticked: in every ward named in the file, ASHAs not in the file are removed from that ward; a username whose phone changed is treated as a new person (password reset, signed out on all devices); ASHAs left with no ward are deactivated. If any row has a problem, nothing is changed.",
+      replace_confirm: "Replace the ASHA assignments of every ward in this file?", not_applied: "Nothing was changed: fix the rows below and upload again.",
+      rs_h: "Roster replaced", rs_added: "Assignments added", rs_ended: "Assignments ended", rs_renamed: "Names changed",
+      rs_rephoned: "Phones changed", rs_pw: "Passwords reset", rs_sess: "Device sign-ins revoked", rs_deact: "Accounts deactivated (no ward left)",
+      rs_wards: "Ward names corrected", rs_person: "New person on an existing username",
       asha_list: "Assignments", fields_h: "Custom fields", fields_help: "New fields appear on these forms and in the CSV templates from now on.",
       entity: "For", e_camp: "Camp", e_ward: "Ward", e_asha: "ASHA", e_household: "Household", key: "Key (a-z, 0-9, _)",
       label_en: "Label (English)", label_ml: "Label (Malayalam)", type: "Type", options: "Options (for select, comma-separated)",
@@ -45,6 +51,12 @@
       ward_one: "ഒരു വാർഡ് ചേർക്കുക / മാറ്റുക", ward_save: "വാർഡ് സേവ് ചെയ്യുക", ward_csv: "വാർഡുകൾ അപ്‌ലോഡ് (CSV)", dl_template: "ടെംപ്ലേറ്റ് ഡൗൺലോഡ്",
       upload: "അപ്‌ലോഡ്", asha_h: "ആശ പട്ടിക",
       asha_help: "കോളങ്ങൾ: lsgd_code (അല്ലെങ്കിൽ lsgi_no), ward_no, ward_name, asha_name, asha_phone, role (primary / backup). പുതിയ ആശമാർക്ക് അക്കൗണ്ടും ഒറ്റത്തവണ പാസ്‌വേഡും ലഭിക്കും; അത് താഴെ ഒരിക്കൽ മാത്രം കാണിക്കും.",
+      asha_replace: "ഈ ഫയൽ ഈ വാർഡുകളുടെ മുഴുവൻ ആശ പട്ടികയാണ് (നിലവിലെ ചുമതലകൾ മാറ്റിസ്ഥാപിക്കുക)",
+      asha_replace_help: "ടിക്ക് ചെയ്താൽ: ഫയലിലുള്ള ഓരോ വാർഡിലും ഫയലിൽ ഇല്ലാത്ത ആശമാരെ ആ വാർഡിൽ നിന്ന് നീക്കും; ഫോൺ മാറിയ യൂസർനെയിം പുതിയ ആളായി കണക്കാക്കും (പാസ്‌വേഡ് പുതുക്കും, എല്ലാ ഉപകരണങ്ങളിൽ നിന്നും സൈൻ ഔട്ട്); ഒരു വാർഡും ഇല്ലാതാകുന്ന ആശമാരുടെ അക്കൗണ്ട് നിർത്തും. ഏതെങ്കിലും വരിയിൽ പ്രശ്നമുണ്ടെങ്കിൽ ഒന്നും മാറ്റില്ല.",
+      replace_confirm: "ഈ ഫയലിലെ എല്ലാ വാർഡുകളുടെയും ആശ ചുമതലകൾ മാറ്റിസ്ഥാപിക്കണോ?", not_applied: "ഒന്നും മാറ്റിയിട്ടില്ല: താഴെയുള്ള വരികൾ ശരിയാക്കി വീണ്ടും അപ്‌ലോഡ് ചെയ്യുക.",
+      rs_h: "ആശ പട്ടിക മാറ്റിസ്ഥാപിച്ചു", rs_added: "ചേർത്ത ചുമതലകൾ", rs_ended: "അവസാനിപ്പിച്ച ചുമതലകൾ", rs_renamed: "പേര് മാറ്റിയവർ",
+      rs_rephoned: "ഫോൺ മാറ്റിയവർ", rs_pw: "പാസ്‌വേഡ് പുതുക്കിയവർ", rs_sess: "റദ്ദാക്കിയ ഉപകരണ സൈൻ-ഇന്നുകൾ", rs_deact: "നിർത്തിയ അക്കൗണ്ടുകൾ (വാർഡ് ഇല്ല)",
+      rs_wards: "തിരുത്തിയ വാർഡ് പേരുകൾ", rs_person: "നിലവിലെ യൂസർനെയിമിൽ പുതിയ ആൾ",
       asha_list: "ചുമതലകൾ", fields_h: "അധിക ഫീൽഡുകൾ", fields_help: "പുതിയ ഫീൽഡുകൾ ഇനി മുതൽ ഫോമുകളിലും CSV ടെംപ്ലേറ്റുകളിലും വരും.",
       entity: "ഏതിന്", e_camp: "ക്യാമ്പ്", e_ward: "വാർഡ്", e_asha: "ആശ", e_household: "വീട്", key: "കീ (a-z, 0-9, _)",
       label_en: "ലേബൽ (ഇംഗ്ലീഷ്)", label_ml: "ലേബൽ (മലയാളം)", type: "തരം", options: "ഓപ്ഷനുകൾ (കോമ ഇട്ട്)",
@@ -297,12 +309,30 @@
     } catch (err) { flash(err.message, true); }
   });
 
-  async function uploadFile(inputSel, url) {
+  async function uploadFile(inputSel, url, extra) {
     const file = $(inputSel).files[0];
     if (!file) { flash(t("choose_file"), true); return null; }
     const fd = new FormData();
     fd.append("file", file);
+    Object.entries(extra || {}).forEach(([k, v]) => fd.append(k, v));
     return api(url, { method: "POST", body: fd });
+  }
+  function replaceSummary(r) {
+    if (r.mode !== "replace" || !r.applied) return "";
+    const list = (xs, f) => xs.length ? xs.map(f).map(esc).join(", ") : t("none");
+    const rows = [
+      [t("rs_added"), r.assignments_added],
+      [t("rs_ended"), list(r.assignments_ended, (a) => `${a.username} (${t("ward")} ${Number(a.ward_no)})`)],
+      [t("rs_renamed"), list(r.users_renamed, (u) => `${u.username}: ${u.from || ""} → ${u.to}`)],
+      [t("rs_rephoned"), list(r.users_rephoned, (u) => u)],
+      [t("rs_person"), list(r.person_changed, (u) => u)],
+      [t("rs_pw"), list(r.passwords_reset, (u) => u)],
+      [t("rs_sess"), r.sessions_revoked],
+      [t("rs_deact"), list(r.deactivated, (u) => u)],
+      [t("rs_wards"), list(r.wards_renamed, (w) => `${Number(w.ward_no)}: ${w.from || ""} → ${w.to}`)],
+    ];
+    return `<div class="onb-creds"><h3>${esc(t("rs_h"))}</h3><table><tbody>` +
+      rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${typeof v === "number" ? v : v}</td></tr>`).join("") + "</tbody></table></div>";
   }
   $("#ward-upload").addEventListener("click", async () => {
     const lid = $("#geo-lsgi").value;
@@ -316,9 +346,13 @@
   });
   $("#asha-upload").addEventListener("click", async () => {
     try {
-      const r = await uploadFile("#asha-file", "/api/onboarding/asha/upload");
+      const replace = $("#asha-replace").checked;
+      if (replace && !window.confirm(t("replace_confirm"))) return;
+      const r = await uploadFile("#asha-file", "/api/onboarding/asha/upload", replace ? { mode: "replace" } : null);
       if (!r) return;
-      flash(`${t("saved")}: ${r.accounts_created} new, ${r.accounts_updated} updated, ${r.assignments} assignments`);
+      if (r.mode === "replace" && !r.applied) flash(t("not_applied"), true);
+      else flash(`${t("saved")}: ${r.accounts_created} new, ${r.accounts_updated} updated, ${r.assignments} assignments`);
+      $("#asha-summary").innerHTML = replaceSummary(r);
       errorTable("#asha-errors", r.errors);
       $("#asha-creds").innerHTML = !r.credentials.length ? "" :
         `<div class="onb-creds"><h3>${esc(t("creds_h"))}</h3><p>${esc(t("creds_note"))}</p><table><thead><tr><th>${t("name")}</th><th>${t("username")}</th><th>${t("password")}</th></tr></thead><tbody>` +

@@ -9,7 +9,7 @@ import datetime as dt
 from datetime import date
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -22,7 +22,7 @@ from .onboarding_core import (OnboardingError, active_fields, active_ward, add_l
                               custom_values, find_lsgi, initial_password, lsgd_code_of, lsgd_to_lsgi,
                               normalise_phone, pad, save_custom, upsert_ward)
 from .onboarding_models import CUSTOM_ENTITIES, AshaProfile, AshaWard, CustomField, OnbEvent
-from .onboarding_geo import end_assignment, log as geo_log, refresh_user_sites, sync_ward_contact
+from .onboarding_geo import edit_ward, end_assignment, log as geo_log, refresh_user_sites, sync_ward_contact
 from .onboarding_scope import hh_ward, ward_scope
 from .queues import latest_result, location_pending, ward_label
 from .security import Principal, current_user, hash_password, require, verify_password
@@ -377,7 +377,7 @@ async def upload_wards(lsgi_id: int, file: UploadFile = File(...), p: Principal 
     if "ward_no" not in reader.fieldnames:
         raise HTTPException(422, "Missing column: ward_no")
     added = updated = 0
-    errors = []
+    errors, renamed = [], []
     for i, row in enumerate(reader, start=2):
         if not any((v or "").strip() for v in row.values() if isinstance(v, str)):
             continue
@@ -386,17 +386,25 @@ async def upload_wards(lsgi_id: int, file: UploadFile = File(...), p: Principal 
             errors += [{"row": i, **e} for e in errs]
             continue
         try:
+            before = active_ward(db, l.id, pad(_g(row, "ward_no"), 3, "ward_no"))
+            old_names = (before.name_en, before.name_ml) if before else None
             w, created = upsert_ward(db, l, _g(row, "ward_no"), _g(row, "ward_name_en"), _g(row, "ward_name_ml"),
                                      _g(row, "site_code"))
         except OnboardingError as exc:
             errors.append({"row": i, "field": "site_code" if "site" in str(exc) else "ward_no", "message": str(exc)})
             continue
+        if old_names and old_names != (w.name_en, w.name_ml):       # a corrected name on an existing ward
+            changes = {k: [o, n] for k, o, n in zip(("name_en", "name_ml"), old_names, (w.name_en, w.name_ml))
+                       if o != n}
+            geo_log(db, p.username, "ward_edit", ward_id=w.id, via="wards_csv", **changes)
+            renamed.append({"ward_no": w.ward_no, **changes})
         save_custom(db, "ward", w.id, vals)
         added += created
         updated += not created
     _refresh_households(db)
     db.commit()
-    return {"lsgi_id": l.id, "wards_added": added, "wards_updated": updated, "errors": errors}
+    return {"lsgi_id": l.id, "wards_added": added, "wards_updated": updated, "wards_renamed": renamed,
+            "errors": errors}
 
 
 class PublicOk(BaseModel):
@@ -428,15 +436,40 @@ def set_asha_public(ward_id: int, body: PublicOk, p: Principal = Depends(require
 ROLES_IN_WARD = ("primary", "backup")
 
 
+REPLACE_MODES = ("add", "replace")
+
+
 @router.post("/api/onboarding/asha/upload")
-async def upload_asha_roster(file: UploadFile = File(...), p: Principal = Depends(require(*MANAGERS)),
-                             db: Session = Depends(get_db)):
+async def upload_asha_roster(file: UploadFile = File(...), mode: str | None = Query(None),
+                             mode_form: str | None = Form(None, alias="mode"),
+                             p: Principal = Depends(require(*MANAGERS)), db: Session = Depends(get_db)):
     """ASHA roster CSV. New accounts get a random initial password, returned ONCE in `credentials`
-    (only its hash is stored) and flagged must_change_password."""
-    return import_roster(db, p, _read_csv(await file.read(MAX_UPLOAD + 1)))
+    (only its hash is stored) and flagged must_change_password.
+
+    mode=replace (query parameter or form field): the file is the full roster for every ward it names. ASHA
+    assignments in those wards that are not in the file are ended (kept in the history), changed names / phones are
+    applied, a username whose phone changed is treated as a new person (password reset, all devices signed out),
+    and ASHA accounts left with no ward anywhere are deactivated. Nothing is applied if any row has a problem."""
+    m = (mode_form or mode or "add").strip().lower()
+    if m not in REPLACE_MODES:
+        raise HTTPException(422, "mode must be add or replace.")
+    return import_roster(db, p, _read_csv(await file.read(MAX_UPLOAD + 1)), replace=m == "replace")
 
 
-def import_roster(db: Session, p: Principal, reader: csv.DictReader) -> dict:
+def _move_phone(db: Session, by: str, phone: str, to_username: str) -> list[str]:
+    """Replace mode: a phone belongs to one ASHA profile. Clear it on any other profile that still holds it."""
+    moved = []
+    for other in db.query(AshaProfile).filter(AshaProfile.phone == phone, AshaProfile.username != to_username):
+        other.phone = None
+        moved.append(other.username)
+        geo_log(db, by, "asha_phone_moved", username=other.username, to_username=to_username)
+    if moved:
+        db.flush()
+    return moved
+
+
+def import_roster(db: Session, p: Principal, reader: csv.DictReader, replace: bool = False) -> dict:
+    from .ext_devices import revoke_all
     cols = set(reader.fieldnames)
     missing = [c for c in ("ward_no", "asha_name", "asha_phone") if c not in cols]
     if not ({"lsgd_code", "lsgi_no"} & cols):
@@ -444,8 +477,13 @@ def import_roster(db: Session, p: Principal, reader: csv.DictReader) -> dict:
     if missing:
         raise HTTPException(422, f"Missing columns: {', '.join(missing)}")
     errors, credentials, touched_wards, users_wards = [], [], set(), {}
-    created = updated = assignments = 0
+    created = updated = assignments = added = 0
     seen_new = {}
+    # replace-mode bookkeeping
+    phones_before = dict(db.query(AshaProfile.username, AshaProfile.phone)) if replace else {}
+    file_pairs, file_wards, phone_owner, handled = set(), set(), {}, set()
+    rep = {"renamed": [], "rephoned": [], "phone_cleared": [], "passwords_reset": [], "person_changed": [],
+           "sessions_revoked": 0, "wards_renamed": []}
     for i, row in enumerate(reader, start=2):
         if not any((v or "").strip() for v in row.values() if isinstance(v, str)):
             continue
@@ -492,10 +530,19 @@ def import_roster(db: Session, p: Principal, reader: csv.DictReader) -> dict:
             errors.append({"row": i, "field": "asha_phone",
                            "message": f"username {username} already belongs to a {user.role} account"})
             continue
-        if _g(row, "ward_name"):
-            ward.name_en = _g(row, "ward_name")[:120]
-        if _g(row, "ward_name_ml"):
-            ward.name_ml = _g(row, "ward_name_ml")[:200]
+        if replace:
+            if phone_owner.setdefault(phone, username) != username:
+                errors.append({"row": i, "field": "asha_phone",
+                               "message": f"the same phone is given for {phone_owner[phone]} in this file"})
+                continue
+            rep["phone_cleared"] += _move_phone(db, p.username, phone, username)
+        new_en = _g(row, "ward_name")[:120] or None
+        new_ml = _g(row, "ward_name_ml")[:200] or None
+        if (new_en and new_en != (ward.name_en or "")) or (new_ml and new_ml != (ward.name_ml or "")):
+            old_en = ward.name_en
+            ch = edit_ward(db, p.username, ward, name_en=new_en, name_ml=new_ml)      # audit-logged (ward_edit)
+            if "name_en" in ch:
+                rep["wards_renamed"].append({"ward_no": ward.ward_no, "from": old_en, "to": ward.name_en})
         if not user:
             pw = given_pw or initial_password()
             user = User(username=username, full_name=name[:120], role="asha", sites="NOSITE",
@@ -508,23 +555,49 @@ def import_roster(db: Session, p: Principal, reader: csv.DictReader) -> dict:
                                 "initial_password": "(as given in the file)" if given_pw else pw})
             created += 1
         else:
-            if given_pw and username not in seen_new:      # re-upload with a new agreed password
+            prof = db.get(AshaProfile, username)
+            old_phone = phones_before.get(username)
+            person_changed = (replace and username not in seen_new and username not in handled
+                              and old_phone is not None and old_phone != phone)
+            if replace and username not in seen_new and username not in handled:
+                if (user.full_name or "") != name[:120]:
+                    rep["renamed"].append({"username": username, "from": user.full_name, "to": name[:120]})
+                if (prof.phone if prof else None) != phone:
+                    rep["rephoned"].append(username)
+            if person_changed:
+                # A different person now holds this username: the old holder's password and devices must stop.
+                pw = given_pw or initial_password()
+                user.password_hash = hash_password(pw)
+                user.failed_logins, user.locked_until = 0, None
+                if prof:
+                    prof.must_change_password = not given_pw
+                if not given_pw:
+                    credentials.append({"username": username, "name": name, "initial_password": pw})
+                rep["sessions_revoked"] += revoke_all(db, username, p.username, "roster: person changed")
+                rep["person_changed"].append(username)
+                rep["passwords_reset"].append(username)
+                geo_log(db, p.username, "asha_person_changed", ward_id=ward.id, username=username,
+                        password="as given in the file" if given_pw else "new one-time password")
+            elif given_pw and username not in seen_new and username not in handled:   # new agreed password
                 user.password_hash = hash_password(given_pw)
                 user.failed_logins, user.locked_until = 0, None
+                if replace:
+                    rep["passwords_reset"].append(username)
             user.full_name = name[:120]
             user.active = True
-            prof = db.get(AshaProfile, username)
             if not prof:
                 db.add(AshaProfile(username=username, phone=phone, must_change_password=False, created_by=p.username))
             else:
                 prof.phone = phone
             if username not in seen_new and username not in users_wards:
                 updated += 1
+        handled.add(username)
         db.flush()
         a = db.query(AshaWard).filter_by(username=username, ward_id=ward.id).first()
         if not a:
             a = AshaWard(username=username, ward_id=ward.id)
             db.add(a)
+            added += 1
             geo_log(db, p.username, "asha_assigned", ward_id=ward.id, username=username, role=role,
                     new_account=username in seen_new)
         elif a.role != role:
@@ -534,16 +607,51 @@ def import_roster(db: Session, p: Principal, reader: csv.DictReader) -> dict:
         save_custom(db, "asha", username, vals)
         users_wards.setdefault(username, set()).add(ward.id)
         touched_wards.add(ward.id)
+        file_pairs.add((username, ward.id))
+        file_wards.add(ward.id)
         db.flush()
-    for username in users_wards:          # site list follows the wards (site-level dashboards)
+    out = {"accounts_created": created, "accounts_updated": updated, "assignments": assignments,
+           "credentials": credentials, "errors": errors,
+           "note": "Initial passwords are shown only now. Hand each one over in person; the ASHA must change it "
+                   "at first sign-in."}
+    if replace and errors:
+        # An authoritative roster is applied whole or not at all (a half-applied one could empty a ward).
+        db.rollback()
+        out.update(accounts_created=0, accounts_updated=0, assignments=0, credentials=[], mode="replace",
+                   applied=False, note="Nothing was changed: fix the rows listed and upload the whole file again.")
+        return out
+    ended, deactivated, ended_users = [], [], set()
+    if replace:
+        for wid in sorted(file_wards):
+            for a in db.query(AshaWard).filter_by(ward_id=wid).order_by(AshaWard.id).all():
+                if (a.username, wid) in file_pairs:
+                    continue
+                geo_log(db, p.username, "asha_removed", ward_id=wid, username=a.username, role=a.role,
+                        reason="roster replace")
+                ended.append({"username": a.username, "ward_no": db.get(GeoWard, wid).ward_no, "role": a.role})
+                ended_users.add(a.username)
+                end_assignment(db, a, "replaced", p.username)
+        for username in sorted(ended_users - set(users_wards)):
+            u = db.get(User, username)
+            if u and u.role == "asha" and u.active is not False and \
+                    not db.query(AshaWard).filter_by(username=username).count():
+                u.active = False                     # account kept (history), but it can no longer sign in
+                rep["sessions_revoked"] += revoke_all(db, username, p.username, "roster: no ward left")
+                geo_log(db, p.username, "asha_deactivated", username=username, reason="roster replace")
+                deactivated.append(username)
+    for username in set(users_wards) | ended_users:   # site list follows the wards (site-level dashboards)
         refresh_user_sites(db, username)
     for wid in touched_wards:
         _sync_ward_contact(db, wid)
     db.commit()
-    return {"accounts_created": created, "accounts_updated": updated, "assignments": assignments,
-            "credentials": credentials, "errors": errors,
-            "note": "Initial passwords are shown only now. Hand each one over in person; the ASHA must change it "
-                    "at first sign-in."}
+    if replace:
+        out.update(mode="replace", applied=True, wards=[ward_label(db, w) for w in sorted(file_wards)],
+                   assignments_added=added, assignments_ended=ended, deactivated=deactivated,
+                   users_renamed=rep["renamed"], users_rephoned=rep["rephoned"],
+                   phones_cleared_from=sorted(set(rep["phone_cleared"])), person_changed=rep["person_changed"],
+                   passwords_reset=rep["passwords_reset"], sessions_revoked=rep["sessions_revoked"],
+                   wards_renamed=rep["wards_renamed"])
+    return out
 
 
 @router.get("/api/onboarding/asha")
