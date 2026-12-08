@@ -227,7 +227,7 @@ def test_pending_list_scoping(client):
     assert {h["code"] for h in only2["houses"]} == {W2[0]}
     for role in ("scientist", "ward", "lab"):
         assert client.get("/api/survey/pending", headers=tr.login(client, role)).status_code == 403
-    assert client.get(f"/api/hh/{W2[0]}/survey", headers=tr.login(client, "asha.pend1")).status_code == 403
+    assert client.get(f"/api/hh/{W2[0]}/survey", headers=tr.login(client, "asha.pend1")).status_code == 200   # scan: any ward of her panchayat
     rc, out = _bulk("username,full_name,role,password,sites\nnio.svp1,Pending surveyor,surveyor,svp-pass-0001,*\n")
     assert rc == 0, out
     r = client.post("/api/auth/login", json={"username": "nio.svp1", "password": "svp-pass-0001", "remember": False})
@@ -363,3 +363,84 @@ def test_asha_and_nio_surveyor_register_same_house_at_once(client):
         assert {(l.answered_by, l.value) for l in log} == {("asha.pend1", "lt5"), ("nio.svp2", "gt5")}
     finally:
         db.close()
+
+
+# ------------------------------------------------------------------ field work in any ward; changing a ward's ASHA
+
+def test_asha_can_work_any_ward_of_her_panchayat_but_lists_stay_hers(client):
+    h = tr.login(client, "coordinator")
+    geo = ("district_code,lsgi_no,lsgi_type,lsgi_name_en,lsgi_name_ml,lgd_code,ward_no,ward_name_en,ward_name_ml\n"
+           "7,906,gp,Other Panchayat,,999906,1,Other One,\n")
+    assert client.post("/api/geo/upload", files={"file": ("g.csv", geo, "text/csv")}, headers=h).status_code == 200
+    other = client.post("/api/households/batches", json={"district": "07", "lsgi_no": "906", "ward_no": 1,
+                                                         "count": 1}, headers=h).json()["first"]
+    code = W2[1]                                                   # ward 2: same panchayat, not her ward
+    assert client.get(f"/api/hh/{code}", headers=tr.login(client, "asha.pend1")).status_code == 200
+    r = reg(client, code, first("pend-any-ward1", "essential", addon={"ill_2wk": "no"}, nio=dict(ESSENTIAL_NIO)))
+    assert r.status_code == 200, r.text
+    db = SessionLocal()
+    try:
+        row = db.query(AddonResponse).filter_by(hh_id=code).one()
+        assert row.collector == "asha.pend1" and row.data["visit"]["outside_own_ward"] is True
+        own = db.query(AddonResponse).filter_by(hh_id=W1[0]).first()
+        assert own.data["visit"].get("outside_own_ward") in (False, None)
+    finally:
+        db.close()
+    mine = client.get("/api/survey/pending", headers=tr.login(client, "asha.pend1")).json()
+    assert code not in {x["code"] for x in mine["houses"]}           # her list: her wards only
+    assert client.get(f"/api/hh/{other}", headers=tr.login(client, "asha.pend1")).status_code == 403
+    assert reg(client, other, first("pend-other-pan", "essential")).status_code == 403
+
+
+def _login(client, user, pw):
+    r = client.post("/api/auth/login", json={"username": user, "password": pw, "remember": False})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+def test_change_ward_asha_from_ward_profile(client):
+    h = tr.login(client, "coordinator")
+    r = client.post(f"/api/onboarding/wards/{client.w2}/change-asha", headers=h,
+                    json={"asha_name": "New Two", "asha_phone": "9123400001", "username": "asha.new2",
+                          "password": "newtwo-2026"})
+    assert r.status_code == 200, r.text
+    assert r.json()["previous"] == []
+    assert _login(client, "asha.new2", "newtwo-2026")
+    roster = client.get("/api/onboarding/asha", headers=h).json()
+    assert {(a["username"], a["role"]) for a in roster if a["ward_id"] == client.w2} == {("asha.new2", "primary")}
+    assert W2[0] in {x["code"] for x in client.get("/api/survey/pending",
+                                                   headers=_login(client, "asha.new2", "newtwo-2026")
+                                                   ).json()["houses"]}
+    # a backup is kept; the old primary loses the ward, is deactivated (no ward left) and keeps her history
+    db = SessionLocal()
+    db.merge(User(username="asha.bk2", full_name="Backup Two", role="asha", sites="*",
+                  password_hash=hash_password(PW), active=True, failed_logins=0))
+    from app.onboarding_models import AshaProfile, AshaWardHistory
+    db.merge(AshaProfile(username="asha.bk2", phone="9123400009", must_change_password=False))
+    db.add(AshaWard(username="asha.bk2", ward_id=client.w2, role="backup"))
+    db.commit()
+    db.close()
+    r = client.post(f"/api/onboarding/wards/{client.w2}/change-asha", headers=h,
+                    json={"asha_name": "Newer Two", "asha_phone": "9123400002", "username": "asha.new3",
+                          "password": "newthree-2026"})
+    assert r.status_code == 200, r.text
+    assert r.json()["previous"] == ["asha.new2"] and r.json()["deactivated"] == ["asha.new2"]
+    roster = client.get("/api/onboarding/asha", headers=h).json()
+    assert {(a["username"], a["role"]) for a in roster if a["ward_id"] == client.w2} == \
+        {("asha.new3", "primary"), ("asha.bk2", "backup")}
+    db = SessionLocal()
+    try:
+        assert db.get(User, "asha.new2").active is False
+        hist = db.query(AshaWardHistory).filter_by(username="asha.new2", ward_id=client.w2).one()
+        assert hist.ended_by == "coordinator"
+    finally:
+        db.close()
+    assert client.post("/api/auth/login", json={"username": "asha.new2", "password": "newtwo-2026"}).status_code == 401
+    # bad input changes nothing
+    r = client.post(f"/api/onboarding/wards/{client.w2}/change-asha", headers=h,
+                    json={"asha_name": "X", "asha_phone": "12345678901", "username": "asha.bad"})
+    assert r.status_code == 422
+    roster = client.get("/api/onboarding/asha", headers=h).json()
+    assert ("asha.new3", "primary") in {(a["username"], a["role"]) for a in roster}
+    assert client.post(f"/api/onboarding/wards/{client.w2}/change-asha", headers=tr.login(client, "asha.pend1"),
+                       json={"asha_name": "X", "asha_phone": "9123400003"}).status_code == 403

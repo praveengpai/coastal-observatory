@@ -458,3 +458,20 @@ Household codes are permanent: the ward digits are the ward at issue; only `hous
 - Malayalam text everywhere is machine-assisted; a Malayalam speaker and a doctor must review the public page and
   tips before launch. The helpline number 1056 on the public page is marked "to be confirmed".
 - New columns on existing databases are added at start-up by `models.upgrade_schema()` (SQLite and PostgreSQL). The new table `wash_survey` needs no migration: `init_db()` creates missing tables.
+
+## 7d. Who may collect in which ward; changing a ward's ASHA
+
+- **Field work anywhere in the panchayat.** An ASHA may scan and work on ANY house of her own panchayat (LSGI), not only
+  her assigned wards (`require_field_access`, app/onboarding_scope.py): open the house, register it, fill or continue
+  the survey, link a bottle, save the location, give the passcode. NIO surveyors (sites `*`) work everywhere. Every
+  answer, visit and change keeps who entered it and when (survey_answer_log, add-on rows); a visit by an ASHA outside
+  her own wards is marked `outside_own_ward: true` in the visit record.
+- **Lists stay with the ward.** House lists (names, phones), pending lists, alerts, queries and the ward-review queue
+  still show an ASHA only her own wards (`ward_scope` / `require_ward`). AI summaries and epidemic tasks are unchanged.
+- **The ASHA belongs to the ward, with dates.** Houses link to wards, not to people. Onboarding → ASHA roster →
+  "Change a ward's ASHA" (or the "Change ASHA" button on a ward row of the Geography tab), API
+  `POST /api/onboarding/wards/{ward_id}/change-asha` {asha_name, asha_phone, username?, password?, keep_backups}:
+  ends the ward's primary ASHA assignment (asha_ward_history with today's date and who changed it), assigns the new
+  ASHA (new account if new), keeps backups unless told not to, and deactivates the previous ASHA's account only if she
+  has no ward left (her devices are signed out). Everything she entered stays credited to her. Same rules as a one-ward
+  roster upload in replace mode.

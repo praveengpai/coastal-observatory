@@ -228,9 +228,10 @@ def test_ward_review_queue_and_asha_scope(client):
     a = asha_login(client, f"asha{PHONES[61001]}")      # new ward 1 only
     # D sees the households waiting in the retired ward; A does not
     assert client.get(f"/api/hh/{codes[3][0]}", headers=d).status_code == 200
-    assert client.get(f"/api/hh/{codes[3][0]}", headers=a).status_code == 403
+    # scanning a house in another ward of the same panchayat opens it (field work); lists/queues stay her wards
+    assert client.get(f"/api/hh/{codes[3][0]}", headers=a).status_code == 200
     assert client.get(f"/api/hh/{codes[1][0]}", headers=a).status_code == 200      # moved household, new ward
-    assert client.get(f"/api/hh/{codes[1][0]}", headers=d).status_code == 403
+    assert client.get(f"/api/hh/{codes[1][0]}", headers=d).status_code == 200
     lst = client.get("/api/onboarding/ward-review", headers=d).json()
     assert {x["hh_id"] for x in lst} == set(codes[3]) and len(lst[0]["candidates"]) == 2
     assert client.get("/api/onboarding/ward-review", headers=a).json() == []

@@ -292,7 +292,9 @@ def test_asha_ward_scope(client):
     assert set(got) == set(HOUSES) and got[HOME]["head_name"] == HEAD
     assert got[HOME]["latest_water"]["positive"] is True and got[HOME]["location_pending"] is False
     assert client.get("/api/my/households", headers=su).json()["households"] == []
-    assert client.get(f"/api/hh/{HOME}", headers=su).status_code == 403
+    # scanning a house of another ward of her own panchayat opens it (field work anywhere in the panchayat);
+    # her house LIST stays limited to her own wards (above)
+    assert client.get(f"/api/hh/{HOME}", headers=su).status_code == 200
     assert client.get(f"/api/households/{HOME}/whatsapp", headers=la).status_code == 200
 
 

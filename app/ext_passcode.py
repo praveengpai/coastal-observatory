@@ -25,7 +25,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from . import ids, otp, passcode_cards, public, security
 from .db import Base, get_db
 from .models import GeoWard, Household
-from .onboarding_scope import hh_in_scope, require_ward, ward_scope
+from .onboarding_scope import hh_in_scope, require_field_access, ward_scope
 from .security import Principal, require
 
 router = APIRouter(tags=["passcode"])
@@ -216,9 +216,7 @@ def _household(db: Session, code: str, p: Principal) -> Household:
     hh = find_or_issue(db, c, kind) if kind != "invalid" else None
     if not hh:
         raise HTTPException(404, "Unknown household.")
-    if hh.site_code and not p.can_see_site(hh.site_code):
-        raise HTTPException(403, "This household is outside your sites.")
-    require_ward(db, p, hh)
+    require_field_access(db, p, hh)
     return hh
 
 

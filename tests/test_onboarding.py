@@ -293,15 +293,13 @@ def test_asha_sees_only_her_wards(client):
         codes[ward] = r.json()["first"]
     mary = H(client, f"asha{MARY}")                   # ward 1 (backup) only
     assert client.get(f"/api/hh/{codes[1]}", headers=mary).status_code == 200
-    assert client.get(f"/api/hh/{codes[3]}", headers=mary).status_code == 403
+    # another ward of her own panchayat: she may open (scan) and work on the house; her lists stay her wards
+    assert client.get(f"/api/hh/{codes[3]}", headers=mary).status_code == 200
     r = client.post(f"/api/hh/{codes[1]}/activate", headers=mary, json={"lat": 10.08, "lon": 76.21, "accuracy_m": 300,
                                                                          "head_name": "Ammini"})
     assert r.status_code == 200, r.text
-    assert client.post(f"/api/hh/{codes[3]}/activate", headers=mary, json={}).status_code == 403
     # the coordinator activates ward 3's house: no location yet -> location_pending issue
     assert client.post(f"/api/hh/{codes[3]}/activate", headers=c, json={}).status_code == 200
-    assert client.post(f"/api/hh/{codes[3]}/location", headers=mary,
-                       json={"lat": 10.0, "lon": 76.2, "accuracy_m": 5}).status_code == 403
     # queues: Mary sees ward 1's issues only; the coordinator sees both
     mine = client.get("/api/queues/gps_poor", headers=mary).json()
     assert [x["ref"] for x in mine] == [codes[1]]

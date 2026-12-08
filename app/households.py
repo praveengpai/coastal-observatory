@@ -24,7 +24,7 @@ from .db import get_db
 from .models import (SOURCE_KINDS, AddonResponse, BottleBatch, Camp, CampCasesheet, CasesheetPII, DataIssue,
                      GeoDistrict, GeoLsgi, GeoWard, Household, HouseholdBatch, HouseholdPII, HouseholdSource,
                      LabResult, NioRecord, Person, PersonHousehold, PersonPII, SampleLink, WaterSample, WaterSource)
-from .onboarding_scope import require_ward
+from .onboarding_scope import require_field_access
 from .queues import close_issues, latest_result, location_pending, open_issue, ward_label
 from .security import Principal, current_user, require
 
@@ -468,9 +468,7 @@ def get_household(code: str, p: Principal = Depends(require(*VIEW)), db: Session
         db.commit()
     if not hh:
         return JSONResponse({"detail": "unknown", "valid": kind != "invalid"}, status_code=404)
-    if hh.site_code and not p.can_see_site(hh.site_code):
-        raise HTTPException(403, "This household is outside your sites.")
-    require_ward(db, p, hh)
+    require_field_access(db, p, hh)
     return household_view(db, hh, p.pii)
 
 
@@ -531,9 +529,7 @@ def activate_household(code: str, body: Activate, p: Principal = Depends(require
     if not hh:
         return bad_code(db, c, "legacy code not on record" if kind == "legacy" else "code not in an issued batch",
                         p.username, valid=True)
-    if hh.site_code and not p.can_see_site(hh.site_code):
-        raise HTTPException(403, "This household is outside your sites.")
-    require_ward(db, p, hh)
+    require_field_access(db, p, hh)
     from .ext_contacts import norm_mobile, save_whatsapp
     wa = (body.whatsapp or "").strip()
     if wa and not norm_mobile(wa):
@@ -557,9 +553,7 @@ def _existing(db: Session, code: str, p: Principal) -> Household:
     hh = db.get(Household, c)
     if not hh:
         raise HTTPException(404, "Unknown household. Activate it first.")
-    if hh.site_code and not p.can_see_site(hh.site_code):
-        raise HTTPException(403, "This household is outside your sites.")
-    require_ward(db, p, hh)
+    require_field_access(db, p, hh)
     return hh
 
 

@@ -452,16 +452,14 @@ def progress(db: Session, hh_id: str, pii: bool, detail: bool = True) -> dict:
 def household_survey_progress(code: str, p: Principal = Depends(require(*FIELD)), db: Session = Depends(get_db)):
     from .households import resolve_code
     from .models import Household
-    from .onboarding_scope import require_ward
+    from .onboarding_scope import require_field_access
     c, kind = resolve_code(code)
     if kind == "invalid":
         raise HTTPException(422, "Not a valid household code (check the digits).")
     hh = db.get(Household, c)
     if hh is None:
         return {"code": c, "registered": False, "total": 0, "done": 0, "pending_n": 0, "pending": []}
-    if hh.site_code and not p.can_see_site(hh.site_code):
-        raise HTTPException(403, "This household is outside your sites.")
-    require_ward(db, p, hh)
+    require_field_access(db, p, hh)
     out = progress(db, c, p.pii)
     db.commit()
     return {"code": c, **out}
@@ -484,7 +482,7 @@ def pending_houses(ward_id: int | None = None, p: Principal = Depends(require(*F
         raise HTTPException(403, "This ward is outside your scope.")
     states = {s.hh_id: s for s in db.query(SurveyState).filter(SurveyState.consent == "yes")}
     hhs = db.query(Household).filter(Household.hh_id.in_(list(states) or [""])).all()
-    hhs = [h for h in hhs if (not h.site_code or p.can_see_site(h.site_code)) and
+    hhs = [h for h in hhs if (scope is not None or not h.site_code or p.can_see_site(h.site_code)) and
            (scope is None or hh_ward(h) in scope) and (ward_id is None or hh_ward(h) == ward_id)]
     codes = [h.hh_id for h in hhs]
     answers: dict[str, dict] = {c: {} for c in codes}

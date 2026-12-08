@@ -120,6 +120,18 @@
     <div id="asha-summary"></div>
     <div id="asha-creds"></div>
     <div id="asha-errors"></div>
+    <h3 data-i="chg_h">Change a ward's ASHA</h3>
+    <p class="onb-note" data-i="chg_help">The ward's current ASHA is removed from the ward (kept in the history with today's date) and the new ASHA takes over its houses, pending lists, alerts and queries at once. Everything the previous ASHA entered stays credited to her. Her account is switched off only if she has no other ward.</p>
+    <form id="chg-form" class="onb-grid">
+      <label><span data-i="ward" class="req">Ward</span><select name="ward_id" id="chg-ward" required></select></label>
+      <label><span data-i="chg_name" class="req">New ASHA's name</span><input name="asha_name" required maxlength="120"></label>
+      <label><span data-i="chg_phone" class="req">Mobile number</span><input name="asha_phone" required inputmode="tel" maxlength="14"></label>
+      <label><span data-i="chg_user">Username (optional, e.g. asha05)</span><input name="username" autocapitalize="none" maxlength="60"></label>
+      <label><span data-i="chg_pw">Password (optional, at least 10 characters)</span><input name="password" autocapitalize="none" maxlength="200"></label>
+      <label class="onb-check"><input type="checkbox" name="keep_backups" checked> <span data-i="chg_keep">Keep the ward's backup ASHAs</span></label>
+      <div><button class="btn primary" type="submit" data-i="chg_save">Change ASHA</button></div>
+    </form>
+    <div id="chg-result"></div>
     <h3 data-i="asha_list">Assignments</h3>
     <div class="scroll"><table id="asha-table"></table></div>
     <div id="asha-edit"></div>

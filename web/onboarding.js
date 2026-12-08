@@ -24,6 +24,11 @@
       rs_h: "Roster replaced", rs_added: "Assignments added", rs_ended: "Assignments ended", rs_renamed: "Names changed",
       rs_rephoned: "Phones changed", rs_pw: "Passwords reset", rs_sess: "Device sign-ins revoked", rs_deact: "Accounts deactivated (no ward left)",
       rs_wards: "Ward names corrected", rs_person: "New person on an existing username",
+      chg_h: "Change a ward's ASHA", chg_help: "The ward's current ASHA is removed from the ward (kept in the history with today's date) and the new ASHA takes over its houses, pending lists, alerts and queries at once. Everything the previous ASHA entered stays credited to her. Her account is switched off only if she has no other ward.",
+      chg_name: "New ASHA's name", chg_phone: "Mobile number", chg_user: "Username (optional, e.g. asha05)", chg_pw: "Password (optional, at least 10 characters)",
+      chg_keep: "Keep the ward's backup ASHAs", chg_save: "Change ASHA", chg_btn: "Change ASHA", chg_confirm: "Change the ASHA of this ward?",
+      chg_done: "ASHA changed", chg_prev: "Previous ASHA", chg_off: "Account switched off (no other ward)", chg_none: "none",
+      chg_cred: "Login for the new ASHA",
       asha_list: "Assignments", fields_h: "Custom fields", fields_help: "New fields appear on these forms and in the CSV templates from now on.",
       entity: "For", e_camp: "Camp", e_ward: "Ward", e_asha: "ASHA", e_household: "Household", key: "Key (a-z, 0-9, _)",
       label_en: "Label (English)", label_ml: "Label (Malayalam)", type: "Type", options: "Options (for select, comma-separated)",
@@ -57,6 +62,11 @@
       rs_h: "ആശ പട്ടിക മാറ്റിസ്ഥാപിച്ചു", rs_added: "ചേർത്ത ചുമതലകൾ", rs_ended: "അവസാനിപ്പിച്ച ചുമതലകൾ", rs_renamed: "പേര് മാറ്റിയവർ",
       rs_rephoned: "ഫോൺ മാറ്റിയവർ", rs_pw: "പാസ്‌വേഡ് പുതുക്കിയവർ", rs_sess: "റദ്ദാക്കിയ ഉപകരണ സൈൻ-ഇന്നുകൾ", rs_deact: "നിർത്തിയ അക്കൗണ്ടുകൾ (വാർഡ് ഇല്ല)",
       rs_wards: "തിരുത്തിയ വാർഡ് പേരുകൾ", rs_person: "നിലവിലെ യൂസർനെയിമിൽ പുതിയ ആൾ",
+      chg_h: "വാർഡിലെ ആശയെ മാറ്റുക", chg_help: "വാർഡിലെ ഇപ്പോഴത്തെ ആശയെ വാർഡിൽ നിന്ന് മാറ്റും (ഇന്നത്തെ തീയതിയോടെ ചരിത്രത്തിൽ സൂക്ഷിക്കും). പുതിയ ആശയ്ക്ക് ആ വാർഡിലെ വീടുകൾ, ബാക്കിയുള്ള സർവേകൾ, അലേർട്ടുകൾ, ചോദ്യങ്ങൾ ഉടൻ ലഭിക്കും. മുൻ ആശ രേഖപ്പെടുത്തിയതെല്ലാം അവരുടെ പേരിൽ തന്നെ നിലനിൽക്കും. മറ്റൊരു വാർഡും ഇല്ലെങ്കിൽ മാത്രം അവരുടെ അക്കൗണ്ട് നിർത്തും.",
+      chg_name: "പുതിയ ആശയുടെ പേര്", chg_phone: "മൊബൈൽ നമ്പർ", chg_user: "യൂസർനെയിം (ഐച്ഛികം, ഉദാ. asha05)", chg_pw: "പാസ്‌വേഡ് (ഐച്ഛികം, കുറഞ്ഞത് 10 അക്ഷരം)",
+      chg_keep: "വാർഡിലെ ബാക്കപ്പ് ആശമാരെ നിലനിർത്തുക", chg_save: "ആശയെ മാറ്റുക", chg_btn: "ആശയെ മാറ്റുക", chg_confirm: "ഈ വാർഡിലെ ആശയെ മാറ്റണോ?",
+      chg_done: "ആശയെ മാറ്റി", chg_prev: "മുൻ ആശ", chg_off: "അക്കൗണ്ട് നിർത്തി (മറ്റ് വാർഡില്ല)", chg_none: "ഇല്ല",
+      chg_cred: "പുതിയ ആശയുടെ ലോഗിൻ",
       asha_list: "ചുമതലകൾ", fields_h: "അധിക ഫീൽഡുകൾ", fields_help: "പുതിയ ഫീൽഡുകൾ ഇനി മുതൽ ഫോമുകളിലും CSV ടെംപ്ലേറ്റുകളിലും വരും.",
       entity: "ഏതിന്", e_camp: "ക്യാമ്പ്", e_ward: "വാർഡ്", e_asha: "ആശ", e_household: "വീട്", key: "കീ (a-z, 0-9, _)",
       label_en: "ലേബൽ (ഇംഗ്ലീഷ്)", label_ml: "ലേബൽ (മലയാളം)", type: "തരം", options: "ഓപ്ഷനുകൾ (കോമ ഇട്ട്)",
@@ -216,12 +226,20 @@
     const l = S.lsgis.find((x) => String(x.id) === $("#geo-lsgi").value) || S.lsgis[0];
     $("#ward-table").innerHTML = !l ? "" : `<thead><tr><th>${t("ward")}</th><th>${t("name_en")}</th><th>${t("name_ml")}</th><th>${t("site")}</th><th>${t("ashas")}</th><th>${t("public")}</th></tr></thead><tbody>` +
       l.wards.map((w) => `<tr><td>${Number(w.ward_no)}</td><td>${esc(w.name_en)}</td><td>${esc(w.name_ml || "")}</td><td>${esc(w.site_code || "")}</td><td>${w.ashas}</td>` +
-        `<td><button class="btn small" type="button" data-public="${w.id}" data-ok="${w.asha_public_ok ? 0 : 1}">${esc(t(w.asha_public_ok ? "make_private" : "make_public"))}</button></td></tr>`).join("") + "</tbody>";
+        `<td><button class="btn small" type="button" data-public="${w.id}" data-ok="${w.asha_public_ok ? 0 : 1}">${esc(t(w.asha_public_ok ? "make_private" : "make_public"))}</button> <button class="btn small" type="button" data-chgward="${w.id}">${esc(t("chg_btn"))}</button></td></tr>`).join("") + "</tbody>";
 
     const roster = S.roster || [];
     $("#asha-table").innerHTML = `<thead><tr><th>${t("ward")}</th><th>${t("name")}</th><th>${t("phone")}</th><th>${t("role")}</th><th>${t("username")}</th><th>${t("must_change")}</th><th></th></tr></thead><tbody>` +
       roster.map((a) => `<tr><td>${esc(a.ward.lsgi_name || "")} ${a.ward.ward_no ? Number(a.ward.ward_no) : ""} ${esc(a.ward.ward_name || "")}</td><td>${esc(a.name)}</td><td class="mono">${esc(a.phone || "")}</td>` +
         `<td>${esc(a.role)}</td><td class="mono">${esc(a.username)}</td><td>${a.must_change_password ? "✔" : ""}</td><td><button class="btn small" type="button" data-unassign="${a.id}">${esc(t("remove"))}</button> <button class="btn small" type="button" data-signout="${esc(a.username)}" title="${esc(t("signout_all_help"))}">${esc(t("signout_all"))}</button></td></tr>`).join("") + "</tbody>";
+
+    const sel = $("#chg-ward");
+    if (sel) {
+      const keep = sel.value;
+      const cur = (wid) => roster.filter((a) => a.ward_id === wid && a.role === "primary").map((a) => a.name || a.username).join(", ");
+      sel.innerHTML = (S.lsgis || []).map((l) => l.wards.map((w) => `<option value="${w.id}">${esc(l.name_en)} – ${Number(w.ward_no)} ${esc(w.name_en || "")}${cur(w.id) ? " (" + esc(cur(w.id)) + ")" : ""}</option>`).join("")).join("");
+      if (keep) sel.value = keep;
+    }
 
     const fields = S.fields || [];
     $("#field-table").innerHTML = `<thead><tr><th>${t("entity")}</th><th>${t("key")}</th><th>${t("label_en")}</th><th>${t("label_ml")}</th><th>${t("type")}</th><th>${t("options")}</th><th>${t("required")}</th><th></th></tr></thead><tbody>` +
@@ -405,10 +423,33 @@
         if (!window.confirm(t("signout_confirm") + " (" + b.dataset.signout + ")")) return;
         const r = await api(`/api/admin/users/${encodeURIComponent(b.dataset.signout)}/devices/revoke-all`, { method: "POST" });
         flash(t("signed_out") + r.revoked);
+      } else if (b.dataset.chgward) {
+        showTab("asha");
+        const sel = $("#chg-ward"); sel.value = b.dataset.chgward;
+        $("#chg-form").scrollIntoView({ behavior: "smooth" }); $("#chg-form [name=asha_name]").focus();
       } else if (b.dataset.unassign) {
         await api(`/api/onboarding/asha-ward/${b.dataset.unassign}`, { method: "DELETE" });
         await loadAll();
       }
+    } catch (err) { flash(err.message, true); }
+  });
+
+  $("#chg-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const v = { asha_name: f.asha_name.value.trim(), asha_phone: f.asha_phone.value.trim(),
+      username: f.username.value.trim() || null, password: f.password.value.trim() || null, keep_backups: f.keep_backups.checked };
+    if (!window.confirm(t("chg_confirm"))) return;
+    try {
+      const r = await api(`/api/onboarding/wards/${f.ward_id.value}/change-asha`, { method: "POST", json: v });
+      const cred = (r.credentials || []).filter((c) => !/as given/.test(c.initial_password)).map((c) => `<li class="mono">${esc(c.username)} / ${esc(c.initial_password)}</li>`).join("");
+      $("#chg-result").innerHTML = `<div class="onb-note"><b>${esc(t("chg_done"))}</b>: ${esc((r.ward && (r.ward.lsgi_name + " " + Number(r.ward.ward_no))) || "")}` +
+        `<br>${esc(t("chg_prev"))}: ${esc((r.previous || []).join(", ") || t("chg_none"))}` +
+        ((r.deactivated || []).length ? `<br>${esc(t("chg_off"))}: ${esc(r.deactivated.join(", "))}` : "") +
+        (cred ? `<br>${esc(t("chg_cred"))}:<ul>${cred}</ul>` : "") + "</div>";
+      f.asha_name.value = ""; f.asha_phone.value = ""; f.username.value = ""; f.password.value = "";
+      flash(t("chg_done"));
+      await loadAll();
     } catch (err) { flash(err.message, true); }
   });
 

@@ -149,3 +149,10 @@ The advice wording must be agreed with Dr. Anas (NIO) and the MAGICS medical lea
 4. Can **one bottle code serve several flats** that share a sump or tank, or must each flat have its own bottle?
 5. Who gives families their **result**: NIO, MAGICS, or both, and on what sheet?
 6. What are the **lab handover** time and place each day, and who signs for the bottles?
+
+**Working in another ward.** ASHAs and NIO staff may scan and fill any house in Edavanakkad, in any ward. The record
+shows who entered each answer. Each ASHA's lists (houses, pending questions, alerts) still show only her own wards.
+If two people reach the same house, one registers and the other uses "Continue survey"; only one should link a bottle.
+
+**A ward's ASHA changes.** Onboarding → ASHA roster → "Change a ward's ASHA": pick the ward, enter the new ASHA's
+name and mobile (and a simple username/password if you like). The old ASHA's work stays credited to her.

@@ -654,6 +654,53 @@ def import_roster(db: Session, p: Principal, reader: csv.DictReader, replace: bo
     return out
 
 
+class ChangeAsha(BaseModel):
+    asha_name: str = Field(min_length=1, max_length=120)
+    asha_phone: str = Field(min_length=10, max_length=20)
+    username: str | None = Field(None, max_length=60)
+    password: str | None = Field(None, max_length=200)
+    keep_backups: bool = True
+
+
+@router.post("/api/onboarding/wards/{ward_id}/change-asha")
+def change_ward_asha(ward_id: int, body: ChangeAsha, p: Principal = Depends(require(*MANAGERS)),
+                     db: Session = Depends(get_db)):
+    """Change the designated (primary) ASHA of ONE ward from the ward's profile.
+
+    The ward's current primary ASHA assignment is ended (kept in the history with today's date and who changed it);
+    the new ASHA is assigned (a new account is made if the username/phone is new). Backup ASHAs stay unless
+    keep_backups is false. The previous ASHA keeps every answer and visit credited to her; her account is
+    deactivated only if she is left with no ward anywhere (and her devices are signed out). The houses, pending
+    lists, alerts and queries of the ward move to the new ASHA at once. Same rules as a one-ward roster upload in
+    replace mode."""
+    w = db.get(GeoWard, ward_id)
+    if not w:
+        raise HTTPException(404, "No such ward.")
+    lsgi = db.get(GeoLsgi, w.lsgi_id)
+    cols = ["district_code", "lsgi_no", "ward_no", "asha_name", "asha_phone", "role", "username", "password"]
+    rows = [[lsgi.district_code, lsgi.lsgi_no, w.ward_no, body.asha_name.strip(), body.asha_phone.strip(), "primary",
+             (body.username or "").strip(), (body.password or "").strip()]]
+    if body.keep_backups:
+        for a in db.query(AshaWard).filter_by(ward_id=ward_id, role="backup").order_by(AshaWard.id):
+            u, prof = db.get(User, a.username), db.get(AshaProfile, a.username)
+            if u and prof and prof.phone:
+                rows.append([lsgi.district_code, lsgi.lsgi_no, w.ward_no, u.full_name or a.username, prof.phone,
+                             "backup", a.username, ""])
+    buf = io.StringIO()
+    csv.writer(buf).writerows([cols] + rows)
+    before = {a.username for a in db.query(AshaWard).filter_by(ward_id=ward_id, role="primary")}
+    out = import_roster(db, p, csv.DictReader(io.StringIO(buf.getvalue())), replace=True)
+    if out.get("applied") is False:
+        raise HTTPException(422, "; ".join(f"{e['field']}: {e['message']}" for e in out.get("errors", []))
+                            or "Could not change the ASHA.")
+    geo_log(db, p.username, "asha_changed", ward_id=ward_id, previous=sorted(before),
+            new=(body.username or "").strip().lower() or None)
+    db.commit()
+    out["ward"] = ward_label(db, ward_id)
+    out["previous"] = sorted(before)
+    return out
+
+
 @router.get("/api/onboarding/asha")
 def list_asha(p: Principal = Depends(require(*MANAGERS)), db: Session = Depends(get_db)):
     out = []

@@ -300,7 +300,8 @@ def test_validation_errors(client):
 
 
 def test_ward_scope_and_unknown_codes(client):
-    assert reg(client, W2[0], body("sub-scope-0010")).status_code == 403          # ward 2: not her ward
+    # ward 2 is not her ward but is in her panchayat: scanning opens the house (field work anywhere in the panchayat)
+    assert client.get(f"/api/hh/{W2[0]}", headers=login(client, "asha.reg1")).status_code == 200
     unissued = ids.make_household(7, 903, 1, 999)
     r = reg(client, unissued, body("sub-unk-00011"))
     assert r.status_code == 404 and r.json()["detail"] == "unknown"

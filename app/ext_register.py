@@ -36,7 +36,7 @@ from .households import (FIELD, SOURCE_KINDS, activate, bad_code, clean_symptoms
                          link_bottle, resolve_bottle, resolve_code)
 from . import ext_survey_answers as sa
 from .models import AddonResponse, DataIssue, Household, NioRecord, WashSurvey
-from .onboarding_scope import require_ward
+from .onboarding_scope import outside_own_wards, require_field_access
 from .queues import location_pending
 from .security import Principal, current_user, require
 from .wash_survey import save_survey
@@ -187,9 +187,7 @@ def register_household(code: str, body: Register, p: Principal = Depends(require
         bad_code(db, c, "legacy code not on record" if kind == "legacy" else "code not in an issued batch",
                  p.username, valid=True)
         return JSONResponse({"detail": "unknown", "valid": True}, status_code=404)
-    if hh.site_code and not p.can_see_site(hh.site_code):
-        raise HTTPException(403, "This household is outside your sites.")
-    require_ward(db, p, hh)
+    require_field_access(db, p, hh)
     iid = f"web-{body.submission_id}"
     done = _existing_result(db, iid, hh, p)
     if done:
@@ -204,7 +202,7 @@ def register_household(code: str, body: Register, p: Principal = Depends(require
         gps.pop("status", None)
     meta = {"submission_id": body.submission_id, "source": "web", "started_device": body.started_at,
             "started_server": body.started_server, "received_server": now.isoformat(),
-            "spec_version": body.spec_version, "gps": gps}
+            "spec_version": body.spec_version, "gps": gps, "outside_own_ward": outside_own_wards(db, p, hh)}
     today = date.today()
 
     st = sa.ensure_state(db, hh.hh_id)          # older visits of this house -> merged answers (once)
@@ -378,6 +376,7 @@ def _continue(db: Session, hh, body: Register, p: Principal, iid: str):
             "started_server": body.started_server, "received_server": now.isoformat(),
             "spec_version": body.spec_version, "form_scope": "continue", "partial": bool(body.partial),
             "add_nio": bool(body.add_nio), "changed": changed + sorted(pii),
+            "outside_own_ward": outside_own_wards(db, p, hh),
             "jmp": nio_schema.jmp_ladder(sa.nio_answers(merged), merged.get("sampled_source_kind"))
             if st.nio else None}
     from .households import save_addon
@@ -439,7 +438,7 @@ def _scope_wards(db: Session, p: Principal) -> set[int] | None:
         wards = {w for (w,) in db.query(GeoWard.id).filter(GeoWard.lsgi_id.in_(list(lsgis) or [-1]))}
     asha = ward_scope(db, p)
     if asha is not None:
-        wards = asha if wards is None else wards & asha
+        wards = asha                     # her assigned wards are authoritative (they define her sites, too)
     return wards
 
 
