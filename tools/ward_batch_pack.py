@@ -101,11 +101,19 @@ def guides(c, outline):
     c.setStrokeColorRGB(0, 0, 0)
 
 
+# Many printers (the owner's Canon included) leave the last ~15-19 mm of an A4 page blank. Labels reaching into that
+# strip get a top-aligned, slightly smaller QR and their code text moved up, so nothing lands in it.
+SAFE_BOTTOM_MM = 19.0
+
+
 def house_label(c, x, y, code, tag, ward_no, ward_name):
     big = LH >= 30 * mm
     q = LH - 3 * mm
     pad = (LH - q) / 2
-    draw_qr(c, f"HTTPS://KCOH.IN/H/{code}", x + 1.2 * mm, y + pad, q)
+    low = y + pad < SAFE_BOTTOM_MM * mm
+    if low:                                       # bottom row: shrink the QR, keep it at the top of the label
+        q = max(20 * mm, min(q, y + LH - pad - SAFE_BOTTOM_MM * mm))
+    draw_qr(c, f"HTTPS://KCOH.IN/H/{code}", x + 1.2 * mm, y + LH - pad - q, q)
     tx = x + 1.2 * mm + q + 1.5 * mm
     top = y + LH - (5.5 if big else 4.2) * mm
     c.setFont("Helvetica-Bold", (9 if big else 7.5) if tag == "SCAN ME" else (7.5 if big else 6.2))
@@ -115,8 +123,12 @@ def house_label(c, x, y, code, tag, ward_no, ward_name):
     c.drawString(tx, top - (7.2 if big else 5.6) * mm, ward_name[:14])
     disp = ids.display_household(code)            # KL-07-036-011-0007-0
     c.setFont("Courier-Bold", 7.6 if big else 6.2)
-    c.drawString(tx, y + (6.8 if big else 5.0) * mm, disp[:9])      # KL-07-036
-    c.drawString(tx, y + (3.2 if big else 2.2) * mm, disp[10:])     # 011-0007-0
+    if low:
+        c.drawString(tx, top - 11.5 * mm, disp[:9])
+        c.drawString(tx, top - 15.0 * mm, disp[10:])
+    else:
+        c.drawString(tx, y + (6.8 if big else 5.0) * mm, disp[:9])      # KL-07-036
+        c.drawString(tx, y + (3.2 if big else 2.2) * mm, disp[10:])     # 011-0007-0
 
 
 def bottle_label(c, x, y, code, tag, place):
@@ -124,11 +136,15 @@ def bottle_label(c, x, y, code, tag, place):
     bh = max(bh, 7 * mm)
     bc = Code128(code, barWidth=0.33 * mm, barHeight=bh, humanReadable=False, quiet=False)
     bx = x + (LW - bc.width) / 2
-    bc.drawOn(c, bx, y + LH - 2.2 * mm - bh)
+    top = 1.6 * mm if LH <= 20 * mm else 2.2 * mm
+    bc.drawOn(c, bx, y + LH - top - bh)
     c.setFont("Helvetica-Bold", 9.5)
-    c.drawCentredString(x + LW / 2, y + LH - 2.2 * mm - bh - 3.9 * mm, ids.display_bottle(code))
+    c.drawCentredString(x + LW / 2, y + LH - top - bh - 3.6 * mm, ids.display_bottle(code))
     c.setFont("Helvetica-Bold" if tag == "BOTTLE" else "Helvetica", 5.6)
-    c.drawCentredString(x + LW / 2, y + 1.6 * mm, f"{tag}  ·  {place} water 2026")
+    # keep the small line well above the label's bottom edge: many printers (e.g. Canon) cannot print the last
+    # 5-8 mm of the page, which is where the bottom row of a 56L sheet ends
+    foot = 4.4 if LH <= 20 * mm else 1.6
+    c.drawCentredString(x + LW / 2, y + foot * mm, f"{tag}  ·  {place} water 2026")
 
 
 def house_sheets(path, p, per_ward, outline, sheet="48L"):
