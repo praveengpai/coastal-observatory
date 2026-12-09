@@ -19,16 +19,24 @@ from openpyxl.worksheet.table import Table
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # run as: python forms/build_forms.py DIR
 from app import nio_schema, survey_spec  # noqa: E402  (NIO's schema and the add-on spec, shared with the web form)
+from app import profile as _P  # noqa: E402
+
+# The second form language comes from the deployment profile (languages.field + its odk_label). The *_ml text in this
+# file is that language for kerala-coastal; another profile supplies its own translations (docs/DEPLOYMENT_PROFILES.md).
+_FIELD = next((lg for lg in _P.languages() if lg.get("code") == _P.field_lang()), None)
+LOCAL = (_FIELD or {}).get("odk_label") or "Malayalam (ml)"
+PHONE_CON = f"regex(., '{_P.phone_odk_regex()}')"
+PHONE_MSG = _P.get("phone.hint_en") or "Enter a 10-digit mobile number."
 
 OUT = sys.argv[1]
 
 SURVEY_COLS = [
-    "type", "name", "label::English (en)", "label::Malayalam (ml)",
-    "hint::English (en)", "hint::Malayalam (ml)", "required", "relevant",
-    "constraint", "constraint_message::English (en)", "constraint_message::Malayalam (ml)",
+    "type", "name", "label::English (en)", f"label::{LOCAL}",
+    "hint::English (en)", f"hint::{LOCAL}", "required", "relevant",
+    "constraint", "constraint_message::English (en)", f"constraint_message::{LOCAL}",
     "calculation", "default", "appearance", "parameters", "choice_filter", "save_to",
 ]
-CHOICE_COLS = ["list_name", "name", "label::English (en)", "label::Malayalam (ml)", "site_type"]
+CHOICE_COLS = ["list_name", "name", "label::English (en)", f"label::{LOCAL}", "site_type"]
 
 CHECK_EN = "Please check this value."
 CHECK_ML = "ഈ മൂല്യം ഒന്നുകൂടി പരിശോധിക്കുക."
@@ -36,17 +44,33 @@ VOICE_EN = "Tip: tap the microphone key on the keyboard and speak, in Malayalam 
 VOICE_ML = "കീബോർഡിലെ മൈക്ക് അമർത്തി മലയാളത്തിലോ ഇംഗ്ലീഷിലോ പറഞ്ഞാൽ മതി."
 
 
+# The ml= texts below are Malayalam. For a profile whose field language is not Malayalam, the second column comes
+# from profiles/<id>/i18n/forms_<lang>.json ({"English text": "translation"}); missing entries fall back to English.
+_FIELD_CODE = _P.field_lang() or "en"
+_FORMS_TR = {}
+if _FIELD_CODE != "ml":
+    import json as _json
+    _trf = _P.profile_dir() / "i18n" / f"forms_{_FIELD_CODE}.json"
+    _FORMS_TR = _json.loads(_trf.read_text(encoding="utf-8")) if _trf.is_file() else {}
+
+
+def _loc(en, ml):
+    """The field-language text for a cell: Malayalam as written here, or the profile's translation, or English."""
+    if _FIELD_CODE == "ml":
+        return en if ml is None else ml
+    return _FORMS_TR.get(en, en) if en else ""
+
+
 def q(t, name, en="", ml=None, hen="", hml="", req="", rel="", con="", cmsg_en="", cmsg_ml="",
       calc="", default="", app="", params="", cf="", save=""):
-    if ml is None:
-        ml = en
     if con and not cmsg_en:
         cmsg_en, cmsg_ml = CHECK_EN, CHECK_ML
+    ml, hml, cmsg_ml = _loc(en, ml), (_loc(hen, hml) if (hen or hml) else hml), (_loc(cmsg_en, cmsg_ml) if (cmsg_en or cmsg_ml) else cmsg_ml)
     return [t, name, en, ml, hen, hml, req, rel, con, cmsg_en, cmsg_ml, calc, default, app, params, cf, save]
 
 
 def c(lst, name, en, ml=None, site_type=""):
-    return [lst, name, en, en if ml is None else ml, site_type]
+    return [lst, name, en, _loc(en, ml), site_type]
 
 
 NONE_EXCL = "not(selected(., 'none') and count-selected(.) > 1)"
@@ -57,7 +81,9 @@ PERSON_RE = "regex(., '^OBS-P-[0-9]{6}$')"
 HH_RE = "regex(., '^[A-Z]{2,4}-[0-9]{3}$')"
 
 # Household QR module: code normalisation done on the phone (the server re-checks with the Verhoeff digit).
-HHKL_RE = r"^KL[0-9]{13}$|^[A-Z]{2,5}-[0-9]{3,4}$"
+HH_PREFIX = _P.household_prefix()              # "KL" for kerala-coastal
+HH_EXAMPLE = _P.get("geography.household_code.example") or "KL-07-045-012-0234-4"
+HHKL_RE = rf"^{HH_PREFIX}[0-9]{{13}}$|^[A-Z]{{2,5}}-[0-9]{{3,4}}$"
 BOTTLE_RE = r"^W[0-9]{9}$|^WS-[0-9]{6}$"
 
 
@@ -69,7 +95,7 @@ def hh_norm(x):
     (legacy codes like CVB-014 keep theirs). Only XPath functions that JavaRosa has (no replace())."""
     after = f"if(contains({x}, '/h/'), substring-after({x}, '/h/'), {x})"
     core = f"translate(substring-before(concat({after}, '?'), '?'), '{LOWER}/ ', '{UPPER}')"
-    return f"if(starts-with({core}, 'KL'), translate({core}, '-', ''), {core})"
+    return f"if(starts-with({core}, '{HH_PREFIX}'), translate({core}, '-', ''), {core})"
 
 
 def bottle_norm(x):
@@ -168,7 +194,7 @@ def form_registration():
         q("integer", "age", "Age (years)", "പ്രായം (വർഷം)", req="yes", con=". >= 0 and . <= 120", save="age"),
         q("select_one sex", "sex", "Sex", "ലിംഗം", req="yes", app="horizontal-compact", save="sex"),
         q("text", "phone", "Phone number (for results)", "ഫോൺ നമ്പർ (ഫലം അറിയിക്കാൻ)", app="numbers",
-          con="regex(., '^[6-9][0-9]{9}$')", cmsg_en="Enter a 10-digit mobile number.",
+          con=PHONE_CON, cmsg_en=PHONE_MSG,
           cmsg_ml="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക."),
         q("select_one yes_no", "resident", "Does this person live here permanently?",
           "ഈ വ്യക്തി ഇവിടെ സ്ഥിരതാമസമാണോ?", req="yes", default="yes", app="horizontal-compact"),
@@ -846,14 +872,14 @@ def form_water_sample():
 
 SOURCE_KINDS = survey_spec.SOURCE_KINDS      # one list for ODK, the web form and models.SOURCE_KINDS
 
-HH_CODE_TXT = "Household code, e.g. KL-07-045-012-0234-4 (hyphens optional) or an older code like CVB-014."
+HH_CODE_TXT = f"Household code, e.g. {HH_EXAMPLE} (hyphens optional) or an older code like CVB-014."
 
 
 def qr_code_block(scan_default, with_scan=True):
     """Household code: scan (QR URL or barcode) or type; `hh_code` ends up as the clean code."""
     con = f"regex({hh_norm('.')}, '{HHKL_RE}')"
-    msg_en = "This is not a household code (format KL-07-045-012-0234-4 or CVB-014)."
-    msg_ml = "ഇത് വീടിന്റെ കോഡ് അല്ല (ഉദാ: KL-07-045-012-0234-4 അല്ലെങ്കിൽ CVB-014)."
+    msg_en = f"This is not a household code (format {HH_EXAMPLE} or CVB-014)."
+    msg_ml = f"ഇത് വീടിന്റെ കോഡ് അല്ല (ഉദാ: {HH_EXAMPLE} അല്ലെങ്കിൽ CVB-014)."
     rows = [q("select_one id_method", "hh_method", "Household code: scan or type?",
               "വീടിന്റെ കോഡ്: സ്കാൻ ചെയ്യണോ ടൈപ്പ് ചെയ്യണോ?", req="yes", default=scan_default)]
     rows += [
@@ -862,7 +888,7 @@ def qr_code_block(scan_default, with_scan=True):
           hen="The full web address in the QR is fine; the code is picked out automatically.",
           hml="QR-ലെ മുഴുവൻ വെബ് വിലാസം ആയാലും മതി; കോഡ് തനിയെ എടുക്കും."),
         q("text", "hh_typed", "Type the household code", "വീടിന്റെ കോഡ് ടൈപ്പ് ചെയ്യുക", hen=HH_CODE_TXT,
-          hml="ഉദാ: KL-07-045-012-0234-4 (ഹൈഫൻ വേണമെന്നില്ല) അല്ലെങ്കിൽ CVB-014", req="yes",
+          hml=f"ഉദാ: {HH_EXAMPLE} (ഹൈഫൻ വേണമെന്നില്ല) അല്ലെങ്കിൽ CVB-014", req="yes",
           rel="${hh_method}='type'", con=con, cmsg_en=msg_en, cmsg_ml=msg_ml),
         q("calculate", "hh_code", calc=hh_norm("if(${hh_method}='scan', ${hh_scan}, ${hh_typed})")),
     ]
@@ -942,14 +968,14 @@ def household_fields(office):
         q("text", "head_name", "Name of the head of the household", "വീട്ടുകാരണവരുടെ പേര്",
           hen=VOICE_EN, hml=VOICE_ML),
         q("text", "phone", "Phone number (for results)", "ഫോൺ നമ്പർ (ഫലം അറിയിക്കാൻ)", app="numbers",
-          con="regex(., '^[6-9][0-9]{9}$')", cmsg_en="Enter a 10-digit mobile number.",
+          con=PHONE_CON, cmsg_en=PHONE_MSG,
           cmsg_ml="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക."),
         q("select_one wa_opt", "wa_opt", "WhatsApp number (to receive the one-time code)",
           "വാട്സ്ആപ്പ് നമ്പർ (ഒറ്റത്തവണ കോഡ് ലഭിക്കാൻ)", app="horizontal-compact",
           hen="Optional. The household can get its code on WhatsApp instead of SMS.",
           hml="ഓപ്ഷണൽ. SMS-ന് പകരം വാട്സ്ആപ്പിൽ കോഡ് ലഭിക്കും."),
         q("text", "whatsapp", "WhatsApp number", "വാട്സ്ആപ്പ് നമ്പർ", app="numbers", rel="${wa_opt}='other'", req="yes",
-          con="regex(., '^[6-9][0-9]{9}$')", cmsg_en="Enter a 10-digit mobile number.",
+          con=PHONE_CON, cmsg_en=PHONE_MSG,
           cmsg_ml="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക."),
         q("text", "house_name", "House name or number", "വീട്ടുപേര് / നമ്പർ"),
         q("text", "landmark", "Landmark", "അടയാളം", hen=VOICE_EN, hml=VOICE_ML),
@@ -1002,8 +1028,8 @@ FULL_GATE = "${form_scope}='full' and ${consent}='yes'"
 def survey_code_block():
     """Household code for the combined form: scan or type on site, type at the office (`hh_code` is the clean code)."""
     con = f"regex({hh_norm('.')}, '{HHKL_RE}')"
-    msg_en = "This is not a household code (format KL-07-045-012-0234-4 or CVB-014)."
-    msg_ml = "ഇത് വീടിന്റെ കോഡ് അല്ല (ഉദാ: KL-07-045-012-0234-4 അല്ലെങ്കിൽ CVB-014)."
+    msg_en = f"This is not a household code (format {HH_EXAMPLE} or CVB-014)."
+    msg_ml = f"ഇത് വീടിന്റെ കോഡ് അല്ല (ഉദാ: {HH_EXAMPLE} അല്ലെങ്കിൽ CVB-014)."
     scan = f"{ON_SITE} and ${{hh_method}}='scan'"
     return [
         q("select_one id_method", "hh_method", "Household code: scan or type?",
@@ -1013,7 +1039,7 @@ def survey_code_block():
           hen="The full web address in the QR is fine; the code is picked out automatically.",
           hml="QR-ലെ മുഴുവൻ വെബ് വിലാസം ആയാലും മതി; കോഡ് തനിയെ എടുക്കും."),
         q("text", "hh_typed", "Type the household code", "വീടിന്റെ കോഡ് ടൈപ്പ് ചെയ്യുക", hen=HH_CODE_TXT,
-          hml="ഉദാ: KL-07-045-012-0234-4 (ഹൈഫൻ വേണമെന്നില്ല) അല്ലെങ്കിൽ CVB-014", req="yes",
+          hml=f"ഉദാ: {HH_EXAMPLE} (ഹൈഫൻ വേണമെന്നില്ല) അല്ലെങ്കിൽ CVB-014", req="yes",
           rel=f"{OFFICE} or ${{hh_method}}='type'", con=con, cmsg_en=msg_en, cmsg_ml=msg_ml),
         q("calculate", "hh_code", calc=hh_norm(f"if({scan}, ${{hh_scan}}, ${{hh_typed}})")),
     ]
@@ -1081,14 +1107,14 @@ def form_household_survey():
           rel=ON_SITE),
         q("text", "head_name", "Name of the head of the household", "വീട്ടുകാരണവരുടെ പേര്", hen=VOICE_EN, hml=VOICE_ML),
         q("text", "phone", "Phone number (for results)", "ഫോൺ നമ്പർ (ഫലം അറിയിക്കാൻ)", app="numbers",
-          con="regex(., '^[6-9][0-9]{9}$')", cmsg_en="Enter a 10-digit mobile number.",
+          con=PHONE_CON, cmsg_en=PHONE_MSG,
           cmsg_ml="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക."),
         q("select_one wa_opt", "wa_opt", "WhatsApp number (to receive the one-time code)",
           "വാട്സ്ആപ്പ് നമ്പർ (ഒറ്റത്തവണ കോഡ് ലഭിക്കാൻ)", app="horizontal-compact",
           hen="Optional. The household can get its code on WhatsApp instead of SMS.",
           hml="ഓപ്ഷണൽ. SMS-ന് പകരം വാട്സ്ആപ്പിൽ കോഡ് ലഭിക്കും."),
         q("text", "whatsapp", "WhatsApp number", "വാട്സ്ആപ്പ് നമ്പർ", app="numbers", rel="${wa_opt}='other'", req="yes",
-          con="regex(., '^[6-9][0-9]{9}$')", cmsg_en="Enter a 10-digit mobile number.",
+          con=PHONE_CON, cmsg_en=PHONE_MSG,
           cmsg_ml="10 അക്ക മൊബൈൽ നമ്പർ നൽകുക."),
         q("text", "house_name", "House name or number", "വീട്ടുപേര് / നമ്പർ"),
         q("text", "landmark", "Landmark", "അടയാളം", hen=VOICE_EN, hml=VOICE_ML),

@@ -14,14 +14,15 @@ from . import epidemic_response as resp
 from . import epidemic_rules as rules
 from .epidemic_models import EpiResponse, EpiRun, EpiSitrep
 
-IST_OFFSET = timedelta(hours=5, minutes=30)   # Kerala (IST); stored times are UTC
-IST_TZ = _tz(IST_OFFSET)
+from . import profile as _profile  # noqa: E402
+IST_TZ = _profile.tz()                        # the deployment's local time zone (name kept); stored times are UTC
+IST_OFFSET = _profile.utc_offset()            # its current UTC offset
 
 
 def run_all(db: Session, now: datetime | None = None, force_rank: bool = False, by: str | None = None) -> dict:
     from . import idsp
     now = now or datetime.utcnow()
-    today = (now + IST_OFFSET).date() if now.tzinfo is None else now.astimezone(IST_TZ).date()   # Kerala calendar day
+    today = (now + IST_OFFSET).date() if now.tzinfo is None else now.astimezone(IST_TZ).date()   # the deployment's calendar day
     out = {}
     resp.load_playbooks(db)
     ws = idsp.week_start(today)

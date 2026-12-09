@@ -12,6 +12,10 @@ The check digit is computed over the digits only (the KL / W prefix is excluded)
 """
 import re
 
+from . import profile as _profile
+
+PREFIX = _profile.household_prefix()   # "KL" for kerala-coastal; 2 capital letters from the deployment profile
+
 _D = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 0, 6, 7, 8, 9, 5], [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
       [3, 4, 0, 1, 2, 8, 9, 5, 6, 7], [4, 0, 1, 2, 3, 9, 5, 6, 7, 8], [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
       [6, 5, 9, 8, 7, 1, 0, 4, 3, 2], [7, 6, 5, 9, 8, 2, 1, 0, 4, 3], [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
@@ -37,7 +41,9 @@ def verhoeff_ok(digits_with_check: str) -> bool:
 
 
 _CLEAN = re.compile(r"[\s\-_/.]")
-HH_RE = re.compile(r"^KL(\d{2})(\d{3})(\d{3})(\d{4})(\d)$")
+HH_RE = re.compile(rf"^{PREFIX}(\d{{2}})(\d{{3}})(\d{{3}})(\d{{4}})(\d)$")
+# Free-text finder for the same code (PII scrubbers, imports): hyphens/spaces allowed between the parts
+HH_IN_TEXT = re.compile(rf"{PREFIX}[\s\-]?\d{{2}}[\s\-]?\d{{3}}[\s\-]?\d{{3}}[\s\-]?\d{{4}}[\s\-]?\d", re.I)
 BOTTLE_RE = re.compile(r"^W(\d{2})(\d{6})(\d)$")
 LEGACY_HH_RE = re.compile(r"^[A-Z]{2,5}-\d{3,4}$")
 LEGACY_SAMPLE_RE = re.compile(r"^WS-\d{6}$")
@@ -55,7 +61,7 @@ def make_household(district: int, lsgi: int, ward: int, house: int) -> str:
     if not (1 <= district <= 99 and 1 <= lsgi <= 999 and 1 <= ward <= 999 and 1 <= house <= 9999):
         raise ValueError("district 1-99, lsgi 1-999, ward 1-999, house 1-9999")
     body = f"{district:02d}{lsgi:03d}{ward:03d}{house:04d}"
-    return f"KL{body}{verhoeff_digit(body)}"
+    return f"{PREFIX}{body}{verhoeff_digit(body)}"
 
 
 def parse_household(code: str) -> dict | None:
@@ -71,7 +77,7 @@ def parse_household(code: str) -> dict | None:
 def display_household(code: str) -> str:
     c = normalise(code)
     m = HH_RE.match(c)
-    return "-".join(("KL",) + m.groups()) if m else c
+    return "-".join((PREFIX,) + m.groups()) if m else c
 
 
 def make_bottle(year2: int, serial: int) -> str:

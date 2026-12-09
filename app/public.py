@@ -66,7 +66,7 @@ GENERIC_ALERT_BODY = {
           "വീട്ടിൽ ആർക്കെങ്കിലും വയറിളക്കം, ഛർദ്ദി, പനി, കണ്ണിന് മഞ്ഞനിറം എന്നിവ ഉണ്ടെങ്കിൽ അടുത്തുള്ള ആരോഗ്യ "
           "കേന്ദ്രത്തിൽ പോകുക.",
 }
-_CODE_IN_TEXT = re.compile(r"KL[\d\-\s]{13,20}|\b[A-Z]{2,5}-\d{3,4}\b")
+_CODE_IN_TEXT = re.compile(rf"{ids.PREFIX}[\d\-\s]{{13,20}}|\b[A-Z]{{2,5}}-\d{{3,4}}\b")
 
 
 # ------------------------------------------------------------------ models by table name
@@ -631,7 +631,7 @@ def report_illness(code: str, body: IllnessReport, request: Request, claims=Depe
         raise HTTPException(404, "Not found.")
     persons = xq.resolve_persons(db, c, body.persons, household=True)
     ward = _ward_for(db, c, hh)
-    site = getattr(hh, "site_code", None) or (f"W{ward['ward_id']}" if ward and ward.get("ward_id") else "KL")
+    site = getattr(hh, "site_code", None) or (f"W{ward['ward_id']}" if ward and ward.get("ward_id") else ids.PREFIX)
     today = date.today()
     since = datetime.combine(today, datetime.min.time())
     recent = db.query(xq.HouseholdQuery).filter(xq.HouseholdQuery.hh_id == c, xq.HouseholdQuery.kind == "symptom",

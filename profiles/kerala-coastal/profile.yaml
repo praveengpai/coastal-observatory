@@ -1,0 +1,170 @@
+# Deployment profile: Kerala Coastal One Health Observatory (the first deployment).
+#
+# One build, many observatories. Everything that differs between deployments (place, language, programmes,
+# standards, roles, branding, which modules run) lives in a profile like this one. Choose a profile with
+# OBS_PROFILE=<folder name under profiles/> or OBS_PROFILE=/path/to/profile.yaml. See docs/DEPLOYMENT_PROFILES.md.
+#
+# The values here are the ones the code used before profiles existed, so this profile changes nothing for Kerala.
+# Keys that a profile leaves out fall back to app/profile.py DEFAULTS (which are these same values).
+
+profile_version: 1
+
+deployment:
+  id: kerala-coastal
+  name: Kerala Coastal One Health Observatory
+  short_name: Coastal Observatory
+  setting: coastal              # coastal | riverine | lake | urban | mountain | agricultural | pastoral | island | mixed
+  country: IN                   # ISO 3166-1 alpha-2
+  region: Kerala
+  timezone: Asia/Kolkata
+  centre: {lat: 9.9816, lon: 76.2999}          # weather and map default (Kochi)
+  currency: {code: INR, symbol: "₹"}
+  public_base_url_hint: https://kcoh.in
+
+branding:
+  title: Kerala Coastal One Health Observatory
+  title_local: കേരള തീരദേശ ഏകാരോഗ്യ നിരീക്ഷണകേന്ദ്രം
+  partners_line: CSIR-NIO · MAGICS / CEDAC · NERCI · CMFRI
+  login_line: CSIR-NIO · MAGICS / CEDAC
+  partners:
+    - {key: nio, name: CSIR-National Institute of Oceanography}
+    - {key: magics, name: MAGICS}
+    - {key: cedac, name: CEDAC}
+    - {key: nerci, name: NERCI}
+    - {key: cmfri, name: CMFRI}
+  colours: {primary: "#0B2545", human: "#2F6FDE", animal: "#9B4D96", environment: "#0E8A7E", tools: "#475569"}
+  logo: null                    # path under profiles/<id>/ (served at /api/profile/asset/<file>)
+
+languages:
+  reference: en                 # the authoritative language; translations are marked machine-assisted
+  field: ml                     # the second language stored in the *_ml columns (historic name: "field language")
+  desktop_default: en
+  field_default: ml
+  available:
+    - {code: en, name: English, native: English, dir: ltr}
+    - {code: ml, name: Malayalam, native: മലയാളം, dir: ltr, odk_label: "Malayalam (ml)"}
+  translation:
+    provider: sarvam            # sarvam | none   (more providers can be added in app/translate.py)
+    source_code: en-IN
+    target_code: ml-IN
+    disclaimer:
+      en: Malayalam text is a machine-assisted translation for accessibility. English is the reference.
+      ml: മലയാളം യന്ത്രസഹായത്തോടെയുള്ള വിവർത്തനമാണ്; ഇംഗ്ലീഷ് പാഠമാണ് ആധികാരികം.
+
+phone:
+  country_code: "91"
+  national_regex: "[6-9][0-9]{9}"       # a mobile number without the country code
+  trunk_prefix: "0"
+  text_regex: '(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}'   # finds a mobile inside free text (PII scrubbing)
+  example: "9876543210"
+  hint_en: Enter a 10-digit mobile number.
+  emergency: {ambulance: "108", police: "112", general: "112"}
+
+geography:
+  # The database keeps three tiers (geo_district → geo_lsgi → geo_ward). A profile names them.
+  levels:
+    - {key: district, label: District, label_local: ജില്ല}
+    - {key: lsgi, label: Panchayat / municipality, label_local: പഞ്ചായത്ത് / നഗരസഭ}
+    - {key: ward, label: Ward, label_local: വാർഡ്}
+  admin_code: kerala_lsgd        # kerala_lsgd (G/M/C + district + serial) | plain (1-999 numbers)
+  household_code:
+    prefix: KL                   # 2 capital letters; printed on every QR sticker
+    example: KL-07-045-012-0234-4
+  top_units_seed: kerala_districts   # built-in list, or a CSV under profiles/<id>/seed/
+  first_area: {name: Edavanakkad, code: G07036, wards: 16}
+
+roles:
+  # Role keys are stored in the database and never change. A profile renames them and can switch some off.
+  labels:
+    admin: Admin
+    coordinator: Coordinator
+    scientist: Scientist
+    doctor: Doctor
+    asha: ASHA
+    ward: Ward member
+    jphn: JPHN / JHI
+    mo: Medical officer
+    dso: District Surveillance Officer
+    lab: Laboratory
+    medcol: Medical college (Family Adoption Programme)
+    surveyor: Field surveyor
+    vet: Veterinarian (One Health)
+    citizen: Citizen-science volunteer
+  disabled: []
+
+programmes:
+  surveillance:
+    key: idsp
+    name: Integrated Disease Surveillance Programme (IDSP)
+    short: IDSP
+    platform: IHIP
+    forms: {S: Syndromic (Form S), P: Presumptive (Form P), L: Laboratory (Form L)}
+    week_starts: monday
+    age_bands: [le5, gt5]
+  animal_disease: {name: NADRES (ICAR-NIVEDI livestock disease forecast), short: NADRES}
+  amr: {name: Kerala Antimicrobial Resistance Strategic Action Plan, short: KARSAP}
+  weather_service: {name: India Meteorological Department, short: IMD}
+  tb: {name: National TB Elimination Programme, short: NTEP, register: Ni-kshay}
+
+standards:
+  water:
+    source: "BIS IS 10500:2012 (acceptable 500 mg/L TDS, permissible 1000 mg/L)"
+    tds_mg_l: {watch: 500, high: 1000}
+    positivity: {watch: 0.15, high: 0.35}
+  illness_per_100_hh: {watch: 10.0, high: 25.0}
+  elder_vulnerability: {watch: 0.20, high: 0.40}
+  heat_index_c: {watch: 32, high: 41, source: US NWS heat index}
+  rain_alert_mm_day: {value: 64.5, source: "IMD heavy rain (64.5-115.5 mm/day)"}
+  tide_alert_m: 1.3
+
+modules:
+  # key: the app/ext_<key>.py file or app/brain/modules/<key>.py file. enabled:false switches its API, Brain
+  # extractor and navigation off. Data already stored stays in the database.
+  # pillars: human | animal | environment | tools
+  households:     {enabled: true, pillar: human, title: Household registry and QR}
+  register:       {enabled: true, pillar: human, title: Registration}
+  survey_answers: {enabled: true, pillar: human, title: Household survey answers}
+  house_photo:    {enabled: true, pillar: human, title: House photos}
+  contacts:       {enabled: true, pillar: tools, title: Contacts and OTP}
+  devices:        {enabled: true, pillar: tools, title: Device sessions}
+  passcode:       {enabled: true, pillar: tools, title: Passcode cards}
+  portals:        {enabled: true, pillar: tools, title: Role portals}
+  onboarding:     {enabled: true, pillar: tools, title: Onboarding (geography, staff, camps)}
+  geo_changes:    {enabled: true, pillar: tools, title: Boundary changes}
+  station_import: {enabled: true, pillar: human, title: Camp station import}
+  camp_stations:  {enabled: true, pillar: human, title: Camps and screening}
+  idsp:           {enabled: true, pillar: human, title: National disease surveillance (IDSP)}
+  epidemic:       {enabled: true, pillar: tools, title: Epidemic engine}
+  programmes:     {enabled: true, pillar: human, title: National programmes}
+  queries:        {enabled: true, pillar: tools, title: Public queries}
+  brain:          {enabled: true, pillar: tools, title: Brain}
+  water:          {enabled: true, pillar: environment, title: Household drinking water}
+  weather:        {enabled: true, pillar: environment, title: Weather and advisories}
+  tide:           {enabled: true, pillar: environment, title: Tide and salinity (coastal)}
+  oh_core:        {enabled: true, pillar: tools, title: One Health core (event desk, citizen science)}
+  oh_animal:      {enabled: true, pillar: animal, title: Animal census and veterinary sentinel}
+  oh_zoo:         {enabled: true, pillar: animal, title: Zoonoses (rabies, avian flu, leptospirosis, fish health)}
+  oh_env:         {enabled: true, pillar: environment, title: Coastal and backwater ecosystem (Vibrio/HAB)}
+  oh_pilots:      {enabled: true, pillar: environment, title: Canal, bathing well and landing-centre pilots}
+  oh_amr:         {enabled: true, pillar: tools, title: One Health AMR}
+  oh_joint:       {enabled: true, pillar: tools, title: Joint risk review and governance}
+  # Wave 2 (branch wave2-one-health; settings in app/wave2/placeholders/ until they move here)
+  w2_vector:      {enabled: true, pillar: environment, title: Vector surveillance}
+  w2_climate:     {enabled: true, pillar: environment, title: Ward-level climate}
+  w2_networks:    {enabled: true, pillar: environment, title: Sentinel networks}
+  w2_sentinel:    {enabled: true, pillar: human, title: Clinic and lab sentinel}
+  w2_livelihood:  {enabled: true, pillar: human, title: Livelihood and silver economy}
+  w2_forecast:    {enabled: true, pillar: tools, title: Forecasting}
+  w2_scale:       {enabled: true, pillar: tools, title: Scale-up}
+  w2_comms:       {enabled: true, pillar: tools, title: Risk communication}
+  w2_academy:     {enabled: true, pillar: tools, title: Capacity building academy}
+  w2_opendata:    {enabled: true, pillar: tools, title: Research and open data}
+  # Wave 3 (branch wave3-one-health; settings in app/onehealth/w3_<name>_partners.json until they move here)
+  oh_w3_wildlife:   {enabled: true, pillar: animal, title: Wildlife and biodiversity interface}
+  oh_w3_pollution:  {enabled: true, pillar: environment, title: Pollution and land use}
+  oh_w3_mental:     {enabled: true, pillar: human, title: Mental health after climate events}
+  oh_w3_genomics:   {enabled: true, pillar: tools, title: Lab and genomics}
+  oh_w3_federation: {enabled: true, pillar: tools, title: Federation}
+  oh_preview:       {enabled: true, pillar: tools, title: Funder preview}
+
+partners_file: ../../app/onehealth/partners.json   # One Health partner placeholders (relative to this file)

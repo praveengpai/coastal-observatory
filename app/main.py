@@ -15,6 +15,11 @@ from sqlalchemy.orm import Session
 
 from . import analytics, config, ids, idsp, models, reports, rules, sources, sync_odk, translate, weather
 from .db import SessionLocal, engine, get_db, init_db
+
+
+def _brand_title() -> str:
+    from . import profile
+    return profile.get("branding.title") or "One Health Observatory"
 from .models import (Advisory, AuditLog, Decision, HomeVisit, Household, HouseholdSurvey, IdspAlert, IdspCase,
                      LabResult, Person, PersonPII, Registration, Report, ReportForm, Site, StationRecord, SyncState,
                      User, WaterSample)
@@ -43,7 +48,7 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="Kerala Coastal One Health Observatory", version="1.0.0", lifespan=lifespan,
+app = FastAPI(title=_brand_title(), version="1.0.0", lifespan=lifespan,
               docs_url="/api/docs" if config.ENVIRONMENT != "production" else None, redoc_url=None)
 
 from .households import router as households_router  # noqa: E402
@@ -64,7 +69,11 @@ except ImportError:   # public module still being built
 # (declared on the shared Base) are created by init_db. New modules need no edit here.
 import importlib  # noqa: E402
 import pkgutil  # noqa: E402
+# A module switched off in the deployment profile (profiles/<id>/profile.yaml, modules.<key>.enabled) is not loaded.
+from . import profile as _profile  # noqa: E402
 for _m in sorted(m.name for m in pkgutil.iter_modules([str(Path(__file__).parent)]) if m.name.startswith("ext_")):
+    if not _profile.ext_enabled(_m):
+        continue
     _mod = importlib.import_module(f".{_m}", __package__)
     if hasattr(_mod, "router"):
         app.include_router(_mod.router)

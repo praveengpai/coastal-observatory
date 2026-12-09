@@ -46,7 +46,10 @@
     return q.toString();
   }
 
-  function t(en, ml) { return lang === "ml" && ml ? ml : en; }
+  /* The second language comes from the deployment profile (languages.field; "ml" for kerala-coastal). Records keep
+     it in their *_ml fields whatever the language is. */
+  var FIELD = "ml", NATIVE = "മലയാളം", PROFILE = null;
+  function t(en, ml) { return lang === FIELD && ml ? ml : en; }
   function bi(en, ml) { return esc(en) + (ml ? '<span class="oh-ml">' + esc(ml) + "</span>" : ""); }
   function risk(level) { level = level || "normal"; return '<span class="oh-risk ' + esc(level) + '">' + esc(level.charAt(0).toUpperCase() + level.slice(1)) + "</span>"; }
   function badge(status) {
@@ -113,14 +116,26 @@
 
   /* boot: sign-in (reuses the dashboard login API), language switch, sign out, filter bar, then onReady(me). */
   function boot(o) {
+    fetch("/api/profile", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (p) {
+        PROFILE = p;
+        if (p && p.languages) {
+          FIELD = p.languages.field || null;
+          var f = (p.languages.available || []).filter(function (l) { return l.code === FIELD; })[0];
+          NATIVE = f ? (f.native || f.name) : null;
+        }
+        boot2(o);
+      });
+  }
+  function boot2(o) {
     document.body.classList.add("oh");
     var root = document.getElementById("oh-root") || document.body;
     var top = document.createElement("header"); top.className = "oh-top";
     top.innerHTML = '<span><a href="/">Dashboard</a> · <a href="/oh">One Health</a> · <span class="oh-title">' + esc(t(o.title, o.title_ml)) + '</span></span>' +
-      '<span><button type="button" class="oh-btn small" id="oh-lang">' + (lang === "ml" ? "English" : "മലയാളം") + '</button> ' +
+      '<span>' + (FIELD ? '<button type="button" class="oh-btn small" id="oh-lang">' + esc(lang === FIELD ? "English" : NATIVE) + '</button> ' : '') +
       '<button type="button" class="oh-btn small" id="oh-out">Sign out</button></span>';
     root.parentNode.insertBefore(top, root);
-    document.getElementById("oh-lang").addEventListener("click", function () { try { localStorage.setItem("obs_lang", lang === "ml" ? "en" : "ml"); } catch (e) {} location.reload(); });
+    if (FIELD) document.getElementById("oh-lang").addEventListener("click", function () { try { localStorage.setItem("obs_lang", lang === FIELD ? "en" : FIELD); } catch (e) {} location.reload(); });
     document.getElementById("oh-out").addEventListener("click", function () { try { sessionStorage.removeItem(KEY); } catch (e) {} location.href = "/"; });
     var ready = (window.ObsAuth && window.ObsAuth.ready) ? window.ObsAuth.ready : Promise.resolve();
     Promise.resolve(ready).then(function () { return api("/api/me"); }).then(function (me) {
@@ -144,6 +159,6 @@
     });
   }
 
-  window.OH = { api: api, esc: esc, t: t, bi: bi, lang: function () { return lang; }, filters: filters, query: query,
+  window.OH = { profile: function () { return PROFILE; }, module: function (k) { var m = PROFILE && PROFILE.modules && PROFILE.modules[k]; return m ? m.enabled !== false : !(PROFILE && PROFILE.modules_default === "disabled"); }, api: api, esc: esc, t: t, bi: bi, lang: function () { return lang; }, filters: filters, query: query,
     risk: risk, badge: badge, headline: headline, cards: cards, table: table, map: map, trend: trend, boot: boot };
 })();

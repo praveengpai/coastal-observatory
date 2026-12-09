@@ -10,8 +10,8 @@
 <p id="demo-banner" class="demo-banner" hidden>Demo with invented data. Names, numbers and sites are not real. Everything resets every night.</p>
 <div id="login" class="login" hidden>
   <form id="login-form" class="card login-card" autocomplete="on">
-    <p class="lbl">CSIR-NIO · MAGICS / CEDAC</p>
-    <h1>Kerala Coastal One Health Observatory</h1>
+    <p class="lbl" data-brand="login_line">CSIR-NIO · MAGICS / CEDAC</p>
+    <h1 data-brand="title">Kerala Coastal One Health Observatory</h1>
     <label for="u">Username</label>
     <input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
     <label for="p">Password</label>
@@ -25,20 +25,22 @@
 <div id="shell" hidden>
   <header class="top">
     <div>
-      <p class="lbl">CSIR-NIO · MAGICS / CEDAC · NERCI · CMFRI</p>
-      <h1>Kerala Coastal One Health Observatory</h1>
+      <p class="lbl" data-brand="partners_line">CSIR-NIO · MAGICS / CEDAC · NERCI · CMFRI</p>
+      <h1 data-brand="title">Kerala Coastal One Health Observatory</h1>
       <p class="mut" id="who"></p>
     </div>
     <div class="top-actions">
       <label class="check" id="test-toggle" hidden><input type="checkbox" id="include-test"> Include test site</label>
+      <span data-lang-menu></span>
       <button class="btn" id="refresh" type="button">Refresh</button>
       <button class="btn" id="logout" type="button">Sign out</button>
     </div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Dashboard view"></nav>
   <main id="view" tabindex="-1"></main>
-  <footer class="mut small">Identifiable details are visible only to roles that need them. Every page you open is recorded in the audit log. Malayalam text is a machine-assisted translation for accessibility; English is the reference.</footer>
+  <footer class="mut small">Identifiable details are visible only to roles that need them. Every page you open is recorded in the audit log. <span id="mt-disclaimer">Malayalam text is a machine-assisted translation for accessibility; English is the reference.</span></footer>
 </div>
+<script src="/static/i18n.js"></script>
 <script src="/static/auth.js"></script>
 <script src="/static/app.js"></script>
 </body>

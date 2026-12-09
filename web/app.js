@@ -1,4 +1,5 @@
-/* Kerala Coastal One Health Observatory: dashboard client. No external libraries. */
+/* One Health Observatory dashboard client (branding, role names and module switches come from the deployment
+   profile through web/i18n.js). No external libraries. */
 (function () {
   "use strict";
 
@@ -25,14 +26,14 @@
     vet: "Veterinarian (One Health)", citizen: "Citizen-science volunteer" };
   // Pages outside this dashboard (each has its own sign-in check on the server).
   const PAGE_LINKS = [
-    { href: "/onboarding", roles: ["admin", "coordinator"], label: () => "Onboarding / ഓൺബോർഡിങ്" },
-    { href: "/station-import", roles: ["admin", "coordinator", "doctor", "scientist", "asha", "ward", "jphn", "mo", "dso", "lab", "medcol"],
+    { href: "/onboarding", module: "onboarding", roles: ["admin", "coordinator"], label: () => "Onboarding / ഓൺബോർഡിങ്" },
+    { href: "/station-import", module: "station_import", roles: ["admin", "coordinator", "doctor", "scientist", "asha", "ward", "jphn", "mo", "dso", "lab", "medcol"],
       label: (r) => (["admin", "coordinator", "doctor"].includes(r) ? "Camp station import" : "Camp summary") },
-    { href: "/programmes", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol", "lab"], label: () => "Programmes / പരിപാടികൾ" },
-    { href: "/epidemic", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol"], label: () => "Epidemic response" },
-    { href: "/oh", roles: ["admin", "coordinator", "scientist", "doctor", "jphn", "mo", "dso", "medcol", "vet"], label: () => "One Health / ഏകാരോഗ്യം" },
-    { href: "/analysis", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"], label: () => "Survey & water analysis" },
-    { href: "/queries", roles: ["admin", "coordinator", "mo", "dso", "jphn", "asha", "ward"], label: () => "Queries / ചോദ്യങ്ങൾ" },
+    { href: "/programmes", module: "programmes", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol", "lab"], label: () => "Programmes / പരിപാടികൾ" },
+    { href: "/epidemic", module: "epidemic", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol"], label: () => "Epidemic response" },
+    { href: "/oh", module: "oh_core", roles: ["admin", "coordinator", "scientist", "doctor", "jphn", "mo", "dso", "medcol", "vet"], label: () => "One Health / ഏകാരോഗ്യം" },
+    { href: "/analysis", module: "analysis", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"], label: () => "Survey & water analysis" },
+    { href: "/queries", module: "queries", roles: ["admin", "coordinator", "mo", "dso", "jphn", "asha", "ward"], label: () => "Queries / ചോദ്യങ്ങൾ" },
   ];
   const ANALYSTS = ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"];
   const LAYERS = [["combined", "Combined"], ["water", "Water"], ["illness", "Illness"], ["salinity", "Salinity"],
@@ -111,7 +112,27 @@
   $("#refresh").addEventListener("click", () => render());
   $("#include-test").addEventListener("change", (e) => { S.includeTest = e.target.checked; render(); });
 
+  // Deployment profile (web/i18n.js): role names, surveillance programme name, switched-off modules.
+  const TAB_MODULE = { idsp: "idsp", survey: "survey_answers" };
+  async function applyProfile() {
+    if (!window.I18N) return;
+    const P = await I18N.ready;
+    if (!P) return;
+    Object.assign(ROLE_NAMES, (P.roles && P.roles.labels) || {});
+    const surv = P.programmes && P.programmes.surveillance && P.programmes.surveillance.short;
+    if (surv) TABS.idsp = `${surv} surveillance`;
+    TABS.asha = `${ROLE_NAMES.asha} / field`;
+    TABS.ward = ROLE_NAMES.ward;
+    const disc = P.languages && P.languages.translation && P.languages.translation.disclaimer;
+    const el = document.getElementById("mt-disclaimer");
+    if (el) el.textContent = (disc && disc.en) || "";
+    S.noTide = !I18N.module("tide");      // non-coastal deployments: no tide slider or tide-table upload
+  }
+  const tabOn = (t) => !window.I18N || !TAB_MODULE[t] || I18N.module(TAB_MODULE[t]);
+  const linkOn = (l) => !window.I18N || !l.module || I18N.module(l.module);
+
   async function start() {
+    await applyProfile();
     S.user = await api("/api/me");
     $("#login").hidden = true; $("#shell").hidden = false;
     $("#who").textContent = `${S.user.name} · ${ROLE_NAMES[S.user.role] || S.user.role}` + (S.user.sites !== "*" && S.user.sites !== "NOSITE" ? ` · sites ${S.user.sites}` : "");
@@ -119,7 +140,7 @@
     let acct = null;
     try { acct = await api("/api/onboarding/account"); } catch (e) { if (e.message === "Signed out") throw e; acct = null; }
     if (acct && acct.must_change_password) { showPasswordChange(); return; }
-    const tabs = ROLE_TABS[S.user.role] || [];
+    const tabs = (ROLE_TABS[S.user.role] || []).filter(tabOn);
     S.tab = tabs.includes(S.tab) ? S.tab : tabs[0];
     // Role-aware portal link (/portal/<name>); optional redirect straight after sign-in.
     let portal = null;
@@ -129,7 +150,7 @@
     const home = portal && portal.home ? portal.portals.find((x) => x.name === portal.home) : null;
     const justIn = S.justSignedIn; S.justSignedIn = false;
     if (home && justIn && $("#go-portal").checked) { location.href = home.href; return; }
-    const links = (home ? [{ href: home.href, label: () => "Portal: " + home.title_en }] : []).concat(PAGE_LINKS.filter((l) => l.roles.includes(S.user.role)));
+    const links = (home ? [{ href: home.href, label: () => "Portal: " + home.title_en }] : []).concat(PAGE_LINKS.filter((l) => l.roles.includes(S.user.role) && linkOn(l)));
     $("#tabs").hidden = false;
     $("#tabs").innerHTML = tabs.map((t) => `<button type="button" class="btn" data-tab="${t}" aria-pressed="${t === S.tab}">${TABS[t]}</button>`).join("") +
       (links.length ? `<span class="tab-sep" aria-hidden="true"></span>` + links.map((l) => `<a class="btn" href="${l.href}">${esc(l.label(S.user.role))}</a>`).join("") : "");
@@ -307,7 +328,7 @@
         <p class="mut">Move the levers to see the model’s estimate for the sites you can see.</p>
         <div class="sliders">
           <label><span>Rainfall in 48 h: <span id="v-rain">${S.scen.rain_mm}</span> mm</span><input type="range" data-scen="rain_mm" min="0" max="200" step="5" value="${S.scen.rain_mm}"></label>
-          <label><span>High tide: <span id="v-tide">${S.scen.tide_m.toFixed(1)}</span> m</span><input type="range" data-scen="tide_m" min="0.4" max="1.8" step="0.1" value="${S.scen.tide_m}"></label>
+          <label ${S.noTide ? "hidden" : ""}><span>High tide: <span id="v-tide">${S.scen.tide_m.toFixed(1)}</span> m</span><input type="range" data-scen="tide_m" min="0.4" max="1.8" step="0.1" value="${S.scen.tide_m}"></label>
           <label><span>Air temperature: <span id="v-temp">${S.scen.temp_c}</span> °C</span><input type="range" data-scen="temp_c" min="24" max="42" step="1" value="${S.scen.temp_c}"></label>
           <label><span>Relative humidity: <span id="v-rh">${S.scen.rh}</span> %</span><input type="range" data-scen="rh" min="40" max="98" step="1" value="${S.scen.rh}"></label>
         </div>
@@ -604,7 +625,7 @@
       <section class="card third"><p class="lbl">Upload</p><h2>Lab results and tide table</h2>
         <label class="mut">NIO lab results CSV: sample_id, method, result, ecoli_cfu, coliform_cfu, vibrio, amr_note, tested_on
           <input type="file" accept=".csv" data-act="upload" data-path="/api/import/lab"></label>
-        ${can("admin", "coordinator", "scientist") ? `<label class="mut">Tide table CSV: date, high_tide_m<input type="file" accept=".csv" data-act="upload" data-path="/api/import/tides"></label>` : ""}
+        ${can("admin", "coordinator", "scientist") && !S.noTide ? `<label class="mut">Tide table CSV: date, high_tide_m<input type="file" accept=".csv" data-act="upload" data-path="/api/import/tides"></label>` : ""}
       </section>
     </div>`;
   }

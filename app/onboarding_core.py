@@ -222,13 +222,10 @@ def seed_edavanakkad(db: Session) -> dict:
 
 def normalise_phone(v: str) -> str:
     """10-digit Indian mobile number, or OnboardingError. Accepts +91 / 0 prefixes and spaces."""
-    d = re.sub(r"\D", "", v or "")
-    if len(d) == 12 and d.startswith("91"):
-        d = d[2:]
-    elif len(d) == 11 and d.startswith("0"):
-        d = d[1:]
-    if not re.fullmatch(r"[6-9]\d{9}", d):
-        raise OnboardingError("Phone must be a 10-digit mobile number.")
+    from . import profile
+    d = profile.normalise_phone(v)       # the deployment's mobile format (profile `phone`)
+    if d is None:
+        raise OnboardingError("Phone: " + (profile.get("phone.hint_en") or "enter a valid mobile number."))
     return d
 
 

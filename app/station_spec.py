@@ -226,13 +226,11 @@ def clean_phone(s: str) -> str:
         d = d[:-2]                      # a number typed in Excel comes back as 9847012345.0
     if not d.isdigit():
         raise ValueError("phone: digits only")
-    if len(d) == 12 and d.startswith("91"):
-        d = d[2:]
-    elif len(d) == 11 and d.startswith("0"):
-        d = d[1:]
-    if not re.fullmatch(r"[6-9]\d{9}", d):
-        raise ValueError("phone must be a 10-digit mobile number starting 6-9")
-    return d
+    from . import profile
+    n = profile.normalise_phone(d)         # the deployment's mobile format (profile `phone`)
+    if n is None:
+        raise ValueError("phone: " + (profile.get("phone.hint_en") or "not a valid mobile number"))
+    return n
 
 
 SEX_MAP = {"m": "m", "f": "f", "o": "o", "male": "m", "female": "f", "other": "o"}

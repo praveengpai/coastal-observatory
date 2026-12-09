@@ -10,13 +10,14 @@ below is used. Every draft is labelled "AI-drafted (rules/template)" until a per
 """
 import html
 import re
+from . import ids as _ids
 
 DRAFT_LABEL = "AI-drafted (rules/template)"
 
 FORBIDDEN_KEYS = {"name", "names", "phone", "phones", "person_id", "person_ids", "hh_id", "hh_ids", "household",
                   "households", "address", "head_name", "house_name", "landmark", "case_ids", "lat", "lon"}
-_HH_CODE = re.compile(r"\bKL-?\d{2}-?\d{3}-?\d{3}-?\d{4}-?\d\b|\b[A-Z]{2,5}\d?-\d{3,4}\b")
-_PHONE = re.compile(r"(?<!\d)[6-9]\d{9}(?!\d)")
+_HH_CODE = re.compile(rf"\b{_ids.PREFIX}-?\d{{2}}-?\d{{3}}-?\d{{3}}-?\d{{4}}-?\d\b|\b[A-Z]{{2,5}}\d?-\d{{3,4}}\b")
+_PHONE = re.compile(r"(?<!\d)" + _ids._profile.phone_text_regex() + r"(?!\d)")
 _PERSON = re.compile(r"\bOBS-P-\d+\b")
 
 

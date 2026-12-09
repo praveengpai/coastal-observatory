@@ -21,7 +21,8 @@ from sqlalchemy.orm import Session
 from . import registry
 from .tables import BrainEntityLink, BrainModule, BrainObservation, audit
 
-PHONE_RE = re.compile(r"(?<!\d)(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
+from .. import profile as _P  # noqa: E402
+PHONE_RE = re.compile(r"(?<!\d)" + _P.phone_text_regex() + r"(?!\d)")   # profile phone.text_regex
 EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", re.I)
 AGE_BANDS = ((0, 4, "0-4"), (5, 14, "5-14"), (15, 29, "15-29"), (30, 44, "30-44"), (45, 59, "45-59"),
              (60, 74, "60-74"), (75, 200, "75+"))
