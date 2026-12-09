@@ -15,9 +15,13 @@ from typing import Callable, Iterable
 
 from ..security import PII_ROLES, ROLES
 
-ENTITY_TYPES = ("person", "household", "ward", "source", "sample", "camp", "region")
+ENTITY_TYPES = ("person", "household", "ward", "source", "sample", "camp", "region",
+                # Wave 1 One Health (X2): animal holdings, coastal/backwater cells, facilities (vet hospitals, labs,
+                # landing centres, markets), catchments (canal / drain stretches)
+                "animal_holding", "coastal_cell", "facility", "catchment")
 VALUE_TYPES = ("num", "bool", "text")
-ALL = tuple(r for r in ROLES if r != "surveyor")     # the surveyor has no brain access
+ALL = tuple(r for r in ROLES if r not in ("surveyor", "citizen"))     # surveyor and citizen have no brain access
+ONE_HEALTH = ("admin", "coordinator", "scientist", "dso", "vet", "mo")   # joint review roles (Wave 1)
 # Role groups used by module files (roles themselves are defined in app/security.py)
 ANALYSTS = ("admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol", "jphn")
 CLINICAL = ANALYSTS + ("asha",)

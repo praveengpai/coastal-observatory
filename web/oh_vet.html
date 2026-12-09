@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vet weekly report · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head><body>
+<main id="oh-root" class="oh-wrap">
+  <p id="headline"></p>
+  <section class="oh-panel"><h2 id="partner"></h2>
+    <div class="oh-form"><label>Week starting (Monday)<input type="date" id="week"></label></div>
+    <p class="oh-src">Count animals seen this week by species and syndrome. Leave blank for none. <span class="oh-ml">ഈ ആഴ്ച കണ്ട മൃഗങ്ങളെ ഇനം, രോഗലക്ഷണം എന്നിവ പ്രകാരം എണ്ണുക.</span></p></section>
+  <section class="oh-panel"><h2>Cases seen <span class="oh-ml">കണ്ട കേസുകൾ</span></h2><div id="grid"></div></section>
+  <section class="oh-panel"><h2>Confirmed diagnoses <span class="oh-ml">സ്ഥിരീകരിച്ച രോഗനിർണയം</span></h2>
+    <div class="oh-form"><label>Disease<select id="dx-d"></select></label><label>Species<select id="dx-s"></select></label>
+      <label>Number<input type="number" min="1" value="1" id="dx-n" inputmode="numeric"></label><label>Note<input id="dx-note" maxlength="200"></label></div>
+    <p><button type="button" class="oh-btn small" id="dx-add">Add diagnosis</button></p><div id="dx-list"></div></section>
+  <section class="oh-panel oh-noprint">
+    <button type="button" class="oh-btn primary" id="submit">Submit weekly report</button>
+    <button type="button" class="oh-btn" id="nil">Nothing to report this week (nil report)</button>
+    <p id="msg" class="oh-src"></p></section>
+  <section class="oh-panel"><h2>Past weeks <span class="oh-ml">കഴിഞ്ഞ ആഴ്ചകൾ</span></h2><div id="past"></div></section>
+</main>
+<script src="/static/auth.js"></script><script src="/static/oh/oh.js"></script><script src="/static/oh_vet.js"></script>
+</body></html>

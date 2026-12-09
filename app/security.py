@@ -17,7 +17,9 @@ ITERATIONS = 310_000
 ROLES = ("admin", "coordinator", "scientist", "doctor", "asha", "ward",
          "jphn", "mo", "dso", "lab",          # IDSP: JPHN / JHI, PHC medical officer, District Surveillance Officer, lab
          "medcol",                            # medical college Family Adoption Programme: camps and follow-up
-         "surveyor")                          # field data collector (e.g. NIO field staff): scan, register, link bottles
+         "surveyor",                          # field data collector (e.g. NIO field staff): scan, register, link bottles
+         "vet",                               # Wave 1 One Health: veterinarian at the partner vet hospital (vet portal)
+         "citizen")                           # Wave 1 One Health: trained citizen-science volunteer (own samples only)
 PII_ROLES = {"admin", "coordinator", "doctor", "asha", "jphn", "mo", "medcol", "surveyor"}
 MAX_FAILED = 50 if config.DEMO_MODE else 5     # demo: shared training logins, many people typing at once
 LOCK_MINUTES = 15

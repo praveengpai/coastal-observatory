@@ -9,6 +9,9 @@
     python -m tools.jobs brain     # the Brain: refresh observations from every module, then run the models
                                    # (incremental by default; --full rebuilds and removes rows whose source is gone).
                                    # The hourly `rules` job also runs it (incremental).
+    python -m tools.jobs onehealth # Wave 1 One Health: NIO intake (API poll + drop folder), daily Vibrio/HAB index,
+                                   # field reports -> animal events, animal/AMR rules, signal fusion, agreement expiry.
+                                   # The hourly `rules` job also runs it.
 """
 import sys
 
@@ -42,6 +45,30 @@ def run_brain(db, full: bool = False, models: bool = True) -> dict:
         return {"error": f"{type(exc).__name__}: {exc}"}
 
 
+def run_onehealth(db) -> dict:
+    """Wave 1 One Health jobs (docs/WAVE1_ONE_HEALTH.md). Each step is independent: one failure never stops the rest."""
+    from app.onehealth import amr, env, joint, zoo
+    from app.ext_oh_animal import run_ingest_job
+    steps = {
+        "nio_poll": lambda: env.poll_nio_api(db),
+        "env_daily": lambda: env.run_daily(db),           # drop folder + today's Vibrio / HAB index (idempotent)
+        "animal_ingest": lambda: run_ingest_job(db),
+        "zoo_rules": lambda: zoo.run_all_rules(db),
+        "amr_signals": lambda: amr.run_signals(db),
+        "fusion": lambda: len(joint.fuse(db)),
+        "agreements": lambda: len(joint.check_expiry(db)),
+    }
+    out = {}
+    for name, fn in steps.items():
+        try:
+            out[name] = fn()
+            db.commit()
+        except Exception as exc:
+            db.rollback()
+            out[name] = f"error: {type(exc).__name__}: {exc}"
+    return out
+
+
 if __name__ == "__main__":
     job = sys.argv[1] if len(sys.argv) > 1 else ""
     init_db()
@@ -70,10 +97,13 @@ if __name__ == "__main__":
         except Exception as exc:   # keep the other hourly jobs running
             db.rollback()
             print("Programmes job failed:", exc)
+        print("One Health:", run_onehealth(db))
         from app import otp
         print("Expired one-time codes purged:", otp.purge_expired(db))
     elif job == "epidemic":
         print(run_epidemic(db, force_rank="--rank" in sys.argv))
+    elif job == "onehealth":
+        print(run_onehealth(db))
     elif job == "brain":
         print(run_brain(db, full="--full" in sys.argv))
     else:

@@ -39,10 +39,13 @@ PORTALS = {
 }
 # Where each role lands. The ASHA keeps the dashboard landing (My households / Follow-ups due); lab has no portal.
 HOME = {"admin": "magics", "coordinator": "magics", "mo": "health", "jphn": "health", "doctor": "health",
-        "medcol": "health", "dso": "dso", "scientist": "nio", "ward": "ward"}
+        "medcol": "health", "dso": "dso", "scientist": "nio", "ward": "ward",
+        "vet": "/oh/animal", "citizen": "/oh/citizen"}     # Wave 1 One Health pages (not portals)
 
 
 def _href(name: str | None) -> str:
+    if name and name.startswith("/"):
+        return name
     return f"/portal/{name}" if name else "/"
 
 

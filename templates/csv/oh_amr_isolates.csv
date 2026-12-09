@@ -1,0 +1,2 @@
+sample_code,isolate_no,organism,esbl,esbl_method,esbl_count,total_ecoli_count,count_unit,carbapenem_resistant,genes,tested_on,ast_ampicillin,ast_cefotaxime,ast_ceftazidime,ast_cefepime,ast_ciprofloxacin,ast_gentamicin,ast_amikacin,ast_meropenem,ast_imipenem,ast_ertapenem,ast_colistin,ast_tigecycline,ast_nitrofurantoin,ast_fosfomycin,ast_trimethoprim_sulfamethoxazole,ast_tetracycline,ast_chloramphenicol,ast_azithromycin,ast_piperacillin_tazobactam
+DEMO-W-001,1,Escherichia coli,yes,chromogenic_agar,12,340,per_100ml,,blaCTX-M,2026-03-06,R,R,R,S,R,S,S,S,S,S,S,S,S,S,S,R,S,S,S

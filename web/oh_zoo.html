@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animal health: rabies, bird flu, leptospirosis, fish, NADRES</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body>
+<div id="oh-root" class="oh-wrap">
+  <nav class="oh-noprint" id="zoo-tabs">
+    <button type="button" class="oh-btn small" data-tab="rabies">Rabies · പേവിഷബാധ</button>
+    <button type="button" class="oh-btn small" data-tab="ai">Bird flu · പക്ഷിപ്പനി</button>
+    <button type="button" class="oh-btn small" data-tab="lepto">Leptospirosis · എലിപ്പനി</button>
+    <button type="button" class="oh-btn small" data-tab="fish">Fish health · മത്സ്യാരോഗ്യം</button>
+    <button type="button" class="oh-btn small" data-tab="nadres">NADRES</button>
+  </nav>
+  <p id="zoo-headline" class="oh-headline animal">Loading...</p>
+  <div id="zoo-cards"></div>
+  <div id="zoo-body"></div>
+  <p class="oh-src">Sticker codes only: this page never shows names or phone numbers.</p>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_zoo.js"></script>
+</body>
+</html>

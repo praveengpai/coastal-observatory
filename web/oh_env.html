@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coastal environment and Vibrio index · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="headline" class="oh-headline environment">Loading...</p>
+  <p id="tbc" class="oh-src" hidden><span class="oh-badge tbc">To be confirmed</span> Stations, cells and NIO test list are placeholders until CSIR-NIO confirms them.</p>
+  <div id="cards"></div>
+  <div class="oh-grid2">
+    <section class="oh-panel"><h2>Coastal cells today <span class="oh-ml">ഇന്നത്തെ തീരദേശ സെല്ലുകൾ</span></h2><div id="map"></div></section>
+    <section class="oh-panel"><h2>30-day index <span class="oh-ml">30 ദിവസത്തെ സൂചിക</span></h2>
+      <label class="oh-src">Cell <select id="cell"></select></label><div id="trend"></div></section>
+  </div>
+  <section class="oh-panel"><h2>Today's index with drivers <span class="oh-ml">ഇന്നത്തെ സൂചികയും കാരണങ്ങളും</span></h2><div id="today"></div>
+    <p class="oh-src">Points-based rule, see docs/OH_ENV.md. Missing data lowers confidence; it never hides a cell.</p></section>
+  <section class="oh-panel" id="intake-panel"><h2>NIO intake log <span class="oh-ml">NIO ഫലങ്ങൾ സ്വീകരിച്ച രേഖ</span></h2><div id="intake"></div></section>
+  <section class="oh-panel" id="upload-panel" hidden><h2>Upload CSV <span class="oh-ml">CSV അപ്‌ലോഡ്</span></h2>
+    <div class="oh-form">
+      <form id="f-obs"><label>Coastal observations (oh_env_obs.csv)<input type="file" name="file" accept=".csv" required></label><button class="oh-btn primary" type="submit">Upload</button></form>
+      <form id="f-sat"><label>Satellite export (date, site, sst_c, chlorophyll_mg_m3)<input type="file" name="file" accept=".csv" required></label><button class="oh-btn primary" type="submit">Upload</button></form>
+      <form id="f-res"><label>NIO household results (oh_env_results.csv)<input type="file" name="file" accept=".csv" required></label><button class="oh-btn primary" type="submit">Upload</button></form>
+    </div>
+    <p id="upmsg" class="oh-src" role="status"></p>
+    <p class="oh-src">Templates: templates/csv/oh_env_obs.csv, oh_env_results.csv</p></section>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_env.js"></script>
+</body>
+</html>

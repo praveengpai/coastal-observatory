@@ -1,0 +1,3 @@
+sector,unit_kind,unit_ref,ward_id,period,antibiotic,quantity,quantity_unit,used,source
+animal,farm,FARM-DEMO-01,,2026-Q1,amoxicillin,,,yes,farm
+human,household,HH-DEMO-01,,2026-03,ciprofloxacin,10,doses,,survey

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>പൗര ശാസ്ത്രം · Citizen science</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+<style>
+ /* page-local layout only; colours and sizes come from tokens.css variables */
+ #oh-root{max-width:480px} .big{width:100%;min-height:56px;font-size:18px;margin:6px 0}
+ .oh-form{grid-template-columns:1fr} .oh-form input,.oh-form select,.oh-form textarea{min-height:48px;font-size:16px}
+</style>
+</head>
+<body class="oh">
+<main id="oh-root" class="oh-wrap">
+  <p id="oh-headline" class="oh-headline environment" aria-live="polite">…</p>
+  <section id="c-home" class="oh-panel"></section>
+  <section id="c-form" class="oh-panel" hidden></section>
+  <section id="c-mine" class="oh-panel"></section>
+  <section id="c-qc" class="oh-panel" hidden></section>
+</main>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_citizen.js"></script>
+</body>
+</html>

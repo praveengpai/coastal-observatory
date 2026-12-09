@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fishers' health · മത്സ്യത്തൊഴിലാളി ആരോഗ്യം</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<main id="oh-root" class="oh-wrap">
+  <p id="oh-headline" class="oh-headline human" aria-live="polite">Loading…</p>
+  <section id="oh-cards" aria-label="Counts"></section>
+  <div class="oh-grid2">
+    <section class="oh-panel"><h2>Landing centres, with today's Vibrio index <span class="oh-ml">ലാൻഡിംഗ് സെന്ററുകൾ</span></h2><div id="oh-map"></div><div id="oh-lc"></div></section>
+    <section class="oh-panel" id="rep-panel"><h2>Report an illness (no names) <span class="oh-ml">രോഗം റിപ്പോർട്ട് ചെയ്യുക (പേര് വേണ്ട)</span></h2>
+      <form id="rep-form" class="oh-form">
+        <label>Landing centre<select id="r-site"></select></label>
+        <label>Illness<select id="r-ill"><option value="wound_infection">Wound infection / മുറിവിൽ അണുബാധ</option><option value="ear_infection">Ear infection / ചെവിയിൽ അണുബാധ</option><option value="diarrhoea">Diarrhoea / വയറിളക്കം</option><option value="other_vibrio_like">Other / മറ്റുള്ളവ</option></select></label>
+        <label>Date seen<input type="date" id="r-on"></label>
+        <label>Days of work lost<input id="r-lost" inputmode="numeric" value="0"></label>
+        <label>Sticker code (optional)<input id="r-pid" maxlength="20" autocomplete="off"></label>
+        <button type="submit" class="oh-btn primary">Save report</button>
+      </form>
+      <p id="rep-msg" aria-live="polite"></p>
+    </section>
+  </div>
+  <section class="oh-panel"><h2>Ward counts <span class="oh-ml">വാർഡ് കണക്ക്</span></h2><div id="oh-wards"></div></section>
+  <section class="oh-panel" id="rows-panel" hidden><h2>Recent reports</h2><div id="oh-table"></div></section>
+</main>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_fishers.js"></script>
+</body>
+</html>
