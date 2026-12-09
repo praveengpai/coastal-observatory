@@ -29,6 +29,7 @@
       label: (r) => (["admin", "coordinator", "doctor"].includes(r) ? "Camp station import" : "Camp summary") },
     { href: "/programmes", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol", "lab"], label: () => "Programmes / പരിപാടികൾ" },
     { href: "/epidemic", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol"], label: () => "Epidemic response" },
+    { href: "/oh", roles: ["admin", "coordinator", "scientist", "doctor", "jphn", "mo", "dso", "medcol", "vet"], label: () => "One Health / ഏകാരോഗ്യം" },
     { href: "/queries", roles: ["admin", "coordinator", "mo", "dso", "jphn", "asha", "ward"], label: () => "Queries / ചോദ്യങ്ങൾ" },
   ];
   const ANALYSTS = ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"];
@@ -121,6 +122,8 @@
     // Role-aware portal link (/portal/<name>); optional redirect straight after sign-in.
     let portal = null;
     try { portal = await api("/api/portal/me"); } catch (e) { if (e.message === "Signed out") throw e; portal = null; }
+    // Wave 1 One Health roles (vet, citizen) have no dashboard tabs: their home is a One Health page.
+    if (portal && portal.home_href && portal.home_href.indexOf("/oh/") === 0) { location.href = portal.home_href; return; }
     const home = portal && portal.home ? portal.portals.find((x) => x.name === portal.home) : null;
     const justIn = S.justSignedIn; S.justSignedIn = false;
     if (home && justIn && $("#go-portal").checked) { location.href = home.href; return; }

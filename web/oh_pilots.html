@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilots: canal, bathing and seafood · പൈലറ്റ്</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<main id="oh-root" class="oh-wrap">
+  <p id="oh-headline" class="oh-headline environment" aria-live="polite">Loading pilot results…</p>
+  <section id="oh-cards" aria-label="One card per pilot"></section>
+  <div class="oh-grid2">
+    <section class="oh-panel"><h2>Pilot sites, coloured by latest result <span class="oh-ml">പൈലറ്റ് സൈറ്റുകൾ</span></h2><div id="oh-map"></div><div id="oh-tbc"></div></section>
+    <section class="oh-panel"><h2>Upload lab results (CSV) <span class="oh-ml">ലാബ് ഫലങ്ങൾ അപ്‌ലോഡ് ചെയ്യുക</span></h2>
+      <p class="oh-src">Columns: sample_code, test_code, value, result, unit, lab, tested_on. Template: <code>templates/csv/oh_pilots_results.csv</code> and <code>oh_pilots_samples.csv</code> in the repository.</p>
+      <form id="up-form" class="oh-form">
+        <label>Results CSV<input type="file" id="up-file" accept=".csv,text/csv"></label>
+        <label>Samples CSV (optional)<input type="file" id="up-samples" accept=".csv,text/csv"></label>
+        <button type="submit" class="oh-btn primary">Upload</button>
+      </form>
+      <p id="up-msg" aria-live="polite"></p>
+    </section>
+  </div>
+  <section class="oh-panel"><h2>Samples and results <span class="oh-ml">സാമ്പിളുകളും ഫലങ്ങളും</span></h2><div id="oh-table"></div></section>
+</main>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_pilots.js"></script>
+</body>
+</html>

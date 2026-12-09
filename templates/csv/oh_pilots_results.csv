@@ -1,0 +1,4 @@
+sample_code,test_code,value,result,unit,lab,tested_on,qc
+P26-900001,ecoli_cfu,2400,,CFU/100mL,NIO,2026-12-03,
+P26-900001,hep_e,,neg,,NIO,2026-12-03,
+P26-900002,v_parahaemolyticus,,neg,,NIO,2026-12-03,

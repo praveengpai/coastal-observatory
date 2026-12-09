@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animal health · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head><body>
+<main id="oh-root" class="oh-wrap">
+  <p id="headline"></p>
+  <div id="cards"></div>
+  <div class="oh-grid2">
+    <section class="oh-panel"><h2>Animal events on the map <span class="oh-ml">മൃഗ സംഭവങ്ങൾ</span></h2><div id="map"></div></section>
+    <section class="oh-panel"><h2>Events per week <span class="oh-ml">ആഴ്ചതോറും</span></h2><div id="trend"></div></section>
+  </div>
+  <section class="oh-panel"><h2>Recent animal events <span class="oh-ml">സമീപകാല സംഭവങ്ങൾ</span></h2><div id="events"></div>
+    <p class="oh-src">Source: household reports, vet hospital and field staff. Discarded events are hidden.</p></section>
+  <section class="oh-panel"><h2>Household animal census <span class="oh-ml">വീടുകളിലെ മൃഗ കണക്കെടുപ്പ്</span></h2><div id="census"></div>
+    <p class="oh-src">Wards with fewer than 5 households keeping a species are shown as &lt;5 for roles without household names.</p></section>
+  <section class="oh-panel oh-noprint" id="upload-panel" hidden><h2>Upload census CSV <span class="oh-ml">സെൻസസ് CSV അപ്‌ലോഡ്</span></h2>
+    <p><a id="tpl" href="#">Download template</a></p>
+    <input type="file" id="csv" accept=".csv,text/csv"> <button type="button" class="oh-btn small" id="send">Upload</button>
+    <p id="upmsg" class="oh-src"></p></section>
+  <section class="oh-panel"><h2>Veterinary sentinel <span class="oh-ml">വെറ്റ് നിരീക്ഷണം</span></h2><div id="vet"></div>
+    <p><a href="/oh/vet">Open the vet weekly report</a></p></section>
+</main>
+<script src="/static/auth.js"></script><script src="/static/oh/oh.js"></script><script src="/static/oh_animal.js"></script>
+</body></html>

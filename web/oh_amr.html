@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Health AMR · Coastal One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+<style>
+  .amr-report h1{font-size:22px;margin:0}
+  .amr-report h2{font-size:17px;margin:18px 0 6px}
+  .amr-report table{border-collapse:collapse;width:100%;font-size:13px}
+  .amr-report th,.amr-report td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left}
+  .amr-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;align-items:end}
+  .amr-res{font-size:13px;white-space:pre-wrap}
+  @media print{.oh-top,.oh-noprint,.oh-filters{display:none !important}
+    .oh-panel{box-shadow:none;break-inside:avoid}.amr-report h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<main id="oh-root" class="oh-wrap">
+  <div id="amr-main">
+    <p id="amr-headline" class="oh-headline">Loading...</p>
+    <div id="amr-cards"></div>
+    <div class="oh-grid2">
+      <section class="oh-panel"><h2>Trend by quarter <span class="oh-ml">പാദം തോറും പ്രവണത</span></h2>
+        <div id="amr-trend-sel" class="oh-tabs oh-noprint"></div><div id="amr-trend"></div>
+        <p class="oh-src">% of E. coli that are ESBL producers, per quarter.</p></section>
+      <section class="oh-panel"><h2>Antibiotic use <span class="oh-ml">ആന്റിബയോട്ടിക് ഉപയോഗം</span></h2>
+        <div id="amr-use"></div></section>
+    </div>
+    <section class="oh-panel"><h2>Indicators <span class="oh-ml">സൂചകങ്ങൾ</span></h2>
+      <div id="amr-ind"></div>
+      <p class="oh-src">n = E. coli isolates with an ESBL result. CI = 95% Wilson interval. For your role, counts of 1-4 are hidden.</p></section>
+    <section class="oh-panel oh-noprint" id="amr-submit" hidden><h2>Send results <span class="oh-ml">ഫലങ്ങൾ അയയ്ക്കുക</span></h2>
+      <p class="oh-src">Send the sample rows first, then the isolates, then antibiotic use. Rows with unknown antibiotic codes or S/I/R values are rejected with a reason; the rest are saved.</p>
+      <form class="amr-form" id="amr-up" autocomplete="off">
+        <label>What are you sending<select id="amr-kind"><option value="samples">Samples</option><option value="isolates">Isolates (with S/I/R)</option><option value="use">Antibiotic use</option></select></label>
+        <label>CSV file<input type="file" id="amr-file" accept=".csv,text/csv"></label>
+        <button class="oh-btn primary" type="submit">Upload CSV</button>
+        <a id="amr-tpl" href="#" class="oh-btn small">Blank template</a>
+      </form>
+      <details><summary>Or paste JSON <span class="oh-ml">JSON ഒട്ടിക്കുക</span></summary>
+        <form id="amr-json"><textarea id="amr-body" rows="7" style="width:100%" placeholder='{"samples":[...],"isolates":[...],"use":[...]}'></textarea>
+        <button class="oh-btn primary" type="submit">Send JSON</button></form></details>
+      <p id="amr-res" class="amr-res" aria-live="polite"></p></section>
+    <p class="oh-noprint"><a class="oh-btn" href="/oh/amr/report">Annual AMR report</a>
+      <button type="button" class="oh-btn" id="amr-export">Download isolate CSV (no identifiers)</button></p>
+  </div>
+  <div id="amr-report" class="amr-report" hidden></div>
+</main>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_amr.js"></script>
+</body>
+</html>

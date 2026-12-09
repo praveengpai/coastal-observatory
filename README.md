@@ -76,6 +76,12 @@ database (details in [docs/IDSP_MODULE.md](docs/IDSP_MODULE.md)):
   water-borne illness, and rises above the ward's own baseline. The District Surveillance Officer sets the thresholds.
 - **Roles:** `jphn`, `mo` (medical officer), `dso` (no names), `lab`. Demo data: `python -m tools.seed_idsp_demo`.
 
+## Wave 1 One Health modules
+
+NIO coastal water science, animal health and the joint One Health core (Event Desk, joint review, AMR,
+governance) on the same database: start at `/oh`. Details and the partner placeholders still to confirm are in
+[docs/WAVE1_ONE_HEALTH.md](docs/WAVE1_ONE_HEALTH.md).
+
 ## Household QR module
 
 Each home gets a permanent QR sticker; water-sample bottles carry paired barcodes that join our household to

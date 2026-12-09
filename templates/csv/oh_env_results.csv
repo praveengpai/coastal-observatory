@@ -1,0 +1,5 @@
+sample_id,test_code,value,tested_on,method
+W260000109,ecoli_cfu,120,2026-12-09,nio_lab
+W260000109,coliform_cfu,800,2026-12-09,nio_lab
+W260000236,ecoli_cfu,0,2026-12-09,nio_lab
+W260000236,v_cholerae,not detected,2026-12-09,nio_lab

@@ -1,0 +1,5 @@
+oh_site_code,observed_at,parameter,value,source,qc
+CST-VYP-01,2026-12-09T08:30:00,temp_c,29.4,nio_station,ok
+CST-VYP-01,2026-12-09T08:30:00,salinity_psu,14.2,nio_station,ok
+CC-VYP,2026-12-09T00:00:00,chlorophyll_mg_m3,6.1,satellite,ok
+CST-KOC-01,2026-12-08T10:00:00,v_parahaemolyticus,detected,nio_lab,ok
