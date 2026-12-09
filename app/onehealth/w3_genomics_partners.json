@@ -1,0 +1,15 @@
+{
+  "placeholder": true,
+  "note": "All partners are placeholders until each lab confirms its role, contact and sample-intake rules. Connectors are disabled stubs: no URL, token only by environment variable.",
+  "partners": [
+    {"code": "NIV-ALP", "name": "ICMR-NIV Kerala unit, Alappuzha", "kind": "virology reference", "placeholder": true, "contact": "",
+     "connector": {"enabled": false, "url": "", "token_env": ""}},
+    {"code": "SPHL-KL", "name": "State public health laboratory", "kind": "state public health lab", "placeholder": true, "contact": "",
+     "connector": {"enabled": false, "url": "", "token_env": ""}},
+    {"code": "NIO-MOL", "name": "CSIR-NIO molecular laboratory", "kind": "environmental molecular lab", "placeholder": true, "contact": "",
+     "connector": {"enabled": false, "url": "", "token_env": ""}},
+    {"code": "GEN-NET", "name": "INSACOG / IBSC-style genomic surveillance network", "kind": "genomic network", "placeholder": true, "contact": "",
+     "connector": {"enabled": false, "url": "", "token_env": "OBS_GENOMICS_NET_TOKEN"}}
+  ],
+  "accession_databases": ["ENA", "NCBI", "pending"]
+}

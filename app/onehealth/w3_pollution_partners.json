@@ -1,0 +1,10 @@
+{
+  "placeholder": true,
+  "note": "All names below are placeholders until the data owners confirm. Connectors are disabled stubs: no URL, token only by environment variable.",
+  "air_feed": {"name": "CPCB / KSPCB CAAQMS feed", "enabled": false, "url": "", "token_env": "OBS_OH_CAAQMS_TOKEN",
+               "placeholder": true, "stations": ["Station A (placeholder)", "Station B (placeholder)", "Station C (placeholder)"]},
+  "land_product": {"name": "Sentinel-2 or Bhuvan LULC yearly product", "enabled": false, "url": "", "token_env": "OBS_OH_LULC_TOKEN",
+                   "placeholder": true},
+  "waste_partner": {"name": "Haritha Karma Sena (via the LSGI)", "placeholder": true},
+  "beach_litter_method": "OSPAR / UNEP-style categories, counts per 100 m of beach"
+}

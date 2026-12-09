@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pollution and land use · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="demo-banner" class="oh-headline" role="status" hidden>Sample data for illustration, not real observations.</p>
+  <p id="headline" class="oh-headline environment">Loading...</p>
+  <p class="oh-src"><span class="oh-badge tbc">To be confirmed</span> Air feed, satellite land-use product and Haritha Karma Sena link are placeholders.
+    <label><input type="checkbox" id="demo"> Show sample data <span class="oh-ml">സാമ്പിൾ ഡാറ്റ കാണിക്കുക</span></label></p>
+  <div id="cards"></div>
+  <div class="oh-tabs" role="tablist" aria-label="Pollution tabs" id="tabs">
+    <button class="oh-btn" role="tab" data-tab="air">Air quality</button>
+    <button class="oh-btn" role="tab" data-tab="waste">Solid waste</button>
+    <button class="oh-btn" role="tab" data-tab="water">Water pollution</button>
+    <button class="oh-btn" role="tab" data-tab="land">Land use and mangrove</button>
+    <button class="oh-btn" role="tab" data-tab="burden">Ward burden</button>
+  </div>
+  <section class="oh-panel" id="p-air" role="tabpanel" hidden>
+    <h2>Air quality (India National AQI) <span class="oh-ml">വായു ഗുണനിലവാരം</span></h2>
+    <p class="oh-src">Readings from CAAQMS stations or CSV. AQI is the highest CPCB sub-index. Poor or worse for 2 or more days raises an environment signal.</p>
+    <div id="air-signals"></div><div id="air-daily"></div><div id="air-readings"></div><div id="air-forms" class="rec"></div></section>
+  <section class="oh-panel" id="p-waste" role="tabpanel" hidden>
+    <h2>Solid waste and dumping hotspots <span class="oh-ml">മാലിന്യ ഹോട്ട്സ്പോട്ടുകൾ</span></h2>
+    <p class="oh-src" id="waste-partner"></p>
+    <div id="waste-hot"></div><div id="waste-list"></div><div id="waste-forms" class="rec"></div></section>
+  <section class="oh-panel" id="p-water" role="tabpanel" hidden>
+    <h2>Water pollution events and beach litter <span class="oh-ml">ജല മലിനീകരണം</span></h2>
+    <p class="oh-src">Fish-kill rows are links to the fish health record, for reference only. Litter is counted per 100 m of beach in OSPAR/UNEP-style categories.</p>
+    <div id="water-list"></div><div id="water-forms" class="rec"></div></section>
+  <section class="oh-panel" id="p-land" role="tabpanel" hidden>
+    <h2>Land use and mangrove change <span class="oh-ml">ഭൂവിനിയോഗവും കണ്ടൽ മാറ്റവും</span></h2>
+    <p class="oh-src" id="land-product"></p>
+    <div id="land-change"></div><div id="land-rows"></div><div id="land-forms" class="rec"></div></section>
+  <section class="oh-panel" id="p-burden" role="tabpanel" hidden>
+    <h2>Ward pollution burden <span class="oh-ml">വാർഡ് മലിനീകരണ ഭാരം</span></h2>
+    <p class="oh-src" id="burden-method"></p><div id="burden"></div></section>
+  <p id="msg" class="oh-src" role="status"></p>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_w3_pollution.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab and genomics link · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="demo-banner" class="oh-src" role="status" hidden><strong>Sample data for illustration, not real observations.</strong></p>
+  <p class="oh-src"><label><input type="checkbox" id="demo"> Show sample data · സാമ്പിൾ ഡാറ്റ കാണിക്കുക</label></p>
+  <p id="headline" class="oh-headline">Loading...</p>
+  <p class="oh-src"><span class="oh-badge tbc">To be confirmed</span> Partner labs and the genomic network are placeholders until each confirms its role and intake rules. No connector is switched on.</p>
+  <div id="cards"></div>
+  <nav class="oh-noprint" id="tabs">
+    <button type="button" class="oh-btn small" data-tab="referrals">Referrals · റഫറലുകൾ</button>
+    <button type="button" class="oh-btn small" data-tab="results">Sequencing results · ഫലങ്ങൾ</button>
+    <button type="button" class="oh-btn small" data-tab="clusters">Clusters · ക്ലസ്റ്ററുകൾ</button>
+    <button type="button" class="oh-btn small" data-tab="partners">Partner labs · ലാബുകൾ</button>
+  </nav>
+  <div id="body"></div>
+  <p class="oh-src">Samples are identified by module and sample id (for example E1:W260000109), never by name. Linked from the <a href="/oh">federation</a> page.</p>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_w3_genomics.js"></script>
+</body>
+</html>

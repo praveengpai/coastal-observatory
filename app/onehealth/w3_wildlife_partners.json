@@ -1,0 +1,26 @@
+{
+  "placeholder": true,
+  "note": "Every site, roost and agency below is an invented placeholder to be replaced with confirmed names and codes.",
+  "wetland_sites": [
+    {"code": "VW01", "name": "Vembanad wetland site 1 (placeholder)", "name_ml": "വേമ്പനാട് തണ്ണീർത്തടം 1", "lat": 9.62, "lon": 76.39},
+    {"code": "VW02", "name": "Vembanad wetland site 2 (placeholder)", "name_ml": "വേമ്പനാട് തണ്ണീർത്തടം 2", "lat": 9.58, "lon": 76.42},
+    {"code": "VW03", "name": "Vembanad wetland site 3 (placeholder)", "name_ml": "വേമ്പനാട് തണ്ണീർത്തടം 3", "lat": 9.69, "lon": 76.36}
+  ],
+  "bat_roosts": [
+    {"code": "BR01", "name": "Bat roost 1 (placeholder)", "name_ml": "വവ്വാൽ താവളം 1", "lat": 9.95, "lon": 76.28},
+    {"code": "BR02", "name": "Bat roost 2 (placeholder)", "name_ml": "വവ്വാൽ താവളം 2", "lat": 9.9, "lon": 76.33}
+  ],
+  "habitat_sites": [
+    {"code": "HB01", "name": "Mangrove patch 1 (placeholder)", "kind": "mangrove", "lat": 9.97, "lon": 76.24},
+    {"code": "HB02", "name": "Mangrove patch 2 (placeholder)", "kind": "mangrove", "lat": 9.8, "lon": 76.3}
+  ],
+  "agencies": [
+    {"code": "FD", "name": "Kerala Forest Department wildlife wing (placeholder)", "placeholder": true},
+    {"code": "CMFRI", "name": "CMFRI marine mammal and turtle contact (placeholder)", "placeholder": true},
+    {"code": "AHD", "name": "Animal Husbandry Department disease lab (placeholder)", "placeholder": true}
+  ],
+  "connectors": [
+    {"name": "GBIF / Darwin Core publisher (stub)", "enabled": false, "url": "", "token_env": "OBS_W3_WILDLIFE_TOKEN", "placeholder": true},
+    {"name": "Asian Waterbird Census upload (stub)", "enabled": false, "url": "", "token_env": "OBS_W3_AWC_TOKEN", "placeholder": true}
+  ]
+}

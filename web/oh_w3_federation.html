@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Federation, replication and evaluation · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <div id="demo-banner" class="oh-panel" role="status" hidden><strong>Sample data for illustration, not real observations.</strong>
+    <a href="?" id="demo-off">Show real data</a></div>
+  <p id="headline" class="oh-headline onehealth">Loading...</p>
+  <p class="oh-src"><span class="oh-badge tbc">To be confirmed</span> IHIP, ICMR NOHM and the state platform are placeholders. Connectors are switched off; files are downloaded and sent by the responsible officer. <a id="demo-on" href="?demo=1">Show sample data</a></p>
+  <div id="cards"></div>
+  <nav class="oh-noprint oh-tabs" aria-label="Federation sections" id="tabs">
+    <button type="button" class="oh-btn small" data-tab="done">Done when</button>
+    <button type="button" class="oh-btn small" data-tab="ihip">IHIP export</button>
+    <button type="button" class="oh-btn small" data-tab="nohm">NOHM data system</button>
+    <button type="button" class="oh-btn small" data-tab="state">State One Health</button>
+    <button type="button" class="oh-btn small" data-tab="ledger">Sharing ledger</button>
+    <button type="button" class="oh-btn small" data-tab="lsgi">LSGI replication</button>
+    <button type="button" class="oh-btn small" data-tab="eval">External evaluation</button>
+  </nav>
+
+  <section class="oh-panel" data-pane="done"><h2>Wave 3 done when <span class="oh-ml">വേവ് 3 പൂർത്തിയാകുമ്പോൾ</span></h2><div id="done"></div></section>
+
+  <section class="oh-panel" data-pane="ihip" hidden><h2>IHIP weekly export (Form S, P, L style) <span class="oh-ml">IHIP പ്രതിവാര കയറ്റുമതി</span></h2>
+    <p class="oh-src">Built from verified IDSP cases already in the Observatory. IHIP has no open API, so the file is downloaded and entered or uploaded by the surveillance unit. Counts are by site; LSGI LGD codes shown as ? are not loaded yet.</p>
+    <label class="oh-src">Week (any date in the week) <input type="date" id="ihip-week"></label>
+    <div id="ihip-meta" class="oh-src"></div><div id="ihip"></div><div id="ihip-lab"></div><div id="ihip-act"></div></section>
+
+  <section class="oh-panel" data-pane="nohm" hidden><h2>NOHM federated data system <span class="oh-ml">NOHM ഡാറ്റ സംവിധാനം</span></h2>
+    <p class="oh-src">Which datasets can be shared, at what level. Aggregate ward-week or de-identified only. Never PII.</p>
+    <div id="catalogue"></div>
+    <h3>Aggregate signal export <span class="oh-ml">സിഗ്നൽ കണക്കുകൾ</span></h3>
+    <label class="oh-src">Weeks <select id="nohm-weeks"><option>4</option><option selected>12</option><option>26</option><option>52</option></select></label>
+    <div id="nohm"></div><div id="nohm-act"></div>
+    <details><summary>Documented JSON schema</summary><pre id="nohm-schema" class="oh-src"></pre></details></section>
+
+  <section class="oh-panel" data-pane="state" hidden><h2>State One Health platform: outbound event feed <span class="oh-ml">സംസ്ഥാന വൺ ഹെൽത്ത്</span></h2>
+    <p class="oh-src">Only verified cross-pillar signals (X4 fusion) leave the Observatory, with no names or phone numbers.</p>
+    <div id="state"></div><div id="state-act"></div></section>
+
+  <section class="oh-panel" data-pane="ledger" hidden><h2>Data-sharing ledger <span class="oh-ml">ഡാറ്റ പങ്കിടൽ രേഖ</span></h2><div id="ledger"></div></section>
+
+  <section class="oh-panel" data-pane="lsgi" hidden><h2>LSGI replication tracker <span class="oh-ml">LSGI വ്യാപനം</span></h2>
+    <p class="oh-src">Target: 10 or more coastal LSGIs. Live LSGIs are read from the geography already loaded; candidates are placeholders to be confirmed, with LGD codes left blank. Onboard a new LSGI on the <a href="/onboarding">onboarding page</a>.</p>
+    <div id="lsgi-bar"></div><div id="lsgi"></div><p id="lsgi-msg" class="oh-src" role="status"></p></section>
+
+  <section class="oh-panel" data-pane="eval" hidden><h2>External evaluation: OH-EpiCap <span class="oh-ml">ബാഹ്യ വിലയിരുത്തൽ</span></h2>
+    <p class="oh-src" id="eval-note"></p><div id="radar"></div><div id="eval-sum"></div><div id="eval-ext"></div>
+    <form id="f-eval" class="oh-form" hidden><h3>Enter an assessment</h3>
+      <label>Round <select name="round"><option value="baseline">Baseline</option><option value="followup">Follow-up</option><option value="external">External evaluator</option></select></label>
+      <label>Assessor <input name="assessor" maxlength="120"></label>
+      <label>Date <input type="date" name="assessed_on"></label>
+      <div id="eval-inputs"></div>
+      <label>Notes <input name="notes" maxlength="500"></label>
+      <button class="oh-btn primary" type="submit">Save assessment</button> <span id="eval-msg" class="oh-src" role="status"></span></form></section>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_w3_federation.js"></script>
+</body>
+</html>

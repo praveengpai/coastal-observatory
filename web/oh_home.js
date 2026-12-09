@@ -40,13 +40,12 @@
   }
 
   function moduleTile(m) {
+    var preview = !m.href;
     var inner = '<div class="v">' + esc(m.code) + "</div>" +
       '<div class="l">' + esc(m.title) + "</div>" +
-      '<div class="s">' + OH.badge(m.status) + "</div>";
-    if (m.href) {
-      return '<a class="oh-card" href="' + esc(m.href) + '">' + inner + "</a>";
-    }
-    return '<div class="oh-card">' + inner + "</div>";
+      '<div class="s">' + OH.badge(m.status) +
+      (preview ? ' <span class="oh-badge wave2">Preview</span>' : "") + "</div>";
+    return '<a class="oh-card" href="' + esc(m.href || "/oh/preview/" + m.code) + '">' + inner + "</a>";
   }
 
   function renderPillars(modules) {
