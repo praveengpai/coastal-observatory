@@ -753,10 +753,25 @@ def upgrade_schema(engine):
                     conn.execute(text(f'ALTER TABLE {table} ALTER COLUMN "{name}" DROP NOT NULL'))
 
 
+def top_units() -> list[tuple[str, str, str]]:
+    """Top geography tier for this deployment (profile geography.top_units_seed): "kerala_districts" (the built-in
+    list above), a CSV file in the profile folder (columns code,name_en,name_ml; code 2 digits), or nothing."""
+    from . import profile
+    seed = profile.get("geography.top_units_seed")
+    if seed == "kerala_districts":
+        return list(DISTRICTS)
+    if not seed:
+        return []
+    import csv
+    with open(profile.profile_dir() / seed, encoding="utf-8") as f:
+        return [(r["code"].strip().zfill(2), r["name_en"].strip(), (r.get("name_ml") or "").strip())
+                for r in csv.DictReader(f)]
+
+
 def seed_districts(db):
-    """The 14 districts, south to north. Idempotent."""
+    """The deployment's top-tier units (Kerala: the 14 districts, south to north). Idempotent."""
     changed = False
-    for code, en, ml in DISTRICTS:
+    for code, en, ml in top_units():
         if not db.get(GeoDistrict, code):
             db.add(GeoDistrict(code=code, name_en=en, name_ml=ml))
             changed = True

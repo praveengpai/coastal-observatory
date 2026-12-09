@@ -1,4 +1,10 @@
-# Kerala Coastal One Health Observatory: platform
+# One Health Observatory platform (first deployment: Kerala Coastal One Health Observatory)
+
+**One build, any observatory.** Place, languages, phone format, time zone, standards, role names, national
+programmes, branding and which modules run come from a deployment profile (`profiles/<id>/profile.yaml`, chosen by
+`OBS_PROFILE`; default `kerala-coastal`). See [docs/DEPLOYMENT_PROFILES.md](docs/DEPLOYMENT_PROFILES.md),
+[docs/DEPLOY_ANYWHERE.md](docs/DEPLOY_ANYWHERE.md) and [docs/PORTABILITY_AUDIT.md](docs/PORTABILITY_AUDIT.md).
+An example second profile, `lake-victoria-riverine` (Kenya, invented partners), shows the same build running elsewhere.
 
 Field data collection, linked water–health database, analytics and role-based dashboards for the
 CSIR-NIO × MAGICS / CEDAC Aquadip© project and the longer-term Observatory.

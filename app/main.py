@@ -15,6 +15,11 @@ from sqlalchemy.orm import Session
 
 from . import analytics, config, ids, idsp, models, reports, rules, sources, sync_odk, translate, weather
 from .db import SessionLocal, engine, get_db, init_db
+
+
+def _brand_title() -> str:
+    from . import profile
+    return profile.get("branding.title") or "One Health Observatory"
 from .models import (Advisory, AuditLog, Decision, HomeVisit, Household, HouseholdSurvey, IdspAlert, IdspCase,
                      LabResult, Person, PersonPII, Registration, Report, ReportForm, Site, StationRecord, SyncState,
                      User, WaterSample)
@@ -43,7 +48,7 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="Kerala Coastal One Health Observatory", version="1.0.0", lifespan=lifespan,
+app = FastAPI(title=_brand_title(), version="1.0.0", lifespan=lifespan,
               docs_url="/api/docs" if config.ENVIRONMENT != "production" else None, redoc_url=None)
 
 from .households import router as households_router  # noqa: E402

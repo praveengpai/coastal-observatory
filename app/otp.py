@@ -57,6 +57,12 @@ class HouseholdOtp(Base):
 CHANNELS = ("whatsapp", "sms")
 
 
+
+def _brand() -> str:
+    """Name in the SMS (profile branding.sms_name, else branding.title). India: must match the DLT-registered template."""
+    from . import profile
+    return profile.get("branding.sms_name") or profile.get("branding.title") or "One Health Observatory"
+
 def mask(phone: str | None) -> str:
     """For logs: never the full number."""
     d = re.sub(r"\D", "", phone or "")
@@ -402,7 +408,7 @@ def request_otp(db: Session, code: str, phone: str, channel: str | None = None, 
         otp = f"{secrets.randbelow(10 ** 6):06d}"
         db.add(HouseholdOtp(key_hash=key, otp_hash=_hmac("o", code, ph, otp), expires_at=_now() + OTP_TTL))
         db.commit()
-        deliver(ph, otp, f"Kerala Coastal One Health Observatory: your code is {otp}. Valid for 5 minutes. "
+        deliver(ph, otp, f"{_brand()}: your code is {otp}. Valid for 5 minutes. "
                          f"Do not share it.", wa_registered=(wa == ph), channel=channel, lang=lang)
     except Exception:  # never let a delivery problem change the neutral answer
         log.exception("OTP request failed")

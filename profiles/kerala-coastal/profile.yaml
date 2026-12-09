@@ -159,5 +159,12 @@ modules:
   w2_comms:       {enabled: true, pillar: tools, title: Risk communication}
   w2_academy:     {enabled: true, pillar: tools, title: Capacity building academy}
   w2_opendata:    {enabled: true, pillar: tools, title: Research and open data}
+  # Wave 3 (branch wave3-one-health; settings in app/onehealth/w3_<name>_partners.json until they move here)
+  oh_w3_wildlife:   {enabled: true, pillar: animal, title: Wildlife and biodiversity interface}
+  oh_w3_pollution:  {enabled: true, pillar: environment, title: Pollution and land use}
+  oh_w3_mental:     {enabled: true, pillar: human, title: Mental health after climate events}
+  oh_w3_genomics:   {enabled: true, pillar: tools, title: Lab and genomics}
+  oh_w3_federation: {enabled: true, pillar: tools, title: Federation}
+  oh_preview:       {enabled: true, pillar: tools, title: Funder preview}
 
 partners_file: ../../app/onehealth/partners.json   # One Health partner placeholders (relative to this file)

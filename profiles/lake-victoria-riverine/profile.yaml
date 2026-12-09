@@ -57,7 +57,7 @@ geography:
     - {key: ward, label: Ward, label_local: Wadi}
   admin_code: plain
   household_code: {prefix: KE, example: KE-42-001-003-0123-7}
-  top_units_seed: null              # load counties from seed/top_units.csv in onboarding
+  top_units_seed: seed/top_units.csv   # Kenya county codes (2 digits); name_ml holds the Kiswahili name
 
 roles:
   labels:

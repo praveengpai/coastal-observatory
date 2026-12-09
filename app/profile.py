@@ -149,7 +149,7 @@ def deployment_id() -> str:
 
 
 # ---- modules -------------------------------------------------------------------------------------------------
-ALWAYS_ON = {"profile"}     # the profile API itself cannot be switched off
+ALWAYS_ON = {"profile", "oh_preview"}     # the profile API and the funder preview cannot be switched off
 
 
 def module_enabled(key: str) -> bool:
