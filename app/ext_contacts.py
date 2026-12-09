@@ -28,12 +28,8 @@ class HouseholdContact(Base):
 
 def norm_mobile(value: str | None) -> str | None:
     """Last 10 digits of an Indian mobile number (6-9 first digit), or None."""
-    d = re.sub(r"\D", "", value or "")
-    if len(d) == 12 and d.startswith("91"):
-        d = d[2:]
-    elif len(d) == 11 and d.startswith("0"):
-        d = d[1:]
-    return d if re.fullmatch(r"[6-9][0-9]{9}", d) else None
+    from . import profile
+    return profile.normalise_phone(value)     # the deployment's mobile format (profile `phone`)
 
 
 def save_whatsapp(db: Session, hh_id: str, whatsapp: str | None, consent: bool = True) -> bool:

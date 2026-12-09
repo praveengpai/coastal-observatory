@@ -16,7 +16,8 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from . import config
+from . import config, ids
+from . import profile as _P
 from .db import get_db
 from .ext_contacts import norm_mobile, save_whatsapp
 from .households import (FIELD, SOURCE_KINDS, apply_nio_location, clean_symptoms, distance_m, find_or_issue,
@@ -199,8 +200,8 @@ BOTTLE_IN_TEXT = re.compile(r"\bW[\s\-]?\d{2}[\s\-]?\d{6}[\s\-]?\d\b", re.I)
 
 def _private(col: str) -> bool:
     return bool(PRIVATE_COL.search(col)) and not PLACE_COL.search(col)
-PHONE_IN_TEXT = re.compile(r"(?<![\dA-Za-z.])(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")   # Indian mobiles in free text
-HH_IN_TEXT = re.compile(r"KL[\s\-]?\d{2}[\s\-]?\d{3}[\s\-]?\d{3}[\s\-]?\d{4}[\s\-]?\d", re.I)
+PHONE_IN_TEXT = re.compile(r"(?<![\dA-Za-z.])" + _P.phone_text_regex() + r"(?!\d)")   # Indian mobiles in free text
+HH_IN_TEXT = ids.HH_IN_TEXT   # the deployment's household code (profile geography.household_code.prefix)
 LEGACY_IN_TEXT = re.compile(r"\b[A-Z]{2,5}-\d{3,4}\b")
 SETTING_KEY = "nio_column_map"
 
@@ -303,7 +304,8 @@ def _hh_in_text(db: Session, row: dict) -> Household | None:
     return None
 
 
-IST = timezone(timedelta(hours=5, minutes=30))
+from . import profile as _profile  # noqa: E402
+IST = _profile.tz()   # the deployment's local time zone (name kept for existing callers)
 
 
 def _local_date(dt):

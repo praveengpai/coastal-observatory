@@ -1,0 +1,105 @@
+# EXAMPLE deployment profile: a lake-shore and riverine One Health observatory in western Kenya.
+#
+# This is an illustration that the same build runs somewhere else. It is not a real project: names, partners and
+# settings are invented. Values follow public sources where stated; check them with the national authorities before use.
+#   OBS_PROFILE=lake-victoria-riverine docker compose up -d --build
+
+profile_version: 1
+
+deployment:
+  id: lake-victoria-riverine
+  name: Lake Victoria Riverine One Health Observatory (example)
+  short_name: Lake Observatory
+  setting: lake
+  country: KE
+  region: Kisumu County
+  timezone: Africa/Nairobi
+  centre: {lat: -0.0917, lon: 34.7680}         # Kisumu
+  currency: {code: KES, symbol: KSh}
+
+branding:
+  title: Lake Victoria One Health Observatory
+  title_local: Kituo cha Afya Moja cha Ziwa Victoria
+  partners_line: County Department of Health · County Veterinary Services · University partner (example)
+  login_line: Example deployment
+  partners:
+    - {key: county_health, name: County Department of Health (example)}
+    - {key: county_vet, name: County Veterinary Services (example)}
+  colours: {primary: "#123B2E"}
+
+languages:
+  reference: en
+  field: sw                         # Kiswahili; stored in the same *_ml columns as Malayalam is in Kerala
+  desktop_default: en
+  field_default: sw
+  available:
+    - {code: en, name: English, native: English, dir: ltr}
+    - {code: sw, name: Kiswahili, native: Kiswahili, dir: ltr, odk_label: "Swahili (sw)"}
+  translation:
+    provider: none                  # Sarvam covers Indian languages only; add a provider in app/translate.py
+    disclaimer:
+      en: Kiswahili text is a machine-assisted translation for accessibility. English is the reference.
+      sw: Maandishi ya Kiswahili ni tafsiri inayosaidiwa na mashine. Kiingereza ndicho rejea.
+
+phone:
+  country_code: "254"
+  national_regex: "(?:7|1)[0-9]{8}"     # Kenyan mobiles: 7xx xxx xxx or 1xx xxx xxx (9 digits after the 0)
+  trunk_prefix: "0"
+  text_regex: '(?:\+?254[\s-]?|0)?(?:7|1)\d{2}[\s-]?\d{3}[\s-]?\d{3}'
+  example: "712345678"
+  hint_en: Enter a mobile number, e.g. 0712 345 678.
+  emergency: {ambulance: "999", police: "999", general: "112"}
+
+geography:
+  levels:
+    - {key: district, label: County, label_local: Kaunti}
+    - {key: lsgi, label: Sub-county, label_local: Kaunti ndogo}
+    - {key: ward, label: Ward, label_local: Wadi}
+  admin_code: plain
+  household_code: {prefix: KE, example: KE-42-001-003-0123-7}
+  top_units_seed: null              # load counties from seed/top_units.csv in onboarding
+
+roles:
+  labels:
+    asha: Community Health Promoter (CHP)
+    ward: Ward administrator
+    jphn: Public health officer
+    mo: Medical officer
+    dso: Disease Surveillance Coordinator
+    medcol: University partner
+    vet: County veterinary officer
+  disabled: [medcol]
+
+programmes:
+  surveillance:
+    key: idsp                       # the same engine, presented as Kenya's IDSR
+    name: Integrated Disease Surveillance and Response (IDSR)
+    short: IDSR
+    platform: KHIS (DHIS2)
+    forms: {S: Suspected case (MOH 505 weekly), P: Probable, L: Laboratory confirmed}
+    week_starts: monday
+    age_bands: [le5, gt5]
+  animal_disease: {name: Kenya Animal Biosurveillance System, short: KABS}
+  amr: {name: Kenya National Action Plan on AMR, short: NAP-AMR}
+  weather_service: {name: Kenya Meteorological Department, short: KMD}
+  tb: {name: National TB, Leprosy and Lung Disease Program, short: NTLD-P, register: TIBU}
+
+standards:
+  water:
+    source: "KS EAS 12 / WHO GDWQ (TDS 1000 mg/L limit; taste watch at 600)"
+    tds_mg_l: {watch: 600, high: 1000}
+  rain_alert_mm_day: {value: 50.0, source: "KMD heavy rainfall advisory (example value)"}
+  tide_alert_m: null
+
+modules:
+  tide:      {enabled: false}       # no tides on the lake
+  oh_env:    {enabled: false}       # Vibrio/HAB index is coastal; a lake cyanobacteria module would replace it
+  oh_pilots: {enabled: true, pillar: environment, title: River, borehole and fish landing beach pilots}
+  oh_zoo:    {enabled: true}
+  oh_amr:    {enabled: true}
+  epidemic:  {enabled: true}
+  idsp:      {enabled: true, title: IDSR surveillance}
+  programmes: {enabled: false}      # Kerala programme definitions (NTEP, Kudumbashree...) do not apply
+  onboarding: {enabled: true}
+
+partners_file: partners.json

@@ -64,7 +64,11 @@ except ImportError:   # public module still being built
 # (declared on the shared Base) are created by init_db. New modules need no edit here.
 import importlib  # noqa: E402
 import pkgutil  # noqa: E402
+# A module switched off in the deployment profile (profiles/<id>/profile.yaml, modules.<key>.enabled) is not loaded.
+from . import profile as _profile  # noqa: E402
 for _m in sorted(m.name for m in pkgutil.iter_modules([str(Path(__file__).parent)]) if m.name.startswith("ext_")):
+    if not _profile.ext_enabled(_m):
+        continue
     _mod = importlib.import_module(f".{_m}", __package__)
     if hasattr(_mod, "router"):
         app.include_router(_mod.router)

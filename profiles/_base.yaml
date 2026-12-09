@@ -1,0 +1,105 @@
+# Base profile: neutral, international defaults that every deployment profile is merged over.
+#
+# A profile only needs to state what differs from this file. Nothing here is Kerala- or India-specific: water
+# limits follow the WHO Guidelines for Drinking-water Quality (4th ed. + addenda), the language is English only,
+# phone numbers are E.164, and coastal-only modules are off.
+
+profile_version: 1
+
+deployment:
+  id: base
+  name: One Health Observatory
+  short_name: Observatory
+  setting: mixed
+  country: null
+  region: null
+  timezone: UTC
+  centre: {lat: 0.0, lon: 0.0}
+  currency: {code: USD, symbol: "$"}
+
+branding:
+  title: One Health Observatory
+  title_local: null
+  partners_line: ""
+  login_line: ""
+  partners: []
+  colours: {primary: "#0B2545", human: "#2F6FDE", animal: "#9B4D96", environment: "#0E8A7E", tools: "#475569"}
+  logo: null
+
+languages:
+  reference: en
+  field: null                     # second language stored in the legacy *_ml columns; null = English only
+  desktop_default: en
+  field_default: en
+  available:
+    - {code: en, name: English, native: English, dir: ltr}
+  translation:
+    provider: none
+    disclaimer: {}
+
+phone:
+  country_code: ""
+  national_regex: "[0-9]{6,15}"
+  trunk_prefix: ""
+  example: ""
+  hint_en: Enter a mobile number.
+  emergency: {ambulance: "112", police: "112", general: "112"}
+
+geography:
+  levels:
+    - {key: district, label: District}
+    - {key: lsgi, label: Local authority}
+    - {key: ward, label: Ward}
+  admin_code: plain
+  household_code: {prefix: HH, example: HH-01-001-001-0001-X}
+  top_units_seed: null
+
+roles:
+  labels:
+    admin: Admin
+    coordinator: Coordinator
+    scientist: Scientist
+    doctor: Doctor
+    asha: Community health worker
+    ward: Local councillor
+    jphn: Public health nurse
+    mo: Medical officer
+    dso: Surveillance officer
+    lab: Laboratory
+    medcol: Academic partner
+    surveyor: Field surveyor
+    vet: Veterinarian
+    citizen: Citizen-science volunteer
+  disabled: []
+
+programmes:
+  surveillance:
+    key: idsp
+    name: National disease surveillance
+    short: Surveillance
+    platform: null
+    forms: {S: Syndromic, P: Presumptive, L: Laboratory}
+    week_starts: monday
+    age_bands: [le5, gt5]
+  animal_disease: {name: Animal disease reporting, short: Animal disease}
+  amr: {name: National AMR action plan, short: NAP-AMR}
+  weather_service: {name: Open-Meteo, short: Open-Meteo}
+  tb: {name: National TB programme, short: TB}
+
+standards:
+  water:
+    source: "WHO Guidelines for Drinking-water Quality, 4th ed. (TDS taste-based: <600 good, >1000 unpalatable)"
+    tds_mg_l: {watch: 600, high: 1000}
+    positivity: {watch: 0.15, high: 0.35}
+  illness_per_100_hh: {watch: 10.0, high: 25.0}
+  elder_vulnerability: {watch: 0.20, high: 0.40}
+  heat_index_c: {watch: 32, high: 41, source: US NWS heat index}
+  rain_alert_mm_day: {value: 50.0, source: "WMO heavy precipitation (set the national service's value)"}
+  tide_alert_m: null
+
+modules_default: enabled          # a module not listed under `modules` is on (enabled) or off (disabled)
+modules:
+  tide:       {enabled: false, pillar: environment, title: Tide and salinity (coastal)}
+  oh_env:     {enabled: false, pillar: environment, title: Coastal and backwater ecosystem (Vibrio/HAB)}
+
+partners_file: null

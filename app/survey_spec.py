@@ -17,7 +17,8 @@ from . import nio_schema
 
 VOICE_EN = "Tip: tap the microphone key on the keyboard and speak, in Malayalam or English."
 VOICE_ML = "കീബോർഡിലെ മൈക്ക് അമർത്തി മലയാളത്തിലോ ഇംഗ്ലീഷിലോ പറഞ്ഞാൽ മതി."
-PHONE_RE = "^[6-9][0-9]{9}$"
+from . import profile as _profile  # noqa: E402
+PHONE_RE = _profile.phone_odk_regex()   # kerala-coastal: ^[6-9][0-9]{9}$
 
 # Kind of water source (bottle and main drinking-water source). Names are stored (models.SOURCE_KINDS).
 SOURCE_KINDS = [

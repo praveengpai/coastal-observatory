@@ -111,7 +111,7 @@ def expand_short_code(db, camp_id: str, text: str) -> str:
         lsgi = db.get(GeoLsgi, ev.lsgi_ids[0]) if ev and ev.lsgi_ids else None
     except Exception:            # onboarding module not present
         lsgi = None
-    return f"KL{lsgi.district_code}{lsgi.lsgi_no}0{t}" if lsgi else text
+    return f"{ids.PREFIX}{lsgi.district_code}{lsgi.lsgi_no}0{t}" if lsgi else text
 
 
 def _house(db, code_text, dry, camp_id=None):

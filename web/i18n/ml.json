@@ -1,0 +1,13 @@
+{
+  "app.sign_in": "സൈൻ ഇൻ",
+  "app.username": "ഉപയോക്തൃനാമം",
+  "app.password": "പാസ്‌വേഡ്",
+  "app.sign_out": "സൈൻ ഔട്ട്",
+  "app.refresh": "പുതുക്കുക",
+  "app.disclaimer": "മലയാളം യന്ത്രസഹായത്തോടെയുള്ള വിവർത്തനമാണ്; ഇംഗ്ലീഷ് പാഠമാണ് ആധികാരികം.",
+  "nav.survey": "സർവേ",
+  "nav.onboarding": "ഓൺബോർഡിങ്",
+  "nav.programmes": "പരിപാടികൾ",
+  "nav.onehealth": "ഏകാരോഗ്യം",
+  "nav.queries": "ചോദ്യങ്ങൾ"
+}

@@ -1,0 +1,138 @@
+{
+  "_note": "EXAMPLE placeholders for the lake-victoria-riverine profile (invented). Replace before use.",
+  "vet_partner": {
+    "placeholder": true,
+    "name": "County veterinary laboratory (example)",
+    "name_ml": "Maabara ya mifugo ya kaunti (mfano)",
+    "code": "VET-KSM",
+    "district_code": "42",
+    "report_day": "monday",
+    "contact_role": "vet"
+  },
+  "nio": {
+    "placeholder": true,
+    "lead": "Water quality laboratory (example)",
+    "results_api": {
+      "enabled": null,
+      "url": null,
+      "token_env": "OBS_LAB_RESULTS_TOKEN",
+      "poll_minutes": null
+    },
+    "results_drop_dir_env": "OBS_NIO_DROP_DIR",
+    "coastal_stations": [],
+    "coastal_cells": [],
+    "test_list": [
+      {
+        "code": "ecoli_cfu",
+        "label": "E. coli (CFU/100 mL)",
+        "matrix": [
+          "water"
+        ],
+        "unit": "CFU/100mL"
+      },
+      {
+        "code": "coliform_cfu",
+        "label": "Total coliforms (CFU/100 mL)",
+        "matrix": [
+          "water"
+        ],
+        "unit": "CFU/100mL"
+      },
+      {
+        "code": "vibrio_total",
+        "label": "Total Vibrio (CFU/mL)",
+        "matrix": [
+          "water",
+          "fish",
+          "shellfish"
+        ],
+        "unit": "CFU/mL"
+      },
+      {
+        "code": "v_cholerae",
+        "label": "Vibrio cholerae detected",
+        "matrix": [
+          "water",
+          "fish",
+          "shellfish"
+        ],
+        "unit": null
+      },
+      {
+        "code": "v_parahaemolyticus",
+        "label": "V. parahaemolyticus detected",
+        "matrix": [
+          "water",
+          "fish",
+          "shellfish"
+        ],
+        "unit": null
+      },
+      {
+        "code": "v_vulnificus",
+        "label": "V. vulnificus detected",
+        "matrix": [
+          "water",
+          "fish",
+          "shellfish"
+        ],
+        "unit": null
+      },
+      {
+        "code": "esbl_ecoli",
+        "label": "ESBL E. coli (WHO Tricycle)",
+        "matrix": [
+          "water",
+          "poultry_caeca",
+          "human_blood",
+          "wastewater"
+        ],
+        "unit": null
+      },
+      {
+        "code": "chlorophyll_a",
+        "label": "Chlorophyll-a (mg/m3)",
+        "matrix": [
+          "water"
+        ],
+        "unit": "mg/m3"
+      },
+      {
+        "code": "hab_cells",
+        "label": "Harmful algal cells (cells/L)",
+        "matrix": [
+          "water"
+        ],
+        "unit": "cells/L"
+      },
+      {
+        "code": "fla_amoeba",
+        "label": "Free-living amoeba screen (Naegleria / Acanthamoeba)",
+        "matrix": [
+          "water"
+        ],
+        "unit": null
+      }
+    ]
+  },
+  "pilot_sites": {
+    "placeholder": true,
+    "canal": [],
+    "bathing": [],
+    "landing_centre": []
+  },
+  "nadres": {
+    "placeholder": true,
+    "enabled": false,
+    "url": null,
+    "district_names": []
+  },
+  "joint_review": {
+    "day_of_month": 10,
+    "members": [
+      "dso",
+      "vet",
+      "scientist"
+    ]
+  }
+}

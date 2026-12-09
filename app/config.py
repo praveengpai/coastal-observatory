@@ -1,5 +1,11 @@
-"""Settings, all read from environment variables (see .env.example)."""
+"""Settings, read from environment variables (see .env.example), then the deployment profile (app/profile.py).
+
+Secrets and server details come from the environment only. Place, standards and thresholds come from the profile
+(profiles/<id>/profile.yaml); an environment variable of the same meaning still wins.
+"""
 import os
+
+from . import profile as _P
 
 
 def _env(name, default=None, cast=str):
@@ -30,9 +36,10 @@ ODK_PROJECT_ID = _env("OBS_ODK_PROJECT_ID", "1", int)
 ODK_EMAIL = _env("OBS_ODK_EMAIL", "")
 ODK_PASSWORD = _env("OBS_ODK_PASSWORD", "")
 
-# Weather (Open-Meteo, no key needed). Default: Kochi.
-WEATHER_LAT = _env("OBS_WEATHER_LAT", "9.9816", float)
-WEATHER_LON = _env("OBS_WEATHER_LON", "76.2999", float)
+# Weather (Open-Meteo, no key needed). Default: the profile's deployment.centre (Kochi for kerala-coastal).
+WEATHER_LAT = _env("OBS_WEATHER_LAT", str(_P.get("deployment.centre.lat", 9.9816)), float)
+WEATHER_LON = _env("OBS_WEATHER_LON", str(_P.get("deployment.centre.lon", 76.2999)), float)
+TIMEZONE = _P.get("deployment.timezone", "Asia/Kolkata")
 
 # Model coefficients: priors until refitted on Phase 1 data (tools/fit_model.py writes these).
 MODEL = {
@@ -42,13 +49,13 @@ MODEL = {
     "temp_c_above_28": float(_env("OBS_M_TEMP", "0.12")),
 }
 
-# Thresholds for risk levels
-POSITIVITY_WATCH, POSITIVITY_HIGH = 0.15, 0.35
-TDS_WATCH, TDS_HIGH = 500, 1000
-ILLNESS_WATCH, ILLNESS_HIGH = 10.0, 25.0      # diarrhoea reports per 100 households visited, 4 weeks
-VULN_WATCH, VULN_HIGH = 0.20, 0.40            # share of 60+ who live alone, need evacuation help or are frail
-HEAT_WATCH, HEAT_HIGH = 32, 41                # heat index °C
-TIDE_ALERT_M = 1.3
-RAIN_ALERT_MM = 64.5                          # IMD "heavy rain" threshold per day
+# Thresholds for risk levels (profile `standards`; kerala-coastal = BIS IS 10500 water limits, IMD rain threshold)
+POSITIVITY_WATCH, POSITIVITY_HIGH = _P.get("standards.water.positivity.watch", 0.15), _P.get("standards.water.positivity.high", 0.35)
+TDS_WATCH, TDS_HIGH = _P.get("standards.water.tds_mg_l.watch", 500), _P.get("standards.water.tds_mg_l.high", 1000)
+ILLNESS_WATCH, ILLNESS_HIGH = _P.get("standards.illness_per_100_hh.watch", 10.0), _P.get("standards.illness_per_100_hh.high", 25.0)  # diarrhoea reports per 100 households visited, 4 weeks
+VULN_WATCH, VULN_HIGH = _P.get("standards.elder_vulnerability.watch", 0.20), _P.get("standards.elder_vulnerability.high", 0.40)  # share of 60+ alone/needing help/frail
+HEAT_WATCH, HEAT_HIGH = _P.get("standards.heat_index_c.watch", 32), _P.get("standards.heat_index_c.high", 41)  # heat index °C
+TIDE_ALERT_M = _P.get("standards.tide_alert_m")          # None: no tide layer (non-coastal profiles)
+RAIN_ALERT_MM = _P.get("standards.rain_alert_mm_day.value", 64.5)  # kerala-coastal: IMD "heavy rain" per day
 
 TEST_SITE_TYPES = {"test"}                    # excluded from analytics unless ?include_test=1

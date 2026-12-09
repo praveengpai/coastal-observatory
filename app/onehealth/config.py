@@ -11,9 +11,20 @@ from pathlib import Path
 DEFAULT = Path(__file__).with_name("partners.json")
 
 
+def _path() -> Path:
+    """OBS_OH_PARTNERS, else the deployment profile's partners_file (relative to the profile), else the default."""
+    if os.environ.get("OBS_OH_PARTNERS"):
+        return Path(os.environ["OBS_OH_PARTNERS"])
+    from .. import profile
+    rel = profile.get("partners_file")
+    if rel:
+        return (profile.profile_dir() / rel).resolve()
+    return DEFAULT
+
+
 @lru_cache(maxsize=1)
 def partners() -> dict:
-    path = Path(os.environ.get("OBS_OH_PARTNERS") or DEFAULT)
+    path = _path()
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 

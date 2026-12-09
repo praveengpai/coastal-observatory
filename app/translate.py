@@ -1,4 +1,8 @@
-"""English → Malayalam machine translation via Sarvam AI (optional).
+"""Reference language → field language machine translation (optional).
+
+The pair comes from the deployment profile (languages.reference → languages.field; kerala-coastal: English →
+Malayalam) and the provider from languages.translation.provider: "sarvam" (Indian languages, OBS_SARVAM_API_KEY)
+or "none". to_malayalam() keeps its name for existing callers; it translates into the profile's field language.
 
 Used only for message text written by the team (advisories). Never send names, phone numbers
 or other personal data here. Results are cached so the same text is translated once.
@@ -16,8 +20,13 @@ from .db import Base
 SARVAM_URL = "https://api.sarvam.ai/translate"
 MODEL = os.environ.get("OBS_SARVAM_MODEL", "sarvam-translate:v1")
 MAX_CHARS = 2000 if MODEL.startswith("sarvam-translate") else 1000
-DISCLAIMER_EN = "Malayalam text is a machine-assisted translation for accessibility. English is the reference."
-DISCLAIMER_ML = "മലയാളം യന്ത്രസഹായത്തോടെയുള്ള വിവർത്തനമാണ്; ഇംഗ്ലീഷ് പാഠമാണ് ആധികാരികം."
+from . import profile as _P  # noqa: E402
+PROVIDER = _P.get("languages.translation.provider", "none")
+SOURCE_CODE = _P.get("languages.translation.source_code", "en-IN")
+TARGET_CODE = _P.get("languages.translation.target_code", "ml-IN")
+_DISC = _P.get("languages.translation.disclaimer") or {}
+DISCLAIMER_EN = _DISC.get(_P.reference_lang()) or "Translated text is machine-assisted. English is the reference."
+DISCLAIMER_ML = _DISC.get(_P.field_lang() or "", "")      # in the field language (historic name)
 
 
 class Translation(Base):
@@ -29,7 +38,11 @@ class Translation(Base):
 
 
 def enabled() -> bool:
-    return bool(os.environ.get("OBS_SARVAM_API_KEY"))
+    if not _P.field_lang() or PROVIDER == "none":
+        return False
+    if PROVIDER == "sarvam":
+        return bool(os.environ.get("OBS_SARVAM_API_KEY"))
+    return False
 
 
 def _chunks(text: str):
@@ -47,11 +60,11 @@ def _chunks(text: str):
 
 
 def to_malayalam(db: Session, text: str) -> str | None:
-    """Returns Malayalam text, or None when no API key is configured or the service fails."""
+    """Text in the profile's field language, or None when translation is off, unconfigured or fails."""
     text = (text or "").strip()
     if not text or not enabled():
         return None
-    key = hashlib.sha256(f"{MODEL}|{text}".encode()).hexdigest()
+    key = hashlib.sha256((f"{MODEL}|{text}" if TARGET_CODE == "ml-IN" else f"{MODEL}|{TARGET_CODE}|{text}").encode()).hexdigest()
     hit = db.get(Translation, key)
     if hit:
         return hit.target
@@ -61,8 +74,8 @@ def to_malayalam(db: Session, text: str) -> str | None:
             r = requests.post(SARVAM_URL, timeout=30,
                               headers={"api-subscription-key": os.environ["OBS_SARVAM_API_KEY"],
                                        "Content-Type": "application/json"},
-                              json={"input": chunk, "source_language_code": "en-IN",
-                                    "target_language_code": "ml-IN", "model": MODEL, "mode": "formal"})
+                              json={"input": chunk, "source_language_code": SOURCE_CODE,
+                                    "target_language_code": TARGET_CODE, "model": MODEL, "mode": "formal"})
             r.raise_for_status()
             parts.append(r.json()["translated_text"])
         except (requests.RequestException, KeyError, ValueError):

@@ -16,7 +16,7 @@ def fetch_forecast(db: Session, lat=None, lon=None, days=7) -> int:
     params = {
         "latitude": lat or config.WEATHER_LAT, "longitude": lon or config.WEATHER_LON,
         "daily": "precipitation_sum,temperature_2m_max,relative_humidity_2m_mean",
-        "timezone": "Asia/Kolkata", "forecast_days": days,
+        "timezone": config.TIMEZONE, "forecast_days": days,
     }
     r = requests.get(OPEN_METEO, params=params, timeout=30)
     r.raise_for_status()

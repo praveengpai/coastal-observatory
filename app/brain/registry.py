@@ -101,13 +101,21 @@ def register(mod: ModuleDef) -> ModuleDef:
     return mod
 
 
+def _module_on(name: str) -> bool:
+    """Deployment profile switch (modules.<key>.enabled). prog_<x> files follow the `programmes` switch."""
+    from .. import profile
+    if name.startswith("prog_") or name == "programmes_auto":
+        return profile.module_enabled("programmes")
+    return profile.module_enabled(name)
+
+
 def discover(force: bool = False) -> dict[str, ModuleDef]:
     """Import every app/brain/modules/*.py and register its MODULE. Idempotent."""
     if _REGISTRY and not force:
         return _REGISTRY
     pkg = f"{__package__}.modules"
     for m in sorted(pkgutil.iter_modules([str(Path(__file__).parent / "modules")]), key=lambda x: x.name):
-        if m.name.startswith("_"):
+        if m.name.startswith("_") or not _module_on(m.name):
             continue
         mod = importlib.import_module(f"{pkg}.{m.name}")
         if force:
