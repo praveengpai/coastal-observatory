@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sampling networks · E7 E8 E9 · സാമ്പിൾ ശൃംഖലകൾ</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<main id="oh-root" class="oh-wrap">
+  <p id="oh-headline" class="oh-headline environment" aria-live="polite">Loading networks…</p>
+  <div id="oh-tbc"></div>
+  <section id="oh-cards" aria-label="One card per network stream"></section>
+  <div class="oh-grid2">
+    <section class="oh-panel"><h2>Network sites on the map <span class="oh-ml">ശൃംഖലയിലെ സൈറ്റുകൾ</span></h2><div id="oh-map"></div></section>
+    <section class="oh-panel"><h2>Coverage by district <span class="oh-ml">ജില്ല തിരിച്ചുള്ള കവറേജ്</span></h2><div id="oh-coverage"></div></section>
+  </div>
+  <section class="oh-panel"><h2>Overdue sampling <span class="oh-ml">വൈകിയ സാമ്പിളിംഗ്</span></h2><div id="oh-overdue"></div></section>
+  <section class="oh-panel"><h2>Schedule compliance, expected vs done <span class="oh-ml">ഷെഡ്യൂൾ പാലനം</span></h2><div id="oh-compliance"></div></section>
+  <section class="oh-panel"><h2>Seafood exceedances (E9) <span class="oh-ml">അനുവദനീയ പരിധി കവിഞ്ഞത്</span></h2><div id="oh-exceed"></div>
+    <p class="oh-src">Histamine, formalin and heavy-metal limits are proposals, not confirmed FSSAI values.</p></section>
+  <section class="oh-panel" id="p-site" hidden><h2>Add a site to a network <span class="oh-ml">പുതിയ സൈറ്റ് ചേർക്കുക</span></h2>
+    <form id="f-site" class="oh-form">
+      <label>Stream<select name="stream" id="s-stream"></select></label>
+      <label>Name<input name="name" required maxlength="200"></label>
+      <label>District / area<select name="area" id="s-area"></select></label>
+      <label>Frequency<select name="frequency"><option>weekly</option><option>fortnightly</option><option selected>monthly</option></select></label>
+      <label>Team<input name="team" maxlength="40"></label>
+      <label>Start date<input type="date" name="start_date"></label>
+      <label>Latitude<input name="lat" inputmode="decimal" size="9"></label>
+      <label>Longitude<input name="lon" inputmode="decimal" size="9"></label>
+      <button type="submit" class="oh-btn primary">Add site</button>
+    </form>
+    <p id="m-site" class="oh-src" role="status"></p>
+  </section>
+  <section class="oh-panel" id="p-sf" hidden><h2>Enter a seafood test result <span class="oh-ml">ഫലം രേഖപ്പെടുത്തുക</span></h2>
+    <form id="f-sf" class="oh-form">
+      <label>Lot or sample code<input name="lot_code" required maxlength="40"></label>
+      <label>Test<select name="test_code" id="sf-test"></select></label>
+      <label>Value<input name="value" inputmode="decimal" size="8"></label>
+      <label>Result (formalin)<select name="result"><option value="">-</option><option>pos</option><option>neg</option></select></label>
+      <label>Matrix<select name="matrix"><option>fish</option><option>shellfish</option><option>clam</option></select></label>
+      <label>Species<input name="species" maxlength="60"></label>
+      <label>Landing centre code<input name="oh_site_code" size="9"></label>
+      <label>Market code<input name="facility_code" size="9"></label>
+      <label>Clam bed code<input name="clam_bed_code" size="9"></label>
+      <label>Sampled on<input type="date" name="sampled_on"></label>
+      <button type="submit" class="oh-btn primary">Save result</button>
+    </form>
+    <form id="f-sfcsv" class="oh-form"><label>or CSV (templates/csv/w2_networks_seafood.csv)<input type="file" id="sf-file" accept=".csv,text/csv"></label>
+      <button type="submit" class="oh-btn">Upload CSV</button></form>
+    <p id="m-sf" class="oh-src" role="status"></p>
+  </section>
+</main>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_networks.js"></script>
+</body>
+</html>

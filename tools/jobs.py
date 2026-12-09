@@ -12,6 +12,10 @@
     python -m tools.jobs onehealth # Wave 1 One Health: NIO intake (API poll + drop folder), daily Vibrio/HAB index,
                                    # field reports -> animal events, animal/AMR rules, signal fusion, agreement expiry.
                                    # The hourly `rules` job also runs it.
+    python -m tools.jobs wave2     # Wave 2 One Health (docs/WAVE2_ONE_HEALTH.md): vector risk, ward climate and heat,
+                                   # sentinel compliance and rises, sampling networks and markets, livelihood signals,
+                                   # forecasts and anomaly flags, scale-up registry, comms/academy/open data seeding.
+                                   # The hourly `rules` job also runs it, before One Health fusion.
 """
 import sys
 
@@ -69,6 +73,24 @@ def run_onehealth(db) -> dict:
     return out
 
 
+WAVE2_MODULES = ("vector", "climate", "sentinel", "networks", "livelihood", "scale", "knowledge", "forecast")
+
+
+def run_wave2(db) -> dict:
+    """Wave 2 One Health jobs. Each module's run_jobs is idempotent; one failure never stops the rest. Forecast runs
+    last so it sees this hour's sentinel counts."""
+    import importlib
+    out = {}
+    for name in WAVE2_MODULES:
+        try:
+            out[name] = importlib.import_module(f"app.wave2.{name}").run_jobs(db)
+            db.commit()
+        except Exception as exc:
+            db.rollback()
+            out[name] = f"error: {type(exc).__name__}: {exc}"
+    return out
+
+
 if __name__ == "__main__":
     job = sys.argv[1] if len(sys.argv) > 1 else ""
     init_db()
@@ -97,6 +119,7 @@ if __name__ == "__main__":
         except Exception as exc:   # keep the other hourly jobs running
             db.rollback()
             print("Programmes job failed:", exc)
+        print("Wave 2:", run_wave2(db))
         print("One Health:", run_onehealth(db))
         from app import otp
         print("Expired one-time codes purged:", otp.purge_expired(db))
@@ -104,6 +127,8 @@ if __name__ == "__main__":
         print(run_epidemic(db, force_rank="--rank" in sys.argv))
     elif job == "onehealth":
         print(run_onehealth(db))
+    elif job == "wave2":
+        print(run_wave2(db))
     elif job == "brain":
         print(run_brain(db, full="--full" in sys.argv))
     else:

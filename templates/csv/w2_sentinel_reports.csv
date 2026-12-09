@@ -1,0 +1,5 @@
+facility_code,week_start,syndrome,age_band,n,unusual_text,nil
+SN-PHC-01,2026-11-30,fever_lt7,0_4,3,,
+SN-PHC-01,2026-11-30,fever_lt7,15_59,9,,
+SN-PHC-01,2026-11-30,lws,5_14,2,Cluster of diarrhoea near one school (no names),
+SN-PHC-02,2026-11-30,,,,,true

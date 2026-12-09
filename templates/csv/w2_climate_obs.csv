@@ -1,0 +1,2 @@
+ward_id,day,rain_mm,tmax_c,tmin_c,rh_pct,tide_m,source
+1,2026-12-09,12.5,35.2,26.1,72,0.8,csv

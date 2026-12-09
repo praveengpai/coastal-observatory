@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Early warning forecast · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="headline" class="oh-headline human">Loading...</p>
+  <p class="oh-src"><span class="oh-badge wave2">Experimental</span> Forecasts and flags use verified cases only and go to the DSO, scientists and MO. They advise; a person decides. <span class="oh-ml">പരീക്ഷണാടിസ്ഥാനത്തിലുള്ളത്: സ്ഥിരീകരിച്ച കേസുകൾ മാത്രം; തീരുമാനം ഉദ്യോഗസ്ഥരുടേത്.</span></p>
+  <p id="tbc" class="oh-src" hidden><span class="oh-badge tbc">To be confirmed</span> Model thresholds, stock minimums and the language-model provider are placeholders until the DSO confirms them.</p>
+  <div id="cards"></div>
+  <section class="oh-panel"><h2>Forecast with intervals <span class="oh-ml">പ്രവചനം</span></h2>
+    <div class="oh-form">
+      <label>Place <select id="unit"></select></label>
+      <label>Disease <select id="disease"></select></label>
+    </div>
+    <div id="chart"></div><div id="ftable"></div>
+    <p class="oh-src">Shaded band: 80% interval. Model per row: baseline_mean when data are thin, glm_nb (seasonal GLM with lagged rain and cases) otherwise.</p></section>
+  <section class="oh-panel"><h2>Unusual-pattern flags, latest week <span class="oh-ml">അസാധാരണ പ്രവണത</span></h2><div id="anomalies"></div>
+    <p class="oh-src">EARS C1, C2, C3 and a Farrington-like threshold. One method flagged is watch, two or more is warning.</p></section>
+  <section class="oh-panel"><h2>Stock and staffing check <span class="oh-ml">സ്റ്റോക്ക്, ജീവനക്കാർ</span></h2><div id="stock"></div>
+    <div id="stock-edit" hidden class="oh-form">
+      <label>Scope <select id="s-kind"><option value="ward">ward</option><option value="facility">facility</option></select></label>
+      <label>Ward id or facility code <input id="s-key" maxlength="20"></label>
+      <label>Item <select id="s-item"></select></label>
+      <label>Quantity <input id="s-qty" type="number" min="0" step="any"></label>
+      <label>Minimum (blank = default) <input id="s-min" type="number" min="0" step="any"></label>
+      <button type="button" class="oh-btn primary" id="s-save">Save stock</button>
+    </div><p id="s-msg" class="oh-src" role="status"></p></section>
+  <section class="oh-panel"><h2>Ask about ward-level data <span class="oh-ml">ചോദ്യോത്തരം</span></h2>
+    <div class="oh-form"><label>Question <input id="q" maxlength="400" placeholder="Which wards have a stock shortfall?"></label>
+      <button type="button" class="oh-btn primary" id="q-go">Ask</button></div>
+    <p id="q-ans" role="status"></p><p id="q-src" class="oh-src"></p>
+    <p class="oh-src">Answers use ward-level totals, playbooks and forecasts only. Names, phones and household codes are never used, and your question text is not stored.</p></section>
+  <section class="oh-panel"><h2>Learning model registry <span class="oh-ml">പഠന മോഡൽ</span></h2><div id="gate"></div><div id="models"></div>
+    <p><button type="button" class="oh-btn" id="train" hidden>Train if data suffice</button></p><p id="m-msg" class="oh-src" role="status"></p>
+    <p class="oh-src">A model is never deployed automatically: its output appears only after the DSO approves that version.</p></section>
+  <section class="oh-panel"><h2>Accuracy and quarterly review <span class="oh-ml">കൃത്യത അവലോകനം</span></h2><div id="acc"></div><div id="reviews"></div>
+    <div id="rev-form" hidden class="oh-form"><label>Quarter (e.g. 2027Q1) <input id="r-q" maxlength="6"></label>
+      <label>Scientist note <input id="r-note" maxlength="2000"></label>
+      <button type="button" class="oh-btn primary" id="r-go">Submit review to DSO</button></div><p id="r-msg" class="oh-src" role="status"></p></section>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_forecast.js"></script>
+</body>
+</html>

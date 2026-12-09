@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic and lab sentinel network · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="headline" class="oh-headline human">Loading...</p>
+  <p id="tbc" class="oh-src" hidden><span class="oh-badge tbc">To be confirmed</span> Facilities, report days and rise thresholds are placeholders until the District Surveillance Officer confirms them.</p>
+  <div id="cards"></div>
+  <section class="oh-panel"><h2>Compliance by facility and week <span class="oh-ml">സ്ഥാപനം, ആഴ്ച തിരിച്ചുള്ള റിപ്പോർട്ടിങ്</span></h2><div id="compliance"></div>
+    <p class="oh-src">On time = submitted by the facility's report day of the following week. Late = after it. Missing = nothing received.</p></section>
+  <section class="oh-panel"><h2>Rising syndromes <span class="oh-ml">വർധിക്കുന്ന ലക്ഷണ വിഭാഗങ്ങൾ</span></h2><div id="rising"></div></section>
+  <div class="oh-grid2">
+    <section class="oh-panel"><h2>Syndrome trend, all facilities <span class="oh-ml">ലക്ഷണ പ്രവണത</span></h2>
+      <label class="oh-src">Syndrome <select id="syn"></select></label><div id="trend"></div></section>
+    <section class="oh-panel"><h2>Lab-confirmed, last 4 weeks <span class="oh-ml">ലാബ് സ്ഥിരീകരിച്ചത്</span></h2><div id="lab"></div></section>
+  </div>
+  <section class="oh-panel" id="entry-panel" hidden><h2>Weekly report <span class="oh-ml">പ്രതിവാര റിപ്പോർട്ട്</span></h2>
+    <form id="f-report">
+      <div class="oh-form">
+        <label>Facility <span class="oh-ml">സ്ഥാപനം</span><select id="r-fac" required></select></label>
+        <label>Any date in the week (Mon-Sun) <span class="oh-ml">ആഴ്ചയിലെ ഒരു തീയതി</span><input type="date" id="r-week" required></label>
+        <label>Nil report (no cases) <span class="oh-ml">കേസുകളില്ല</span><input type="checkbox" id="r-nil"></label>
+      </div>
+      <div id="r-grid"></div>
+      <label class="oh-src">Unusual cluster, free text. No names or phone numbers. <span class="oh-ml">അസാധാരണ ക്ലസ്റ്റർ (പേരുകൾ വേണ്ട)</span>
+        <textarea id="r-unusual" rows="2" maxlength="1000" style="width:100%"></textarea></label>
+      <button class="oh-btn primary" type="submit">Submit report</button>
+    </form>
+    <p id="r-msg" class="oh-src" role="status"></p></section>
+  <section class="oh-panel" id="lab-panel" hidden><h2>Lab-confirmed case (Form L) <span class="oh-ml">ലാബ് സ്ഥിരീകരിച്ച കേസ്</span></h2>
+    <form id="f-lab"><div class="oh-form">
+      <label>Facility<select id="l-fac" required></select></label>
+      <label>Disease<select id="l-disease" required></select></label>
+      <label>Test<select id="l-test" required></select></label>
+      <label>Result<select id="l-result" required></select></label>
+      <label>Sample date<input type="date" id="l-date" required></label>
+      <label>Ward of residence (ward id)<input id="l-ward" inputmode="numeric" size="6"></label>
+      <label>Age band<select id="l-age"><option value="">unknown</option></select></label>
+      <label>Lab reference no.<input id="l-ref" maxlength="64"></label>
+    </div><button class="oh-btn primary" type="submit">Submit case</button></form>
+    <p id="l-msg" class="oh-src" role="status"></p></section>
+  <section class="oh-panel" id="upload-panel" hidden><h2>Upload CSV <span class="oh-ml">CSV അപ്‌ലോഡ്</span></h2>
+    <div class="oh-form">
+      <form id="u-rep"><label>Weekly reports (w2_sentinel_reports.csv)<input type="file" name="file" accept=".csv" required></label><button class="oh-btn primary" type="submit">Upload</button></form>
+      <form id="u-lab"><label>Lab cases (w2_sentinel_lab.csv)<input type="file" name="file" accept=".csv" required></label><button class="oh-btn primary" type="submit">Upload</button></form>
+    </div>
+    <p id="u-msg" class="oh-src" role="status"></p>
+    <p class="oh-src">Templates: templates/csv/w2_sentinel_reports.csv, w2_sentinel_lab.csv</p></section>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_sentinel.js"></script>
+</body>
+</html>

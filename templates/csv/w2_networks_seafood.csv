@@ -1,0 +1,5 @@
+lot_code,test_code,value,result,matrix,species,oh_site_code,facility_code,clam_bed_code,sampled_on,lab
+S27-0001,histamine,42,,fish,mackerel,LND-101,,,2027-02-01,Lab A
+S27-0001,formalin,,neg,fish,mackerel,LND-101,,,2027-02-01,Lab A
+S27-0002,mercury,0.31,,fish,tuna,,MKT-101,,2027-02-01,Lab A
+S27-0003,cadmium,0.4,,clam,black clam,,,CLB-01,2027-02-02,Lab A

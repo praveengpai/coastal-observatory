@@ -1,0 +1,3 @@
+ward_id,survey_date,houses_inspected,houses_positive,containers_wet,containers_positive,tyre_wet,tyre_pos,coconut_shell_wet,coconut_shell_pos,drum_tank_wet,drum_tank_pos,flower_pot_wet,flower_pot_pos,discarded_plastic_wet,discarded_plastic_pos,roof_gutter_wet,roof_gutter_pos,other_wet,other_pos,lat,lon,client_id,note
+1,2026-12-01,50,6,40,9,,,,,,,,,,,,,,,9.9312,76.2673,SRV-2026-12-0001,Totals only; leave the type columns empty
+2,2026-12-02,40,8,,,3,1,10,3,12,2,5,1,6,2,2,0,4,1,9.9401,76.2602,SRV-2026-12-0002,Totals are the sum of the type columns

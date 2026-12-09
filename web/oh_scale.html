@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scale-up and Project Hub link · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="headline" class="oh-headline onehealth">Loading...</p>
+  <p id="tbc" class="oh-src" hidden><span class="oh-badge tbc">To be confirmed</span> District, camp area and flat/colony names, targets and dates are placeholders until Dr Pai confirms them.</p>
+  <div id="cards"></div>
+  <section class="oh-panel"><h2>Rollout board <span class="oh-ml">റോൾഔട്ട് ബോർഡ്</span></h2><div id="board"></div>
+    <p class="oh-src">Stage order: planned, MoU/consent, geo loaded, stickers printed, teams trained, households enrolled, modules live. Counts are read from the household, ward and sample tables.</p></section>
+  <section class="oh-panel"><h2>Coverage by district <span class="oh-ml">ജില്ല തിരിച്ചുള്ള വ്യാപ്തി</span></h2><div id="coverage"></div>
+    <p class="oh-src">Counts of 1 to 4 are hidden for roles that do not see names.</p></section>
+  <section class="oh-panel"><h2>Readiness checklists <span class="oh-ml">തയ്യാറെടുപ്പ് പട്ടിക</span></h2>
+    <label class="oh-src">Unit <select id="unit"></select></label><div id="checklist"></div></section>
+  <section class="oh-panel"><h2>Kochi flats and colonies <span class="oh-ml">കൊച്ചി ഫ്ലാറ്റുകളും കോളനികളും</span></h2><div id="clusters"></div>
+    <p class="oh-src">Mapped to Corporation divisions. LSGI number follows the 900 + serial rule.</p></section>
+  <section class="oh-panel"><h2>Project Hub hand-off outbox <span class="oh-ml">പ്രോജക്ട് ഹബ് കൈമാറ്റ ഔട്ട്‌ബോക്സ്</span></h2>
+    <p id="hubnote" class="oh-src"></p><div id="outbox"></div>
+    <div id="hub-actions" hidden>
+      <button class="oh-btn" id="b-export" type="button">Download ready items (JSON)</button>
+      <button class="oh-btn primary" id="b-mark" type="button">Mark ready items as exported</button>
+    </div>
+    <p id="hubmsg" class="oh-src" role="status"></p></section>
+  <section class="oh-panel"><h2>NIO server move register <span class="oh-ml">NIO സെർവർ മാറ്റ രജിസ്റ്റർ</span></h2><div id="nio"></div>
+    <p class="oh-src">Status register only. Nothing is executed from here. Steps: docs/W2_NIO_SERVER_MOVE.md.</p></section>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_scale.js"></script>
+</body>
+</html>

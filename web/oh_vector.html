@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector surveillance and vector-borne disease · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="headline" class="oh-headline environment">Loading...</p>
+  <p id="tbc" class="oh-src" hidden><span class="oh-badge tbc">To be confirmed</span> Index thresholds, case rules, species and sentinel sites are proposals until the DSO confirms them.</p>
+  <div id="cards"></div>
+  <section class="oh-panel"><h2>Wards: larval indices and risk <span class="oh-ml">വാർഡുകൾ: ലാർവ സൂചികയും അപകടസാധ്യതയും</span></h2><div id="wards"></div>
+    <p class="oh-src">HI = houses positive / inspected x 100. CI = positive / wet containers x 100. BI = positive containers per 100 houses. Risk is the worse of larval and case level.</p></section>
+  <section class="oh-panel"><h2>Breteau Index trend <span class="oh-ml">ബ്രെട്ടോ സൂചിക</span></h2>
+    <label class="oh-src">Ward <select id="ward"></select></label><div id="trend"></div><div id="months"></div></section>
+  <section class="oh-panel"><h2>Verified cases by ward and week <span class="oh-ml">വാർഡ്, ആഴ്ച അനുസരിച്ച് സ്ഥിരീകരിച്ച കേസുകൾ</span></h2><div id="cases"></div></section>
+  <section class="oh-panel" id="form-panel" hidden><h2>Record larval survey <span class="oh-ml">ലാർവ സർവേ രേഖപ്പെടുത്തുക</span></h2>
+    <form id="f-survey" class="oh-form">
+      <label>Ward<select name="ward_id" required></select></label>
+      <label>Date<input type="date" name="survey_date" required></label>
+      <label>Houses inspected<input type="number" min="1" name="houses_inspected" required></label>
+      <label>Houses positive<input type="number" min="0" name="houses_positive" value="0" required></label>
+      <label>Containers wet<input type="number" min="0" name="containers_wet" required></label>
+      <label>Containers positive<input type="number" min="0" name="containers_positive" value="0" required></label>
+      <button class="oh-btn primary" type="submit">Save survey</button>
+    </form>
+    <h3>Breeding-site report <span class="oh-ml">പ്രജനന കേന്ദ്രം റിപ്പോർട്ട്</span></h3>
+    <form id="f-report" class="oh-form">
+      <label>Ward<select name="ward_id" required></select></label>
+      <label>Container<select name="container_type" id="ctype"></select></label>
+      <label>Note<input type="text" name="note" maxlength="300"></label>
+      <label>Photo (optional)<input type="file" name="photo" accept="image/*" capture="environment"></label>
+      <button class="oh-btn" type="button" id="geo">Use my location</button>
+      <button class="oh-btn primary" type="submit">Send report</button>
+    </form>
+    <h3>CSV upload <span class="oh-ml">CSV അപ്‌ലോഡ്</span></h3>
+    <form id="f-csv" class="oh-form"><label>Larval survey CSV<input type="file" name="file" accept=".csv" required></label>
+      <button class="oh-btn primary" type="submit">Upload</button> <a class="oh-btn small" href="/api/oh/vector/template.csv" id="tpl">Template</a></form>
+    <p id="msg" class="oh-src" role="status"></p>
+    <p class="oh-src">Template: templates/csv/w2_vector_larval.csv</p></section>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_vector.js"></script>
+</body>
+</html>

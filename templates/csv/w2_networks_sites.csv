@@ -1,0 +1,4 @@
+stream,name,area,frequency,team,start_date,lat,lon
+canal,Example canal stretch,KOCHI,weekly,TEAM-KOCHI,2027-03-01,9.98,76.27
+bathing,Example bathing pond,ALP,monthly,TEAM-ALP,2027-03-01,9.65,76.33
+landing,Example landing centre,KLM,fortnightly,TEAM-KLM,2027-03-01,8.92,76.55

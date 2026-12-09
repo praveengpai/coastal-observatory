@@ -1,0 +1,21 @@
+{
+  "banner": "DRAFT, must be approved by the DSO before use",
+  "playbooks": [
+    {"key": "source_reduction", "title": "Source reduction drive", "title_ml": "ഉറവിട നശീകരണം", "approved_by": null,
+     "triggers": ["larval level warning or above", "E5 signal"], "diseases": ["dengue", "chikungunya"],
+     "actions": [
+       {"key": "clear_containers", "owner_role": "asha", "deadline_hours": 72, "text_en": "Household visits: empty and scrub water containers, tyres, coconut shells, gutters.", "text_ml": "വീടുകളിൽ വെള്ളം കെട്ടിനിൽക്കുന്ന പാത്രങ്ങൾ, ടയർ, ചിരട്ട, ഗട്ടർ എന്നിവ ഒഴിവാക്കുക."},
+       {"key": "dry_day", "owner_role": "jphn", "deadline_hours": 168, "text_en": "Weekly dry day with the ward committee; resurvey after 2 weeks.", "text_ml": "വാർഡ് സമിതിയോടൊപ്പം ആഴ്ചതോറും ഡ്രൈ ഡേ; 2 ആഴ്ചയ്ക്ക് ശേഷം വീണ്ടും സർവേ."}
+     ]},
+    {"key": "fogging_request", "title": "Fogging request (draft for DSO)", "title_ml": "ഫോഗിങ് അഭ്യർത്ഥന", "approved_by": null,
+     "triggers": ["case cluster in a ward"], "diseases": ["dengue", "chikungunya", "malaria"],
+     "actions": [
+       {"key": "draft_request", "owner_role": "mo", "deadline_hours": 24, "text_en": "Prepare a fogging request to the panchayat; the DSO decides. This system never orders it.", "text_ml": "പഞ്ചായത്തിന് ഫോഗിങ് അഭ്യർത്ഥന തയ്യാറാക്കുക; തീരുമാനം ഡി.എസ്.ഒ."}
+     ]},
+    {"key": "fever_survey", "title": "Ward fever survey", "title_ml": "വാർഡ് പനി സർവേ", "approved_by": null,
+     "triggers": ["case cluster in a ward", "JE or scrub typhus case"], "diseases": ["dengue", "chikungunya", "malaria", "scrub", "lepto", "je"],
+     "actions": [
+       {"key": "house_to_house", "owner_role": "asha", "deadline_hours": 48, "text_en": "House-to-house fever survey around the cases; refer to the PHC.", "text_ml": "രോഗികളുടെ ചുറ്റുമുള്ള വീടുകളിൽ പനി സർവേ; പി.എച്ച്.സി.യിലേക്ക് റഫർ ചെയ്യുക."}
+     ]}
+  ]
+}

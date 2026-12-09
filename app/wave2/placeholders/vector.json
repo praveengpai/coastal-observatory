@@ -1,0 +1,28 @@
+{
+  "larval_thresholds": {
+    "placeholder": true,
+    "note": "Proposals for the NCVBDC / WHO Aedes indices; the DSO and entomologist confirm. Level is the highest crossed.",
+    "hi": {"watch": 5, "warning": 10, "alert": 20},
+    "ci": {"watch": 3, "warning": 10, "alert": 20},
+    "bi": {"watch": 5, "warning": 20, "alert": 50},
+    "min_houses": 20
+  },
+  "case_rules": {
+    "placeholder": true,
+    "note": "Cluster rule per disease: cases counted in one ward within window_days. one case = watch, cluster_min = warning, 2x = alert.",
+    "window_days": 14,
+    "cluster_min": {"default": 2, "je": 1},
+    "diseases": ["dengue", "chikungunya", "malaria", "scrub", "lepto", "je"],
+    "rain_14d_mm_bump": 100
+  },
+  "species": {
+    "placeholder": true,
+    "list": ["aedes_aegypti", "aedes_albopictus", "culex_quinquefasciatus", "anopheles_stephensi", "anopheles_other", "sandfly"],
+    "sandfly_optional": true
+  },
+  "container_types": ["tyre", "coconut_shell", "drum_tank", "flower_pot", "discarded_plastic", "roof_gutter", "other"],
+  "trap_types": ["ovitrap", "bg_sentinel", "light_trap", "aspirator"],
+  "sentinel_sites": {"placeholder": true, "note": "Sentinel trap sites per ward are chosen by the DSO; none fixed yet.", "sites": []},
+  "playbook_approval": {"placeholder": true, "approved_by": null, "note": "Playbooks under app/wave2/vector_playbooks.json are drafts until the DSO approves."},
+  "poller": {"enabled": false, "url_env": "OBS_W2_VECTOR_URL", "token_env": "OBS_W2_VECTOR_TOKEN"}
+}

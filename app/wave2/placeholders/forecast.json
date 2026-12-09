@@ -1,0 +1,70 @@
+{
+  "_about": "X5 epidemic engine Phases 2 and 3 (forecast, anomaly flags, stock check, Q&A, learning model). Every value is a starting point for the DSO and scientists to confirm.",
+  "forecast": {
+    "placeholder": true,
+    "horizons": [1, 2, 3, 4],
+    "interval": 0.8,
+    "max_history_weeks": 156,
+    "min_weeks_glm": 52,
+    "min_cases_glm": 30,
+    "baseline_weeks": 8,
+    "ridge": 1.0,
+    "units": "wards, LSGIs and legacy sites that had a verified case in the history window or a non-low ranking"
+  },
+  "anomaly": {
+    "placeholder": true,
+    "z_threshold": 3.0,
+    "c3_threshold": 2.0,
+    "min_count": 3,
+    "farrington_z": 1.96,
+    "farrington_window_weeks": 3,
+    "farrington_min_years": 2,
+    "raise_signals": true
+  },
+  "stock": {
+    "placeholder": true,
+    "note": "Minimum levels and per-case use are placeholders until the DSO and the district medical store confirm them.",
+    "items": [
+      {"code": "ors", "name_en": "ORS sachets", "name_ml": "ORS പാക്കറ്റുകൾ", "unit": "sachets", "min_level": 100, "per_case": 6},
+      {"code": "zinc", "name_en": "Zinc tablets", "name_ml": "സിങ്ക് ഗുളികകൾ", "unit": "strips", "min_level": 30, "per_case": 0.5},
+      {"code": "chlorine_tab", "name_en": "Chlorine tablets", "name_ml": "ക്ലോറിൻ ഗുളികകൾ", "unit": "tablets", "min_level": 500, "per_case": 30},
+      {"code": "bleaching_powder", "name_en": "Bleaching powder", "name_ml": "ബ്ലീച്ചിംഗ് പൗഡർ", "unit": "kg", "min_level": 10, "per_case": 0.5},
+      {"code": "test_kit", "name_en": "Water and rapid test kits", "name_ml": "ടെസ്റ്റ് കിറ്റുകൾ", "unit": "kits", "min_level": 20, "per_case": 0.5},
+      {"code": "ppe", "name_en": "PPE sets", "name_ml": "PPE സെറ്റുകൾ", "unit": "sets", "min_level": 10, "per_case": 0.5},
+      {"code": "volunteers", "name_en": "Trained volunteers on call", "name_ml": "പരിശീലനം ലഭിച്ച സന്നദ്ധ പ്രവർത്തകർ", "unit": "people", "min_level": 5, "per_case": 0.2}
+    ]
+  },
+  "qa": {
+    "placeholder": true,
+    "roles": ["admin", "dso", "scientist", "mo"],
+    "max_question_chars": 400
+  },
+  "llm": {
+    "placeholder": true,
+    "enabled": false,
+    "provider": "PROVIDER_NAME_TBC",
+    "model": "MODEL_NAME_TBC",
+    "endpoint": "https://PROVIDER_ENDPOINT_TBC",
+    "token_env": "OBS_FORECAST_LLM_TOKEN",
+    "timeout_s": 20,
+    "note": "Only a redacted ward-level summary goes out (see redact_for_llm). Names, phones, household codes and the user's own free text never leave the server. The language-model choice is an open decision."
+  },
+  "learning": {
+    "placeholder": true,
+    "min_weeks": 104,
+    "min_events_per_disease": 20,
+    "min_units_with_events": 3,
+    "event_min_cases": 3,
+    "event_z": 2.0,
+    "label_horizon_weeks": 2,
+    "train_fraction": 0.75,
+    "ridge": 1.0,
+    "decision_threshold": 0.5,
+    "retrain_after_days": 28
+  },
+  "review": {
+    "placeholder": true,
+    "event_window_weeks": 2,
+    "note": "Quarterly: scientist writes the review from the accuracy panel, DSO acknowledges."
+  }
+}

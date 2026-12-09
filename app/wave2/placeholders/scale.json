@@ -1,0 +1,109 @@
+{
+  "_note": "Wave 2 scale-up registry, Kochi flats/colonies, NIO server move and Project Hub link. All names, dates and targets are placeholders until Dr Pai confirms. Edit this file (or OBS_W2_PLACEHOLDERS) - no code change needed; new units are seeded by run_jobs, existing rows are never overwritten.",
+  "stages": ["planned", "mou_consent", "geo_loaded", "stickers_printed", "teams_trained", "households_enrolled", "modules_live"],
+  "stage_labels": {
+    "planned": ["Planned", "ആസൂത്രണം"], "mou_consent": ["MoU / consent", "ധാരണാപത്രം / സമ്മതം"],
+    "geo_loaded": ["Geo loaded", "ഭൂപടവിവരം ചേർത്തു"], "stickers_printed": ["Stickers printed", "സ്റ്റിക്കർ അച്ചടിച്ചു"],
+    "teams_trained": ["Field teams trained", "ഫീൽഡ് ടീം പരിശീലനം"], "households_enrolled": ["Households enrolled", "വീടുകൾ ചേർത്തു"],
+    "modules_live": ["Modules live", "മൊഡ്യൂളുകൾ പ്രവർത്തനത്തിൽ"]
+  },
+  "districts": {
+    "placeholder": true,
+    "items": [
+      {"code": "D-07", "district_code": "07", "name": "Ernakulam", "name_ml": "എറണാകുളം", "planned_date": "2027-01-31",
+       "targets": {"households": 3000, "wards": 40, "ashas": 40, "sentinel_facilities": 6, "sampling_sites": 12}},
+      {"code": "D-04", "district_code": "04", "name": "Alappuzha", "name_ml": "ആലപ്പുഴ", "planned_date": "2027-04-30",
+       "targets": {"households": 3000, "wards": 40, "ashas": 40, "sentinel_facilities": 6, "sampling_sites": 12}},
+      {"code": "D-01", "district_code": "01", "name": "Thiruvananthapuram", "name_ml": "തിരുവനന്തപുരം", "planned_date": "2027-07-31",
+       "targets": {"households": 3000, "wards": 40, "ashas": 40, "sentinel_facilities": 6, "sampling_sites": 12}}
+    ]
+  },
+  "camp_areas": {
+    "placeholder": true,
+    "items": [
+      {"code": "CA-VYP", "district_code": "07", "name": "Vypin / Edavanakkad", "name_ml": "വൈപ്പിൻ / എടവനക്കാട്", "lsgd_codes": ["G07036"],
+       "site_code": null, "planned_date": "2026-12-13", "stage": "stickers_printed",
+       "targets": {"households": 1000, "wards": 16, "ashas": 16, "sentinel_facilities": 2, "sampling_sites": 4}},
+      {"code": "CA-ART", "district_code": "04", "name": "Arthunkal", "name_ml": "അർത്തുങ്കൽ", "lsgd_codes": [], "site_code": null,
+       "planned_date": "2027-02-28", "targets": {"households": 800, "wards": 12, "ashas": 12, "sentinel_facilities": 1, "sampling_sites": 3}},
+      {"code": "CA-3RD", "district_code": "01", "name": "Third camp area (to be named)", "name_ml": "മൂന്നാമത്തെ ക്യാമ്പ് പ്രദേശം (പേര് സ്ഥിരീകരിക്കണം)",
+       "lsgd_codes": [], "site_code": null, "planned_date": "2027-06-30", "targets": {"households": 800, "wards": 12, "ashas": 12, "sentinel_facilities": 1, "sampling_sites": 3}}
+    ]
+  },
+  "urban_units": {
+    "placeholder": true,
+    "items": [
+      {"code": "KOC-URBAN", "district_code": "07", "name": "Kochi Corporation flats and colonies", "name_ml": "കൊച്ചി കോർപ്പറേഷൻ ഫ്ലാറ്റുകളും കോളനികളും",
+       "planned_date": "2027-03-31", "targets": {"households": 1200, "wards": 15, "ashas": 15, "sentinel_facilities": 2, "sampling_sites": 6}}
+    ]
+  },
+  "kochi_corporation": {
+    "placeholder": true,
+    "lsgd_code": "C07001",
+    "lsgi_no": "901",
+    "note": "Code convention: corporation C07xxx -> 900 + serial, so Kochi C07001 -> 901. Confirm the LSGD serial against geo_lsgi before printing stickers.",
+    "clusters": [
+      {"code": "KC-001", "kind": "flats", "name": "Flat cluster 1 (to be named)", "name_ml": "ഫ്ലാറ്റ് ക്ലസ്റ്റർ 1 (പേര് സ്ഥിരീകരിക്കണം)", "divisions": ["1"], "households_est": 120},
+      {"code": "KC-002", "kind": "flats", "name": "Flat cluster 2 (to be named)", "name_ml": "ഫ്ലാറ്റ് ക്ലസ്റ്റർ 2 (പേര് സ്ഥിരീകരിക്കണം)", "divisions": ["2"], "households_est": 150},
+      {"code": "KC-003", "kind": "colony", "name": "Colony 1 (to be named)", "name_ml": "കോളനി 1 (പേര് സ്ഥിരീകരിക്കണം)", "divisions": ["3"], "households_est": 80},
+      {"code": "KC-004", "kind": "colony", "name": "Colony 2 (to be named)", "name_ml": "കോളനി 2 (പേര് സ്ഥിരീകരിക്കണം)", "divisions": ["4"], "households_est": 60}
+    ]
+  },
+  "readiness_items": [
+    {"key": "mou", "en": "MoU or written permission signed", "ml": "ധാരണാപത്രം / രേഖാമൂലമുള്ള അനുമതി ഒപ്പിട്ടു"},
+    {"key": "ethics", "en": "Ethics approval or exemption on file", "ml": "എത്തിക്സ് അനുമതി ഫയലിൽ"},
+    {"key": "ward_list", "en": "Ward list loaded and checked", "ml": "വാർഡ് പട്ടിക ചേർത്ത് പരിശോധിച്ചു"},
+    {"key": "asha_list", "en": "ASHA list loaded", "ml": "ആശ പട്ടിക ചേർത്തു"},
+    {"key": "sticker_batch", "en": "Sticker batch printed and counted", "ml": "സ്റ്റിക്കർ ബാച്ച് അച്ചടിച്ച് എണ്ണി"},
+    {"key": "teams", "en": "Field teams named and trained", "ml": "ഫീൽഡ് ടീമുകളെ നിശ്ചയിച്ച് പരിശീലിപ്പിച്ചു"},
+    {"key": "devices", "en": "Phones, GPS and sampling kits issued", "ml": "ഫോൺ, GPS, സാമ്പിൾ കിറ്റ് നൽകി"}
+  ],
+  "module_codes_wave": ["H1", "H2", "H3", "H4", "H5", "E1", "E2", "E3", "E4", "A1", "A2", "A3", "X3", "X5", "H7", "H10", "E5", "E6", "A8"],
+  "nio_server_move": {
+    "placeholder": true,
+    "target_host": "NIO server (host, owner and access to be confirmed)",
+    "note": "Status register only. Nothing here is executed by the app; see docs/W2_NIO_SERVER_MOVE.md. No VPS changes.",
+    "steps": [
+      {"key": "approval", "phase": "Prepare", "en": "Written approval from CSIR-NIO and Dr Pai for hosting the Observatory", "ml": "NIO-യുടെയും ഡോ. പൈയുടെയും രേഖാമൂലമുള്ള അനുമതി"},
+      {"key": "sizing", "phase": "Prepare", "en": "Server spec agreed (CPU, RAM, disk, backups, OS, public IP, port 443)", "ml": "സെർവർ സ്പെസിഫിക്കേഷൻ"},
+      {"key": "access", "phase": "Prepare", "en": "Named admin accounts and SSH keys created by NIO IT", "ml": "അഡ്മിൻ അക്കൗണ്ടുകൾ"},
+      {"key": "dpa", "phase": "Prepare", "en": "Data protection: data processing terms and data residency note signed", "ml": "ഡാറ്റ സംരക്ഷണ കരാർ"},
+      {"key": "staging", "phase": "Build", "en": "Staging install on NIO server from the tagged release", "ml": "NIO സെർവറിൽ സ്റ്റേജിങ് ഇൻസ്റ്റാൾ"},
+      {"key": "secrets", "phase": "Build", "en": "New secrets generated on the new host (not copied from the VPS)", "ml": "പുതിയ രഹസ്യ കീകൾ"},
+      {"key": "backup_restore", "phase": "Build", "en": "Backup taken and restore rehearsed on staging with a copy of the database", "ml": "ബാക്കപ്പ് പരീക്ഷിച്ചു"},
+      {"key": "tls_dns", "phase": "Build", "en": "TLS certificate and DNS plan for the domain agreed", "ml": "TLS, DNS ആസൂത്രണം"},
+      {"key": "connectors", "phase": "Build", "en": "Partner connectors re-pointed in staging (NIO results, ODK/Kobo, IMD, SMS/WhatsApp gateways)", "ml": "പങ്കാളി കണക്ടറുകൾ"},
+      {"key": "uat", "phase": "Verify", "en": "UAT by coordinator and one ASHA on staging (login, QR scan, sample entry, reports)", "ml": "ഉപയോക്തൃ പരിശോധന"},
+      {"key": "cutover_window", "phase": "Cutover", "en": "Cutover window announced to field teams; freeze date set", "ml": "കട്ട്ഓവർ സമയം അറിയിച്ചു"},
+      {"key": "final_copy", "phase": "Cutover", "en": "Final database and file copy, integrity check (row counts, checksums)", "ml": "അന്തിമ പകർപ്പ്"},
+      {"key": "switch", "phase": "Cutover", "en": "DNS switched and apps and devices confirmed on the new host", "ml": "DNS മാറ്റം"},
+      {"key": "monitor", "phase": "After", "en": "Two weeks of monitoring; old host kept read-only as fallback", "ml": "രണ്ടാഴ്ച നിരീക്ഷണം"},
+      {"key": "decommission", "phase": "After", "en": "Old host retired only after written sign-off and a final verified backup", "ml": "പഴയ ഹോസ്റ്റ് ഒഴിവാക്കൽ"}
+    ]
+  },
+  "project_hub": {
+    "placeholder": true,
+    "enabled": false,
+    "base_url": "https://magprojects.cifindia.org",
+    "token_env": "OBS_PROJECT_HUB_TOKEN",
+    "export_schema": "magics-project-hub/checklist@1",
+    "export_path": "/api/projects/import",
+    "status_scopes_key": "w2_scale",
+    "note": "Schema and base URL are placeholders until the Project Hub team confirms. The app never posts to Project Hub from here: a person downloads the export or the Hub pulls it.",
+    "status_map": {"open": "open", "todo": "open", "in_progress": "in_progress", "started": "in_progress", "blocked": "blocked", "done": "done", "completed": "done", "cancelled": "cancelled"},
+    "default_team": "MAGICS coordinator",
+    "sop_map": [
+      {"sop": "S1", "keywords": ["core team", "community meeting", "ward member", "community consent"]},
+      {"sop": "S2", "keywords": ["partner", "institution meeting", "letter of support"]},
+      {"sop": "S3", "keywords": ["urban", "flat", "colony", "association", "enrol site"]},
+      {"sop": "S4", "keywords": ["procure", "medicine", "consumable", "stock", "ors", "chlorine"]},
+      {"sop": "S5", "keywords": ["camp bag", "pack", "equipment test"]},
+      {"sop": "S6", "keywords": ["systems", "forms", "device", "app readiness"]},
+      {"sop": "S7", "keywords": ["strategic", "review meeting", "steering"]},
+      {"sop": "S8", "keywords": ["camp", "screening", "medical camp"]}
+    ],
+    "sop_titles": {"S0": "Single action", "S1": "Community core team formation and meeting", "S2": "Partner institution meeting",
+                   "S3": "Urban site enrolment", "S4": "Procurement of medicines and camp consumables", "S5": "Camp bag assembly",
+                   "S6": "Systems readiness", "S7": "Strategic meeting", "S8": "Coastal medical camp"}
+  }
+}
