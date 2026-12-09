@@ -21,7 +21,8 @@
   };
   const ROLE_NAMES = { admin: "Admin", coordinator: "Coordinator", scientist: "Scientist", doctor: "Doctor",
     asha: "ASHA", ward: "Ward member", jphn: "JPHN / JHI", mo: "Medical officer", dso: "District Surveillance Officer",
-    lab: "Laboratory", medcol: "Medical college (Family Adoption Programme)", surveyor: "Field surveyor" };
+    lab: "Laboratory", medcol: "Medical college (Family Adoption Programme)", surveyor: "Field surveyor",
+    vet: "Veterinarian (One Health)", citizen: "Citizen-science volunteer" };
   // Pages outside this dashboard (each has its own sign-in check on the server).
   const PAGE_LINKS = [
     { href: "/onboarding", roles: ["admin", "coordinator"], label: () => "Onboarding / ഓൺബോർഡിങ്" },
