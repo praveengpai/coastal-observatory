@@ -39,16 +39,23 @@ names see ward counts with 1-4 hidden.
 `python -m tools.jobs onehealth` runs NIO polling and drop folder, the daily index, report-to-animal-event ingest,
 animal and AMR rules, fusion and agreement expiry. The hourly `rules` job also runs it, so docker-compose needs no change.
 
-## Placeholders to confirm (app/onehealth/partners.json)
+## Partner settings (app/onehealth/partners.json)
 
-Edit the JSON, no code change needed; pages show a "To be confirmed" badge until `placeholder` is false.
+Dr Pai decided (9 Dec 2026) to fill these with the best values available now and confirm each one when its module
+is planned for use. Edit the JSON, no code change needed; pages show a "To be confirmed" badge while a section has
+`placeholder: true`.
 
-- Named vet partner hospital (code, name, report day).
-- Dr Anas's sites: coastal stations and cells, canal, bathing and landing-centre pilot sites (landing centres also need
-  a `cell` so fisher illness links to the index).
-- NIO test list and units, results API URL/format (token by environment variable only), drop-file layout.
-- NADRES districts and feed; satellite product for E3.
-- Thresholds and index weights (module constants, documented in each doc) are starting proposals for calibration.
+| Setting | Value now | Confirm when |
+| --- | --- | --- |
+| Vet partner | Government veterinary institution serving Edavanakkad panchayat (to confirm name and code) | the vet portal (A3) starts weekly reports |
+| Dr Anas's sites | Coastal stations and cells for Vypin, Arthunkal and Kochi backwater; 2 canal, 2 bathing and 3 landing-centre pilot sites (Munambam, Chellanam, Arthunkal), each landing centre linked to its coastal cell | NIO starts the coastal, pilot or seafood sampling |
+| NIO test list | Standard list (E. coli, coliforms, Vibrio species, ESBL E. coli, chlorophyll-a, HAB cells, free-living amoeba) | NIO shares its lab panel and results format |
+| NADRES | Ernakulam, Alappuzha, Thiruvananthapuram (camp and pilot districts); entered from the monthly bulletin by CSV | a vet sentinel needs forecasts (confirmed, no feed to switch on) |
+| KARSAP link | name only | the AMR annual report is first produced |
+
+Alert thresholds follow Indian and Kerala standards: see [OH_THRESHOLDS.md](OH_THRESHOLDS.md). Experts confirm each
+module's values when it goes live; rules with no Indian standard are marked as proposals.
+Malayalam labels were reviewed by a native speaker (Dec 2026); corrections are made as they come up.
 
 ## UI
 

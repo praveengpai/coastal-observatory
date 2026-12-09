@@ -14,12 +14,12 @@ Test codes: the NIO list from `partners.json` plus pilot-only codes `hep_a hep_e
 ## Signals (common.raise_signal, one per sample and test)
 | Module | Rule | Severity |
 |---|---|---|
-| E7 | canal E. coli >= 10,000 / 100,000 per 100 mL; pathogen code positive | watch / warning; warning |
+| E7 | canal E. coli > 2,500 (CPCB Class B maximum) / >= 25,000 per 100 mL; pathogen code positive | watch / warning; warning |
 | E8 | fla_amoeba, naegleria or acanthamoeba positive | alert |
-| E8 | bathing E. coli >= 500 | watch |
-| E9 | V. cholerae, V. parahaemolyticus, V. vulnificus positive in fish or shellfish | warning |
+| E8 | bathing E. coli > 500 (CPCB Class B desirable) watch, > 2,500 (maximum permissible) warning | watch / warning |
+| E9 | V. cholerae positive in fish or shellfish (FSSAI: absent in 25 g) alert; V. parahaemolyticus or V. vulnificus positive warning | alert / warning |
 | X9 | citizen sample results and observations raise nothing until a scientist accepts; accepted positive Aquadip raises watch | |
-| H9 | >= 3 reports at one landing centre / cell in 7 days, or any report when the E4 index is warning or alert (pillar human) | warning |
+| H9 | >= 2 linked reports at one landing centre / cell in 7 days (IDSP cluster definition), or any report when the E4 index is warning or alert (pillar human) | warning |
 
 ## Roles
 - Record samples and results: admin, coordinator, scientist, lab. View: the environment view roles; citizen samples are visible to others only after QC accept.
@@ -32,6 +32,6 @@ H9 reports store the index score and level of the cell on the report day (or the
 
 ## Placeholders and open questions for Dr Pai
 - Pilot site names and positions are placeholders (partners.json `pilot_sites`); landing centres carry no `cell_code` yet, so the index link needs the cell set on each landing centre (or sent with the report).
-- E. coli thresholds (10,000 / 100,000 canal, 500 bathing) and the H9 cluster rule are proposals.
+- Thresholds follow Indian standards (CPCB Class B, FSSAI, IDSP); see OH_THRESHOLDS.md. Experts confirm them when each module goes live.
 - Photos: submissions take an optional `photo_ref` only; upload storage is not built.
 - Volunteer login handle should be a code (e.g. `cit-0001`), not a name.

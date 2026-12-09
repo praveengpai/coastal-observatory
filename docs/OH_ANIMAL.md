@@ -13,7 +13,7 @@ vet, admin, coordinator. Ingest: admin, coordinator. Roles without names see cen
 
 **Signals (pillar animal).** A2 `unusual_mortality`: 5 or more dead of one species in a ward in 7 days, or 3 or more
 dead in one event (warning); a verified `rabid_suspect` event (alert). A3 `vet_syndrome_rise`: weekly count above
-max(3, mean + 2 SD of the previous 8 submitted weeks): watch, or warning at twice the threshold; `vet_confirmed_dx`:
+max(3, mean + 2 SD of the previous 8 submitted weeks; the same baseline + 2 SD idea IDSP uses for trend alerts; the minimum of 3 is a proposal): watch, or warning at twice the threshold; `vet_confirmed_dx`:
 confirmed notifiable disease (warning; avian influenza, anthrax, rabies: alert; "other" raises nothing).
 
 **Field reports.** `ingest_reports(db)` turns `obs_report_onehealth` rows (event codes `animal_died`, `animal_sick`,

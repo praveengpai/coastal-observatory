@@ -32,6 +32,16 @@ def db():
     for u, role in USERS:
         s.merge(m.User(username=u, full_name=u, role=role, sites="*", password_hash=hash_password("test-password-1")))
     s.commit()
+    # Landing centres map to real coastal cells in partners.json; other test files may write a high Vibrio index for
+    # those cells today. Point them at cells only this file uses, so the H9 rules here see no index unless set below.
+    from app.ext_oh_core import ensure_seeded
+    from app.onehealth.core_tables import OhSite
+    ensure_seeded(s)
+    for code, cell in (("LND-01", "CC-PLT1"), ("LND-02", "CC-PLT2"), ("LND-03", "CC-PLT3")):
+        row = s.get(OhSite, code)
+        if row is not None:
+            row.cell_code = cell
+    s.commit()
     yield s
     s.close()
 
@@ -112,6 +122,16 @@ def test_canal_signals(client, db):
     assert {x.kind for x in e7} == {"faecal_indicator_high", "pathogen_detected"} and all(x.severity == "warning" for x in e7)
 
 
+def test_cpcb_class_b_and_fssai_rules():
+    ev = P.evaluate
+    assert ev("canal", "water", "ecoli_cfu", 2500, None) is None and ev("canal", "water", "ecoli_cfu", 2501, None)[0] == "watch"
+    assert ev("canal", "water", "ecoli_cfu", 25000, None)[0] == "warning"
+    assert ev("bathing", "water", "ecoli_cfu", 500, None) is None and ev("bathing", "water", "ecoli_cfu", 501, None)[0] == "watch"
+    assert ev("bathing", "water", "ecoli_cfu", 2501, None)[0] == "warning"
+    assert ev("landing_centre", "fish", "v_cholerae", None, "pos")[0] == "alert"           # FSSAI: absent in 25 g
+    assert ev("landing_centre", "shellfish", "v_vulnificus", None, "pos")[0] == "warning"
+
+
 def test_amoeba_alert_raised_once(client, db):
     code = new_sample(client, db, oh_site_code="BTH-02")
     for _ in range(3):
@@ -189,9 +209,8 @@ def test_fisher_report_validation_and_cluster(client, db):
     assert client.post("/api/oh/fishers/reports", headers=ha, json={"illness": "diarrhoea", "oh_site_code": "CAN-01"}).status_code == 422
     for role_user in ("pl_sci", "pl_ward", "pl_cit1", "pl_vet"):
         assert client.post("/api/oh/fishers/reports", headers=auth(db, role_user), json={"illness": "diarrhoea", "oh_site_code": "LND-02"}).status_code == 403
-    for i in range(2):
-        r = client.post("/api/oh/fishers/reports", headers=ha, json={"illness": "wound_infection", "oh_site_code": "LND-02", "days_lost": 3})
-        assert r.status_code == 200 and r.json()["signals"] == 0
+    r = client.post("/api/oh/fishers/reports", headers=ha, json={"illness": "wound_infection", "oh_site_code": "LND-02", "days_lost": 3})
+    assert r.status_code == 200 and r.json()["signals"] == 0       # one report is not a cluster (IDSP: 2 or more linked)
     r = client.post("/api/oh/fishers/reports", headers=auth(db, "pl_mo"), json={"illness": "ear_infection", "oh_site_code": "LND-02", "days_lost": 1, "person_id": "FSH-0007"})
     assert r.json()["signals"] == 1
     s = [x for x in signals(db, "H9") if x.kind == "fisher_vibrio_cluster"]

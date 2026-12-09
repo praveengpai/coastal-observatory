@@ -31,7 +31,7 @@ for) -> actions_done when every action is done. "Done when" metric: JRAs from si
 
 ## Governance
 Kinds dsa|mou|ethics|sop|committee|data_request. Four DRAFT placeholder rows are seeded from `partners.json` (NIO DSA,
-vet hospital MoU, IDSP joint SOP, ethics approval). X7 raises a `watch` signal 30 days before `valid_until`, a `warning`
+vet hospital MoU, IDSP joint SOP, ethics approval). X7 raises a `watch` signal 30 days before `valid_until` (30 days is a proposal), a `warning`
 once expired (status flips to expired). Expiry signals use pillar `human` only because a pillar is required. The
 document reference must be a plain URL or path (no tokens or passwords).
 

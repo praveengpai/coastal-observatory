@@ -33,7 +33,7 @@ View: One Health roles + lab. Submit: admin, lab, scientist (all sectors); vet (
 The CSV export has no hh_id, sample_code, bottle or site codes, and blanks ward_id for roles without names.
 
 ## Signals (source_module "X6")
-`amr_carbapenem_resistant` and `amr_colistin_resistant` (warning, once per isolate); `amr_esbl_rising` (watch,
+Interpretation uses CLSI breakpoints as in the ICMR AMR Surveillance Network; AWaRe groups per WHO 2023. `amr_carbapenem_resistant` and `amr_colistin_resistant` (warning, once per isolate); `amr_esbl_rising` (watch,
 sector x ward, >= 15 points over the previous quarter, n >= 20 in both); `amr_shared_pattern` (warning; same set of
 R antibiotics, at least 2, in a human and an animal/environment isolate from one ward within 90 days; pillar is the
 sector of the newest isolate). Evaluated after every isolate intake and by `POST /api/oh/amr/signals/run`.

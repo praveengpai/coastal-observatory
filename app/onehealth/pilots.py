@@ -1,12 +1,13 @@
 """Pilot logic: result parsing, signal rules (E7/E8/E9/X9), H9 fisher clusters and the E4 index link.
 
 Signal rules (all through common.raise_signal, deduplicated per sample and test):
-  E7 canal      E. coli >= CANAL_ECOLI_WATCH watch, >= CANAL_ECOLI_WARNING warning; any pathogen positive warning
-  E8 bathing    amoeba (fla_amoeba / naegleria / acanthamoeba) positive -> alert; E. coli >= BATHING_ECOLI watch
-  E9 landing    V. cholerae / V. parahaemolyticus / V. vulnificus positive in fish or shellfish -> warning
+  E7 canal      E. coli > CANAL_ECOLI_WATCH watch, >= CANAL_ECOLI_WARNING warning; any pathogen positive warning
+  E8 bathing    amoeba (fla_amoeba / naegleria / acanthamoeba) positive -> alert; E. coli > BATHING_ECOLI_WATCH watch,
+                > BATHING_ECOLI_WARNING warning
+  E9 landing    V. cholerae positive in fish or shellfish -> alert; V. parahaemolyticus / V. vulnificus -> warning
   X9 citizen    nothing is raised until a scientist accepts the sample (qc_status accepted)
-  H9 fishers    >= 3 reports from one landing centre / cell in 7 days, or any report when the E4 index >= warning
-Thresholds are placeholders for Dr Pai to confirm.
+  H9 fishers    >= H9_CLUSTER_N reports from one landing centre / cell in 7 days, or any report when the E4 index >= warning
+Thresholds follow Indian standards where one exists (docs/OH_THRESHOLDS.md); experts confirm them when each module goes live.
 """
 import csv
 import io
@@ -36,9 +37,12 @@ PILOT_CODES = {"hep_a": "pn", "hep_e": "pn", "norovirus": "pn", "salmonella_typh
 AMOEBA_CODES = ("fla_amoeba", "naegleria", "acanthamoeba")
 PATHOGEN_CODES = ("hep_a", "hep_e", "norovirus", "salmonella_typhi", "leptospira")      # amr_gene: reference only
 VIBRIO_PATHOGENIC = ("v_cholerae", "v_parahaemolyticus", "v_vulnificus")
-CANAL_ECOLI_WATCH, CANAL_ECOLI_WARNING = 10_000, 100_000       # CFU/100 mL, placeholder
-BATHING_ECOLI_WATCH = 500
-H9_CLUSTER_N, H9_CLUSTER_DAYS = 3, 7
+# E7 canals/drains: no Indian surface-water class for drains; CPCB Primary Water Quality Criteria Class B (outdoor bathing) used as the contact benchmark
+CANAL_ECOLI_WATCH, CANAL_ECOLI_WARNING = 2_500, 25_000       # per 100 mL: > Class B maximum permissible 2500 MPN/100 mL watch; >= 10x that warning
+# E8 bathing wells/ponds: CPCB Primary Water Quality Criteria, Class B: faecal coliform desirable <= 500, maximum permissible 2500 MPN/100 mL
+BATHING_ECOLI_WATCH, BATHING_ECOLI_WARNING = 500, 2_500      # per 100 mL: > 500 watch, > 2500 warning
+# H9: IDSP outbreak/cluster definition (2 or more epidemiologically linked cases of similar illness, same area, short period)
+H9_CLUSTER_N, H9_CLUSTER_DAYS = 2, 7
 WARN_LEVELS = ("warning", "alert")
 POS = {"pos", "positive", "detected", "1", "true", "yes", "+"}
 NEG = {"neg", "negative", "not detected", "not_detected", "nd", "0", "false", "no", "-"}
@@ -137,7 +141,9 @@ def evaluate(site_kind: str | None, matrix: str, test_code: str, value_num, resu
     pos = result == "pos"
     if test_code in AMOEBA_CODES and pos:
         return "alert", "amoeba_positive", f"Free-living amoeba detected ({test_code}) in bathing / pond water"
-    if test_code in VIBRIO_PATHOGENIC and pos and matrix in ("fish", "shellfish"):
+    if test_code == "v_cholerae" and pos and matrix in ("fish", "shellfish"):       # FSSAI: V. cholerae O1/O139 absent in 25 g
+        return "alert", "vibrio_seafood", f"V. cholerae detected in {matrix} (FSSAI: absent in 25 g)"
+    if test_code in VIBRIO_PATHOGENIC and pos and matrix in ("fish", "shellfish"):       # V. parahaemolyticus / V. vulnificus: no fixed FSSAI limit; warning
         return "warning", "vibrio_seafood", f"{test_code.replace('_', '. ', 1).capitalize()} detected in {matrix}"
     if test_code in PATHOGEN_CODES and pos:
         return "warning", "pathogen_detected", f"{test_code} detected in {site_kind or 'pilot'} sample"
@@ -145,9 +151,11 @@ def evaluate(site_kind: str | None, matrix: str, test_code: str, value_num, resu
         if site_kind == "canal":
             if value_num >= CANAL_ECOLI_WARNING:
                 return "warning", "faecal_indicator_high", f"Very high E. coli in canal water ({value_num:.0f}/100 mL)"
-            if value_num >= CANAL_ECOLI_WATCH:
+            if value_num > CANAL_ECOLI_WATCH:
                 return "watch", "faecal_indicator_high", f"High E. coli in canal water ({value_num:.0f}/100 mL)"
-        if site_kind == "bathing" and value_num >= BATHING_ECOLI_WATCH:
+        if site_kind == "bathing" and value_num > BATHING_ECOLI_WARNING:
+            return "warning", "faecal_indicator_high", f"E. coli above the CPCB Class B maximum in bathing water ({value_num:.0f}/100 mL)"
+        if site_kind == "bathing" and value_num > BATHING_ECOLI_WATCH:
             return "watch", "faecal_indicator_high", f"High E. coli in bathing water ({value_num:.0f}/100 mL)"
     return None
 

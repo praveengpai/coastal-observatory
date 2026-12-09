@@ -19,8 +19,9 @@ from .core_tables import SEVERITIES, OhSite
 from .env_tables import PARAMETERS, SOURCES, OhEnvIntake, OhEnvObs, VibrioIndex
 
 # ---- E1 constants
-ECOLI_SIGNAL_CFU = 10.0          # household E. coli at or above this (CFU/100 mL) raises a watch signal
-ECOLI_WARNING_CFU = 100.0        # ... and a warning signal at or above this
+ECOLI_WARNING_CFU = 1.0          # BIS IS 10500:2012: E. coli / thermotolerant coliform not detectable in any 100 mL -> warning ("not fit to drink")
+ECOLI_ALERT_CFU = 100.0          # WHO Guidelines for Drinking-water Quality, sanitary risk category "high" (>100 CFU/100 mL) -> alert
+COLIFORM_WATCH_CFU = 1.0         # BIS IS 10500:2012: total coliform detected with no E. coli -> watch
 LAB_METHOD = "nio_lab"
 HOUSEHOLD_FIELDS = {"positive", "vibrio", "amr_note"}                 # lab_result columns that are also accepted as codes
 HOUSEHOLD_TESTS = {"ecoli_cfu", "coliform_cfu", "vibrio_total", "v_cholerae", "v_parahaemolyticus", "v_vulnificus",
@@ -37,21 +38,21 @@ RANGES = {"temp_c": (5, 45, 15, 36), "salinity_psu": (0, 45, 0, 40), "chlorophyl
           "vibrio_total": (0, 1e7, 0, 1e6), "v_cholerae": (0, 1e6, 0, 1e6), "v_parahaemolyticus": (0, 1e6, 0, 1e6),
           "v_vulnificus": (0, 1e6, 0, 1e6), "hab_cells": (0, 1e9, 0, 1e8)}
 
-# ---- E4 weights and thresholds (points; documented in docs/OH_ENV.md)
-SST_POINTS = ((30.0, 30), (28.0, 25), (26.0, 15), (24.0, 5))               # (min temp C, points)
-SAL_BAND = (5.0, 25.0)                                                      # Vibrio-favourable salinity, PSU
+# ---- E4 weights and thresholds (points; documented in docs/OH_ENV.md, docs/OH_THRESHOLDS.md)
+SST_POINTS = ((30.0, 30), (28.0, 25), (26.0, 15), (24.0, 5))               # (min temp C, points); no Indian standard: published Vibrio ecology, calibrate with CSIR-NIO data
+SAL_BAND = (5.0, 25.0)                                                      # Vibrio-favourable salinity, PSU; no Indian standard: published Vibrio ecology, calibrate with CSIR-NIO data
 SAL_POINTS_BAND, SAL_POINTS_EDGE, SAL_EDGE = 20, 10, 5.0                    # inside band / within SAL_EDGE of it
-CHL_POINTS = ((20.0, 10), (10.0, 7), (5.0, 4))                              # mg/m3
+CHL_POINTS = ((20.0, 10), (10.0, 7), (5.0, 4))                              # mg/m3; no Indian standard; proposal, confirm with experts
 RAIN_DAYS = 7
-RAIN_POINTS = ((100.0, 10), (50.0, 6), (20.0, 3))                           # mm over RAIN_DAYS
+RAIN_POINTS = ((100.0, 10), (50.0, 6), (20.0, 3))                           # mm over RAIN_DAYS; no Indian standard; proposal, confirm with experts
 DETECT_DAYS = 14
-VIBRIO_TOTAL_HIGH = 100.0                                                   # CFU/mL
-DETECT_POINTS = {"v_cholerae": 40, "v_parahaemolyticus": 25, "v_vulnificus": 25}
-DETECT_FLOOR = {"v_cholerae": 75, "v_parahaemolyticus": 50, "v_vulnificus": 50}   # score cannot sit below this
+VIBRIO_TOTAL_HIGH = 100.0                                                   # CFU/mL; no Indian standard; proposal, confirm with experts
+DETECT_POINTS = {"v_cholerae": 40, "v_parahaemolyticus": 25, "v_vulnificus": 25}   # E4 index weights; no Indian standard; proposal, confirm with experts
+DETECT_FLOOR = {"v_cholerae": 75, "v_parahaemolyticus": 50, "v_vulnificus": 50}   # score cannot sit below this; no Indian standard; proposal, confirm with experts
 VIBRIO_TOTAL_POINTS = 15
-LEVEL_MIN = (("alert", 75), ("warning", 50), ("watch", 25))
-HAB_CHL = ((20.0, "alert"), (10.0, "warning"), (5.0, "watch"))
-HAB_CELLS = ((100000.0, "alert"), (10000.0, "warning"), (1000.0, "watch"))
+LEVEL_MIN = (("alert", 75), ("warning", 50), ("watch", 25))              # no Indian standard; proposal, confirm with experts
+HAB_CHL = ((20.0, "alert"), (10.0, "warning"), (5.0, "watch"))          # no Indian standard; proposal, confirm with experts
+HAB_CELLS = ((100000.0, "alert"), (10000.0, "warning"), (1000.0, "watch"))   # no Indian standard; proposal, confirm with experts
 LOOKBACK_DAYS = 7                                                           # SST / salinity / chlorophyll / HAB cells
 CONFIDENCE_WEIGHTS = {"sst": 0.35, "salinity": 0.25, "chlorophyll": 0.15, "rain": 0.15, "vibrio_monitoring": 0.10}
 MONITOR_DAYS = 30
@@ -222,23 +223,36 @@ def _household_row(db: Session, row: dict, actor: str) -> str | None:
     upsert_lab(db, code, method, tested_on=tested.date() if tested else date.today(), **vals)
     db.flush()
     ecoli = vals["ecoli_cfu"]
-    if ecoli is not None and ecoli >= ECOLI_SIGNAL_CFU:
-        hh = sample.hh_id
-        if not hh:
-            ln = db.query(SampleLink.hh_id).filter(SampleLink.sample_id == code, SampleLink.hh_id.isnot(None)).first()
-            hh = ln[0] if ln else None
-        ward = None
-        if hh:
-            from ..models import Household
-            h = db.get(Household, hh)
-            ward = (h.current_ward_id or h.issued_ward_id) if h else None
+    coliform = vals["coliform_cfu"]
+    if (ecoli is None or ecoli < ECOLI_WARNING_CFU) and coliform is not None and coliform >= COLIFORM_WATCH_CFU:
+        raise_signal(db, source_module="E1", dedup_key=f"coliform:{code}", pillar="environment", kind="household_coliform",
+                     severity="watch",
+                     title_en=f"Household drinking water total coliform detected ({coliform:g} CFU/100 mL), bottle {code}",
+                     title_ml=f"വീട്ടിലെ കുടിവെള്ളത്തിൽ ടോട്ടൽ കോളിഫോം കണ്ടെത്തി ({coliform:g} CFU/100 mL), കുപ്പി {code}",
+                     ward_id=_hh_ward(db, sample, code), site_code=sample.site_code, ref_table="water_sample", ref_id=code,
+                     detail={"bottle": code, "coliform_cfu": coliform, "method": method})
+    if ecoli is not None and ecoli >= ECOLI_WARNING_CFU:
+        ward = _hh_ward(db, sample, code)
         raise_signal(db, source_module="E1", dedup_key=f"ecoli:{code}", pillar="environment", kind="household_ecoli",
-                     severity="warning" if ecoli >= ECOLI_WARNING_CFU else "watch",
+                     severity="alert" if ecoli >= ECOLI_ALERT_CFU else "warning",
                      title_en=f"Household drinking water E. coli positive ({ecoli:g} CFU/100 mL), bottle {code}",
                      title_ml=f"വീട്ടിലെ കുടിവെള്ളത്തിൽ ഇ-കോളി കണ്ടെത്തി ({ecoli:g} CFU/100 mL), കുപ്പി {code}",
                      ward_id=ward, site_code=sample.site_code, ref_table="water_sample", ref_id=code,
                      detail={"bottle": code, "ecoli_cfu": ecoli, "method": method})
     return None
+
+
+def _hh_ward(db: Session, sample, code: str):
+    from ..models import SampleLink
+    hh = sample.hh_id
+    if not hh:
+        ln = db.query(SampleLink.hh_id).filter(SampleLink.sample_id == code, SampleLink.hh_id.isnot(None)).first()
+        hh = ln[0] if ln else None
+    if not hh:
+        return None
+    from ..models import Household
+    h = db.get(Household, hh)
+    return (h.current_ward_id or h.issued_ward_id) if h else None
 
 
 def _coastal_row(db: Session, row: dict, source_default: str) -> str | None:

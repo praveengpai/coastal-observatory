@@ -107,6 +107,23 @@ def test_cat3_without_rig_signal(env):
     assert not sigs("A4", ref_id=str(good["id"]))
 
 
+def test_rig_missing_escalates_to_alert_day7(env):
+    c, h = env
+    r = bite(c, h, who_category="III", ago=8, ref="c3-day8").json()
+    s = [x for x in sigs("A4", ref_id=str(r["id"])) if x[0] == "rabies_rig_missing"]
+    assert s and s[0][1] == "alert"            # NRCP 2019: RIG still useful to day 7; none by then -> alert
+
+
+def test_pep_schedules_both_supported():
+    assert zoo.PEP_DAYS["id"] == (0, 3, 7, 28) and zoo.PEP_DAYS["im"] == (0, 3, 7, 14, 28)
+
+
+def test_lepto_single_day_heavy_rain_gate():
+    kw = dict(trap_success_pct=12, positive_rodents=1, suggestive_events=3, month=2)
+    assert zoo.lepto_score(**kw, rain_max_1d_mm=64.5)["signal"] == "warning"      # IMD heavy rain, one day
+    assert zoo.lepto_score(**kw, rain_max_1d_mm=64.0)["signal"] is None
+
+
 def test_biting_animal_died_alert(env):
     c, h = env
     first = bite(c, h, person_id="OBS-P-Z010", ref="an-1").json()

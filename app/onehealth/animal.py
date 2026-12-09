@@ -21,8 +21,8 @@ from .core_tables import ANIMAL_EVENT_KINDS, SPECIES, AnimalEvent, AnimalHolding
 HOUSINGS = ("free_range", "shed", "cage", "pond", "stray_fed")
 POULTRY = ("chicken", "duck", "other_poultry")
 RABIES_SPECIES = ("dog", "cat")
-NEAR_WATER_M = 50                       # poultry kept within this distance of the drinking water source
-MORTALITY_WARD_DEAD, MORTALITY_WARD_DAYS, MORTALITY_HH_DEAD = 5, 7, 3
+NEAR_WATER_M = 50                       # no Indian standard; proposal, confirm with experts: poultry kept within this distance of the drinking water source
+MORTALITY_WARD_DEAD, MORTALITY_WARD_DAYS, MORTALITY_HH_DEAD = 5, 7, 3     # no Indian standard (DAHD asks for any unusual mortality to be reported); proposal, confirm with experts
 BITE_KINDS = ("dog_bite", "animal_bite_other", "rabid_suspect")
 
 # ---- A3 constants
@@ -49,7 +49,7 @@ DISEASES = (
 )
 DISEASE_CODES = tuple(d[0] for d in DISEASES)
 ALERT_DISEASES = ("avian_influenza", "anthrax", "rabies")
-BASELINE_WEEKS, BASELINE_MIN = 8, 3
+BASELINE_WEEKS, BASELINE_MIN = 8, 3      # baseline = mean + 2 SD of the previous 8 weeks, as IDSP does for trend alerts; BASELINE_MIN is a proposal, confirm with experts
 HEADER_CENSUS = ["hh_id", "species", "count", "vaccinated", "vaccine", "last_vaccinated", "housing",
                  "near_water_source_m", "antibiotic_use_30d"]
 

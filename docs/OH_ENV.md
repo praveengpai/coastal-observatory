@@ -16,7 +16,7 @@ Row formats: long (`sample_id,test_code,value,tested_on,method`) or wide (`sampl
 A row is accepted or rejected whole, with a reason: unknown test code (not in `partners.json` test_list nor a
 `lab_result` field), invalid bottle code, non-numeric value, a coastal-only test sent for a bottle. A row with
 `oh_site_code` is stored as a coastal observation (E3).
-Signal: E. coli >= 10 CFU/100 mL raises `E1` `household_ecoli` (watch; warning at >= 100), dedup `ecoli:<bottle>`.
+Signal (BIS IS 10500:2012: E. coli not detectable in any 100 mL): E. coli >= 1 CFU/100 mL raises `E1` `household_ecoli` (warning, "not fit to drink"; alert at >= 100, the WHO "high" sanitary-risk band), dedup `ecoli:<bottle>`. Total coliform detected with no E. coli raises `household_coliform` (watch), dedup `coliform:<bottle>`. Values: docs/OH_THRESHOLDS.md.
 
 ## E3 coastal and backwater observations
 `oh_env_obs` (site, observed_at, parameter, value, source, qc), unique on (site, observed_at, parameter, source);
@@ -36,7 +36,7 @@ Points per coastal cell, latest value within 7 days (constants at top of `env.py
 | Rain, 7-day sum >= 100 / 50 / 20 mm (weather table) | 10 / 6 / 3 |
 | NIO detection in 14 days: V. cholerae / V. parahaemolyticus / V. vulnificus | +40 / +25 / +25, score floor 75 / 50 / 50 |
 | Total Vibrio >= 100 CFU/mL | +15 |
-Level: watch >= 25, warning >= 50, alert >= 75. HAB level: chlorophyll >= 5/10/20 or hab_cells >= 1e3/1e4/1e5
+E4 has no Indian standard: SST and salinity bands follow published Vibrio ecology and need calibration with CSIR-NIO data. Level: watch >= 25, warning >= 50, alert >= 75. HAB level: chlorophyll >= 5/10/20 or hab_cells >= 1e3/1e4/1e5
 (watch/warning/alert), highest wins. Drivers list `{factor, value, points}`; a `confidence` entry (0-1, plus `missing`)
 is the weight share of available inputs (SST .35, salinity .25, chlorophyll .15, rain .15, Vibrio monitoring in 30 d .10).
 Missing data scores 0 and lowers confidence; nothing crashes. Signals `E4` (`vibrio_risk`, `hab_risk`) at warning+,

@@ -64,7 +64,7 @@ USE_EXTRA = {   # further drugs seen in use surveys (not on the AST panel)
     "erythromycin": ("Erythromycin", "Watch"), "linezolid": ("Linezolid", "Reserve"),
 }
 USE_ANTIBIOTICS = {**USE_EXTRA, **ANTIBIOTICS}
-CARBAPENEMS = ("meropenem", "imipenem", "ertapenem")
+CARBAPENEMS = ("meropenem", "imipenem", "ertapenem")   # S/I/R by CLSI breakpoints, as used by the ICMR AMR Surveillance Network; AWaRe groups per WHO 2023
 CODE_RE = re.compile(r"^[A-Za-z0-9._-]{1,32}$")
 GENE_RE = re.compile(r"^[A-Za-z0-9._()/-]{1,40}$")
 
@@ -674,6 +674,7 @@ METHODS_TEXT = (
 def detect_signals(rows: list[dict]) -> list[dict]:
     """Pure: list of signal dicts {dedup_key, pillar, kind, title, severity, ward_id, ref_id, detail}."""
     out = []
+    # carbapenem / colistin-resistant E. coli -> warning: CLSI breakpoints (ICMR AMRSN); no Indian count threshold, any isolate; proposal, confirm with experts
     for r in _ecoli(rows):
         for flag, tag, label in (("carbapenem_resistant", "carb", "Carbapenem-resistant"),
                                  ("colistin_resistant", "col", "Colistin-resistant")):
@@ -682,7 +683,8 @@ def detect_signals(rows: list[dict]) -> list[dict]:
                             "kind": f"amr_{flag}", "ward_id": r["ward_id"], "ref_id": r["key"],
                             "title": f"{label} E. coli in a {r['sector']} sample ({r['matrix']}), ward {r['ward_id'] or '?'}",
                             "detail": {"sample_code": r["sample_code"], "sector": r["sector"], "matrix": r["matrix"]}})
-    # rising ESBL proportion, per sector and ward, quarter on quarter
+    # rising ESBL proportion, per sector and ward, quarter on quarter: >= 20 isolates in both quarters and a rise of >= 15 points;
+    # no Indian standard; proposal, confirm with experts
     for sector in SECTORS:
         by_ward = defaultdict(list)
         for r in rows:
@@ -699,7 +701,8 @@ def detect_signals(rows: list[dict]) -> list[dict]:
                                          f"in {q} (ward {ward or 'all'})",
                                 "detail": {"sector": sector, "quarter": q, "pct": b["pct"], "previous_pct": p["pct"],
                                            "n": b["n"], "previous_n": p["n"]}})
-    # same resistance pattern in human and animal/environment isolates, same ward, within 90 days
+    # same resistance pattern in human and animal/environment isolates, same ward, within 90 days (>= 2 resistant classes);
+    # no Indian standard; proposal, confirm with experts
     by_ward = defaultdict(list)
     for r in _ecoli(rows):
         if r["ward_id"] and r["collected_on"] and len(resistant_codes(r["ast"])) >= 2:

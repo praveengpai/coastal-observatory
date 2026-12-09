@@ -103,7 +103,7 @@ def pilots_config(p: Principal = Depends(require(*VIEW, "lab", "citizen"))):
             "pilot_only_tests": sorted(P.PILOT_CODES), "matrices": P.MATRICES, "obs_kinds": P.OBS_KINDS,
             "illnesses": P.ILLNESSES, "reading_keys": list(P.READING_KEYS),
             "thresholds": {"canal_ecoli_watch": P.CANAL_ECOLI_WATCH, "canal_ecoli_warning": P.CANAL_ECOLI_WARNING,
-                           "bathing_ecoli_watch": P.BATHING_ECOLI_WATCH, "h9_cluster": [P.H9_CLUSTER_N, P.H9_CLUSTER_DAYS]},
+                           "bathing_ecoli_watch": P.BATHING_ECOLI_WATCH, "bathing_ecoli_warning": P.BATHING_ECOLI_WARNING, "h9_cluster": [P.H9_CLUSTER_N, P.H9_CLUSTER_DAYS]},
             "sites_placeholder": bool(config.partners().get("pilot_sites", {}).get("placeholder"))}
 
 

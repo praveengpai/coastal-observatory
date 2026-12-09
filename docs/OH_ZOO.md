@@ -13,12 +13,12 @@ fish_kill, shrimp_disease, sick_animal); follow-up detail lives in the `oh_zoo_*
 ## Rules and signals
 | Signal | Rule | Severity / pillar |
 |---|---|---|
-| A4 rabies_rig_missing | WHO category III, no RIG recorded by the day after the bite | warning / human |
+| A4 rabies_rig_missing | WHO category III, no RIG recorded by the day after the bite (warning); still none on day 7 after the bite (alert, NRCP 2019: RIG may be given up to day 7) | warning, then alert / human |
 | A4 rabies_animal_suspect | biting animal died, or animal event is rabid_suspect; detail lists all exposure ids | alert / animal |
-| A4 rabies_pep_overdue | PEP dose not given more than 2 days after due; ONE signal per ward per ISO week with the count (the follow-up list `/rabies/followup` has the people) | watch / human |
+| A4 rabies_pep_overdue | PEP dose not given more than 2 days after due (2-day grace is a proposal; schedules per NRCP 2019: intradermal days 0, 3, 7, 28; intramuscular Essen days 0, 3, 7, 14, 28); ONE signal per ward per ISO week with the count (the follow-up list `/rabies/followup` has the people) | watch / human |
 | A5 avian_mortality | in a ward, 7 days: >= 10 poultry/duck dead, or >= 20% of the at-risk flock (event `n_at_risk`, else poultry holdings of the ward) | alert / animal |
 | A5 ai_febrile_contact | any contact on the 10-day watch with fever | alert / human |
-| A6 lepto_reservoir | ward score >= 5 watch, >= 8 warning, only in Jun-Nov or after >= 50 mm rain in 3 days | watch/warning / animal |
+| A6 lepto_reservoir | ward score >= 5 watch, >= 8 warning, only in Jun-Nov (Kerala monsoon / post-flood period) or after >= 50 mm rain in 3 days or any single day >= 64.5 mm (IMD "heavy rain") | watch/warning / animal |
 | A7 fish_kill | any fish kill report; detail includes the cell's E4 Vibrio index level when `oh_env_vibrio_index` has one | warning / environment |
 | A7 farm_disease | notifiable disease suspected (WSSV, AHPND/EMS, EHP, EUS, KHV ...) or mortality >= 30% | watch / animal |
 | A10 nadres_forecast | high / very_high forecast this or next month, in a configured district, for a sentinel-relevant disease | watch / animal |
@@ -29,7 +29,7 @@ Rules run on every write and on `POST /api/oh/zoo/rules/run` (schedule it daily)
 Leptospirosis score (0-14): rodent index 0-3 (trap success >= 10% 3, >= 5% 2, > 0 1; or sighting/burrow count
 >= 10 / >= 5 / >= 1), Leptospira-positive rodent in 60 days 3, suggestive cattle/buffalo/dog illness events in 30 days
 (jaundice, abortion, red urine ...) 1-3, rain in last 3 days (>= 100 mm 3, >= 50 mm 2, >= 25 mm 1), flood flag
-(a water sample with flooded_7d in the ward in 7 days) 2. These weights are a first proposal for Dr Pai to confirm.
+(a water sample with flooded_7d in the ward in 7 days) 2. These weights are a first proposal for experts to confirm. A5 zones follow the DAHD Avian Influenza Action Plan (2021): infected 1 km, surveillance 10 km; the plan fixes no mortality number, so the A5 trigger is a proposal. Full list: OH_THRESHOLDS.md.
 
 AI zones follow the Government of India Action Plan for avian influenza: 1 km infected zone and 10 km surveillance
 zone (haversine, surveillance list excludes the infected ring). Only households with a recorded location are placed;

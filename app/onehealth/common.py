@@ -64,7 +64,7 @@ def seed_places(db: Session) -> int:
     pilots = p.get("pilot_sites", {})
     for kind in ("canal", "bathing", "landing_centre"):
         for s in pilots.get(kind, []):
-            n += _put_site(db, s["code"], kind, s, bool(pilots.get("placeholder")))
+            n += _put_site(db, s["code"], kind, s, bool(pilots.get("placeholder")), cell=s.get("cell"))
     vp = p.get("vet_partner") or {}
     if vp.get("code") and db.get(OhFacility, vp["code"]) is None:
         db.add(OhFacility(code=vp["code"], kind="vet_hospital", name=vp.get("name", vp["code"]),

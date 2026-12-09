@@ -37,8 +37,8 @@ TRANSITIONS = {"new": ("triage",), "triage": ("verified", "discarded"), "verifie
 NEEDS_NOTE = ("discarded", "escalated", "closed")      # the "why" is mandatory
 OPEN_STATES = ("new", "triage", "verified", "monitoring", "escalated")
 MANUAL_KINDS = ("media", "rumour", "phone", "other")
-EXPIRY_DAYS = 30
-PROXIMITY_KM = 2.0
+EXPIRY_DAYS = 30          # no Indian standard; proposal, confirm with experts
+PROXIMITY_KM = 2.0        # no Indian standard; proposal, confirm with experts
 CONFIDENCE = ("low", "medium", "high")
 
 PHONE_RE = re.compile(r"(?:\+?\d[\d\s\-]{7,}\d)")

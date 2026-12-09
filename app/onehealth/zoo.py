@@ -19,10 +19,15 @@ from .zoo_tables import (OhZooAiContact, OhZooBite, OhZooFishKill, OhZooNadres, 
 # ------------------------------------------------------------------ shared helpers
 CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-_]{2,15}$")        # sticker codes only: no spaces, so no names
 POULTRY = ("chicken", "duck", "other_poultry")
-PEP_DAYS = {"id": (0, 3, 7, 28), "im": (0, 3, 7, 14, 28)}         # Kerala / NRCP intradermal; IM (Essen) 5-dose
-PEP_OVERDUE_GRACE = 2                                             # days after due date before a dose is overdue
-RIG_WINDOW_DAYS = 1
+# National Guidelines for Rabies Prophylaxis (NCDC / NRCP, 2019): intradermal Updated Thai Red Cross days 0,3,7,28; intramuscular Essen days 0,3,7,14,28
+PEP_DAYS = {"id": (0, 3, 7, 28), "im": (0, 3, 7, 14, 28)}
+PEP_OVERDUE_GRACE = 2                                             # no Indian standard; proposal, confirm with experts
+RIG_WINDOW_DAYS = 1                                               # NRCP 2019: category III needs RIG as early as possible; none by day 1 -> warning
+RIG_ALERT_DAYS = 7                                                # NRCP 2019: RIG may still be given up to day 7 after the first vaccine dose; none by day 7 -> alert
+# Kerala Health Department leptospirosis guidance targets the monsoon and post-flood period (doxycycline prophylaxis for exposed groups)
 MONSOON_MONTHS = (6, 7, 8, 9, 10, 11)                             # SW monsoon + NE monsoon
+LEPTO_RAIN_3D_MM = 50.0                                           # no Indian standard for the 3-day total; proposal, confirm with experts
+LEPTO_RAIN_1D_MM = 64.5                                           # IMD "heavy rainfall" is 64.5-115.5 mm in 24 h; any single day at or above this also triggers
 
 
 def iso_week(d: date) -> str:
@@ -72,13 +77,18 @@ def rig_missing(b: OhZooBite, today: date) -> bool:
     return today > deadline
 
 
+def rig_severity(b: OhZooBite, today: date) -> str:
+    """warning from day 1; alert once RIG_ALERT_DAYS have passed with still none recorded."""
+    return "alert" if (today - b.bite_date).days >= RIG_ALERT_DAYS else "warning"
+
+
 def run_bite_rules(db: Session, today: date | None = None) -> dict:
     today = today or date.today()
     out = {"rig": 0, "animal": 0, "pep_wards": 0}
     for b in db.query(OhZooBite).filter(OhZooBite.who_category == "III", OhZooBite.rig_given.is_(False)):
         if rig_missing(b, today):
             raise_signal(db, source_module="A4", dedup_key=f"rig:{b.id}", pillar="human", kind="rabies_rig_missing",
-                         severity="warning", ward_id=b.ward_id, site_code=b.site_code, ref_table="oh_zoo_bite",
+                         severity=rig_severity(b, today), ward_id=b.ward_id, site_code=b.site_code, ref_table="oh_zoo_bite",
                          ref_id=str(b.id), title_en="Category III bite with no rabies immunoglobulin recorded within 1 day",
                          title_ml="കാറ്റഗറി III കടി: 1 ദിവസത്തിനകം റാബീസ് ഇമ്യൂണോഗ്ലോബുലിൻ രേഖപ്പെടുത്തിയിട്ടില്ല",
                          detail={"bite_date": b.bite_date.isoformat(), "days_since_bite": (today - b.bite_date).days})
@@ -146,6 +156,12 @@ def dog_vaccination_coverage(db: Session, ward_id: int | None = None) -> dict:
 
 
 # ------------------------------------------------------------------ A5 avian influenza
+# DAHD Action Plan for Prevention, Control and Containment of Avian Influenza (revised 2021): any unusual poultry mortality must be reported;
+# the plan fixes no number, so these two triggers are proposals, confirm with experts
+AI_DEAD_N, AI_DEAD_PCT = 10, 20.0
+AI_INFECTED_KM, AI_SURVEILLANCE_KM = 1.0, 10.0       # DAHD Action Plan (2021): infected zone 1 km, surveillance zone 10 km around the epicentre
+
+
 def ai_mortality(db: Session, today: date | None = None, days: int = 7) -> list[dict]:
     """Per ward, last `days` days: birds dead, flock at risk, % dead, and whether the alert rule fires
     (>= 10 birds dead, or >= 20% of the at-risk flock)."""
@@ -171,7 +187,7 @@ def ai_mortality(db: Session, today: date | None = None, days: int = 7) -> list[
         pct = round(100 * w["dead"] / at_risk, 1) if at_risk else None
         out.append({"ward_id": wid or None, "dead": w["dead"], "at_risk": at_risk, "at_risk_basis": basis,
                     "pct_dead": pct, "events": w["events"],
-                    "triggered": w["dead"] >= 10 or (pct is not None and pct >= 20.0)})
+                    "triggered": w["dead"] >= AI_DEAD_N or (pct is not None and pct >= AI_DEAD_PCT)})
     return sorted(out, key=lambda r: (-r["dead"], r["ward_id"] or 0))
 
 
@@ -190,8 +206,8 @@ def run_ai_rules(db: Session, today: date | None = None) -> int:
     return n
 
 
-def zone_membership(lat: float, lon: float, points: list[dict], infected_km: float = 1.0,
-                    surveillance_km: float = 10.0) -> list[dict]:
+def zone_membership(lat: float, lon: float, points: list[dict], infected_km: float = AI_INFECTED_KM,
+                    surveillance_km: float = AI_SURVEILLANCE_KM) -> list[dict]:
     """Classify located points (dicts with lat, lon) as infected (<= infected_km), surveillance (<= surveillance_km,
     beyond the infected zone) or outside. Returns the points inside either zone with distance_km and zone."""
     res = []
@@ -205,7 +221,7 @@ def zone_membership(lat: float, lon: float, points: list[dict], infected_km: flo
     return res
 
 
-def compute_zone_members(db: Session, lat: float, lon: float, infected_km=1.0, surveillance_km=10.0) -> dict:
+def compute_zone_members(db: Session, lat: float, lon: float, infected_km=AI_INFECTED_KM, surveillance_km=AI_SURVEILLANCE_KM) -> dict:
     from ..models import Household
     poultry = defaultdict(int)
     for h in db.query(AnimalHolding).filter(AnimalHolding.species.in_(POULTRY)):
@@ -254,7 +270,7 @@ LEPTO_SPECIES = ("cattle", "buffalo", "dog")
 
 def lepto_score(*, trap_success_pct: float | None = None, count_index: int = 0, positive_rodents: int = 0,
                 suggestive_events: int = 0, rain_3d_mm: float = 0.0, flooded: bool = False,
-                month: int = 1) -> dict:
+                month: int = 1, rain_max_1d_mm: float = 0.0) -> dict:
     """Ward leptospirosis reservoir score (0-14). Points:
       rodent index   0-3  trap success >=10% 3, >=5% 2, >0 1; or sighting/burrow count >=10 3, >=5 2, >=1 1 (higher wins)
       rodent positive 3   any rodent Leptospira positive in the last 60 days
@@ -262,7 +278,7 @@ def lepto_score(*, trap_success_pct: float | None = None, count_index: int = 0, 
       heavy rain     0-3  rain in last 3 days >=100 mm 3, >=50 mm 2, >=25 mm 1
       flood          2    flood flag in the ward in the last 7 days
     Level: >=8 warning, >=5 watch, else normal. A signal is raised only in monsoon months (Jun-Nov) or after
-    heavy rain (>=50 mm in 3 days)."""
+    heavy rain (>=50 mm in 3 days, or any single day >=64.5 mm, the IMD "heavy rain" lower limit)."""
     p = {"rodent_index": 0, "rodent_positive": 0, "animal_illness": 0, "heavy_rain": 0, "flood": 0}
     t = trap_success_pct or 0
     p["rodent_index"] = max(3 if t >= 10 else 2 if t >= 5 else 1 if t > 0 else 0,
@@ -273,7 +289,7 @@ def lepto_score(*, trap_success_pct: float | None = None, count_index: int = 0, 
     p["flood"] = 2 if flooded else 0
     total = sum(p.values())
     level = "warning" if total >= 8 else "watch" if total >= 5 else "normal"
-    gate = month in MONSOON_MONTHS or rain_3d_mm >= 50
+    gate = month in MONSOON_MONTHS or rain_3d_mm >= LEPTO_RAIN_3D_MM or rain_max_1d_mm >= LEPTO_RAIN_1D_MM
     return {"points": p, "total": total, "level": level, "season_or_rain": gate,
             "signal": level if (gate and level != "normal") else None}
 
@@ -282,8 +298,9 @@ def lepto_scores(db: Session, today: date | None = None) -> list[dict]:
     from ..models import Household, Weather, WaterSample
     today = today or date.today()
     d30, d60, d7 = today - timedelta(days=30), today - timedelta(days=60), today - timedelta(days=7)
-    rain = sum(w.rain_mm or 0 for w in db.query(Weather).filter(Weather.day > today - timedelta(days=3),
-                                                                 Weather.day <= today))
+    wrows = db.query(Weather).filter(Weather.day > today - timedelta(days=3), Weather.day <= today).all()
+    rain = sum(w.rain_mm or 0 for w in wrows)
+    rain_1d = max((w.rain_mm or 0 for w in wrows), default=0.0)
     traps, caught, counts, pos = defaultdict(int), defaultdict(int), defaultdict(int), defaultdict(int)
     for s in db.query(OhZooRodentSurvey).filter(OhZooRodentSurvey.survey_date >= d60,
                                                 OhZooRodentSurvey.survey_date <= today):
@@ -312,8 +329,8 @@ def lepto_scores(db: Session, today: date | None = None) -> list[dict]:
     for w in sorted(wards):
         tsp = round(100 * caught[w] / traps[w], 1) if traps[w] else None
         r = lepto_score(trap_success_pct=tsp, count_index=counts[w], positive_rodents=pos[w], suggestive_events=ev[w],
-                        rain_3d_mm=rain, flooded=w in flooded, month=today.month)
-        out.append({"ward_id": w, "trap_success_pct": tsp, "rain_3d_mm": round(rain, 1), **r})
+                        rain_3d_mm=rain, flooded=w in flooded, month=today.month, rain_max_1d_mm=rain_1d)
+        out.append({"ward_id": w, "trap_success_pct": tsp, "rain_3d_mm": round(rain, 1), "rain_max_1d_mm": round(rain_1d, 1), **r})
     return out
 
 

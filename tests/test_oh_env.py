@@ -126,8 +126,16 @@ def test_ecoli_signal_once_per_bottle(client, db, key):
                     json=[{"sample_id": BOTTLE, "test_code": "ecoli_cfu", "value": 200}])
     db.expire_all()
     sigs = db.query(OhSignal).filter_by(source_module="E1", dedup_key=f"ecoli:{BOTTLE}").all()
-    assert len(sigs) == 1 and sigs[0].pillar == "environment" and sigs[0].severity == "warning"
-    assert db.query(OhSignal).filter_by(source_module="E1", dedup_key=f"ecoli:{BOTTLE2}").count() == 0   # below threshold
+    assert len(sigs) == 1 and sigs[0].pillar == "environment" and sigs[0].severity == "alert"      # >= 100 CFU/100 mL
+    # IS 10500: E. coli not detectable (0) raises nothing; any detectable E. coli is a warning
+    client.post("/api/oh/env/nio/results", headers={"X-API-Key": key},
+                json=[{"sample_id": BOTTLE2, "test_code": "ecoli_cfu", "value": 0}])
+    db.expire_all()
+    assert db.query(OhSignal).filter_by(source_module="E1", dedup_key=f"ecoli:{BOTTLE2}").count() == 0
+    client.post("/api/oh/env/nio/results", headers={"X-API-Key": key},
+                json=[{"sample_id": BOTTLE2, "test_code": "ecoli_cfu", "value": 1}])
+    db.expire_all()
+    assert db.query(OhSignal).filter_by(source_module="E1", dedup_key=f"ecoli:{BOTTLE2}").one().severity == "warning"
 
 
 def test_csv_upload_results(client, db):
