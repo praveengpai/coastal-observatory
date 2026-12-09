@@ -1,0 +1,50 @@
+/* Wave 1 One Health design tokens (Observatory UI and UX design brief, Dec 2026).
+   Every One Health page uses ONLY these variables and the .oh-* classes below, so a restyle is an edit here.
+   Pillar colours say which part of One Health; risk colours say how worried to be - they never overlap. */
+:root{
+  --oh-ink:#0B2545; --oh-bg:#F5F7FA; --oh-card:#FFFFFF; --oh-line:#D9E0E8; --oh-mut:#5B6B7C;
+  --oh-human:#2F6FDE; --oh-animal:#9B4D96; --oh-env:#0E8A7E; --oh-x:#475569;
+  --oh-normal:#2E7D32; --oh-watch:#D4A106; --oh-warning:#E8590C; --oh-alert:#C1121F;
+  --oh-radius:12px; --oh-shadow:0 1px 3px rgba(11,37,69,.12); --oh-gap:16px; --oh-touch:44px;
+  --oh-font:Inter,"Noto Sans Malayalam",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+.oh{font-family:var(--oh-font);background:var(--oh-bg);color:var(--oh-ink);margin:0;font-variant-numeric:tabular-nums}
+.oh-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--oh-ink);color:#fff;padding:8px 16px}
+.oh-top a,.oh-top button{color:#fff}
+.oh-top .oh-title{font-weight:700;font-size:16px}
+.oh-wrap{max-width:1280px;margin:0 auto;padding:var(--oh-gap);display:flex;flex-direction:column;gap:var(--oh-gap)}
+.oh-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.oh-filters label{display:flex;flex-direction:column;font-size:12px;color:var(--oh-mut)}
+.oh-filters select,.oh-filters input{min-height:36px;font:inherit}
+.oh-headline{font-size:18px;line-height:1.45;margin:0;padding:12px 16px;background:var(--oh-card);border-left:6px solid var(--oh-x);border-radius:var(--oh-radius);box-shadow:var(--oh-shadow)}
+.oh-headline.human{border-color:var(--oh-human)}.oh-headline.animal{border-color:var(--oh-animal)}.oh-headline.environment{border-color:var(--oh-env)}
+.oh-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--oh-gap)}
+.oh-card{background:var(--oh-card);border-radius:var(--oh-radius);box-shadow:var(--oh-shadow);padding:12px 16px}
+.oh-card .v{font-size:28px;font-weight:700}.oh-card .l{font-size:13px;color:var(--oh-mut)}.oh-card .s{font-size:11px;color:var(--oh-mut);margin-top:4px}
+.oh-grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--oh-gap)}
+@media (max-width:860px){.oh-grid2{grid-template-columns:1fr}}
+.oh-panel{background:var(--oh-card);border-radius:var(--oh-radius);box-shadow:var(--oh-shadow);padding:12px 16px;overflow:auto}
+.oh-panel h2{font-size:15px;margin:0 0 8px}
+.oh-src{font-size:11px;color:var(--oh-mut);margin-top:6px}
+table.oh-t{border-collapse:collapse;width:100%;font-size:13px}
+table.oh-t th,table.oh-t td{border-bottom:1px solid var(--oh-line);padding:6px;text-align:left;vertical-align:top}
+.oh-btn{min-height:var(--oh-touch);padding:0 16px;border-radius:8px;border:1px solid var(--oh-ink);background:#fff;color:var(--oh-ink);font:inherit;cursor:pointer}
+.oh-btn.primary{background:var(--oh-ink);color:#fff}.oh-btn.small{min-height:32px;padding:0 10px;font-size:13px}
+.oh-risk{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700;color:#fff}
+.oh-risk.normal{background:var(--oh-normal)}.oh-risk.watch{background:var(--oh-watch);color:#1a1300}.oh-risk.warning{background:var(--oh-warning)}.oh-risk.alert{background:var(--oh-alert)}
+.oh-badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;border:1px solid transparent}
+.oh-badge.live{background:var(--oh-normal);color:#fff}.oh-badge.pilot{border-color:var(--oh-env);color:var(--oh-env)}
+.oh-badge.wave1{background:#DCE4EF;color:var(--oh-ink)}.oh-badge.wave2{border-color:var(--oh-x);color:var(--oh-x)}
+.oh-badge.wave3{border:1px dashed #888;color:#666}.oh-badge.tbc{background:#FFF3CD;color:#6B4A07}
+.oh-pill{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.oh-pill.human{background:var(--oh-human)}.oh-pill.animal{background:var(--oh-animal)}.oh-pill.environment{background:var(--oh-env)}
+.oh-ml{display:block;font-size:12px;color:var(--oh-mut)}
+.oh-err{color:var(--oh-alert)}
+.oh-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.oh-form label{display:flex;flex-direction:column;font-size:13px}
+.oh-form input,.oh-form select,.oh-form textarea{min-height:36px;font:inherit}
+.oh-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.oh-tabs button[aria-selected="true"]{background:var(--oh-ink);color:#fff}
+svg.oh-map{width:100%;height:280px;background:#EEF3F7;border-radius:8px}
+svg.oh-trend{width:100%;height:120px}
+@media print{.oh-top,.oh-filters,.oh-noprint{display:none!important}}
