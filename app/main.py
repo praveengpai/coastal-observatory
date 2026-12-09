@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from . import analytics, config, ids, idsp, models, reports, rules, sources, sync_odk, translate, weather
-from .db import SessionLocal, engine, get_db, init_db
+from .db import SessionLocal, engine, get_db, init_db, startup_lock
 
 
 def _brand_title() -> str:
@@ -35,16 +35,17 @@ MANAGERS = ("admin", "coordinator")
 
 @asynccontextmanager
 async def lifespan(_app):
-    init_db()
-    models.upgrade_schema(engine)
-    db = SessionLocal()
-    try:
-        reports.ensure_defaults(db)
-        models.seed_districts(db)
-    finally:
-        db.close()
-    from .ext_survey_answers import startup as survey_answers_startup
-    survey_answers_startup()          # older per-visit survey rows -> merged per-household answers (once)
+    with startup_lock():              # one process at a time: 2 uvicorn workers + jobs start together (PostgreSQL)
+        init_db()
+        models.upgrade_schema(engine)
+        db = SessionLocal()
+        try:
+            reports.ensure_defaults(db)
+            models.seed_districts(db)
+        finally:
+            db.close()
+        from .ext_survey_answers import startup as survey_answers_startup
+        survey_answers_startup()      # older per-visit survey rows -> merged per-household answers (once)
     yield
 
 

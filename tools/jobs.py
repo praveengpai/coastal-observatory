@@ -93,7 +93,9 @@ def run_wave2(db) -> dict:
 
 if __name__ == "__main__":
     job = sys.argv[1] if len(sys.argv) > 1 else ""
-    init_db()
+    from app.db import startup_lock
+    with startup_lock():              # the app workers may be creating tables at the same moment
+        init_db()
     db = SessionLocal()
     if job == "sync":
         if config.FORM_SERVER == "odk" and not config.ODK_URL:

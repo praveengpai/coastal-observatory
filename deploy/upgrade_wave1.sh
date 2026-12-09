@@ -39,7 +39,9 @@ git checkout -B "$BRANCH" "origin/$BRANCH" || die "checkout failed; nothing was 
 echo "new version: $(git rev-parse HEAD)"
 
 rollback() {
-  printf '\n!! %s -- rolling back to %s\n' "$1" "$OLD_REF"
+  printf '\n!! %s\n-- last app log lines (the reason is usually here):\n' "$1"
+  $DC logs --tail=50 app 2>&1 | tail -50
+  printf '\n!! rolling back to %s\n' "$OLD_REF"
   git checkout -q "$OLD_REF" && $DC up -d --build app jobs
   echo "Rolled back. Backup: $B (not restored: the old version simply ignores the new oh_* tables)."
   exit 1
@@ -52,16 +54,25 @@ for i in $(seq 1 40); do
   if curl -fsS http://127.0.0.1:8000/api/health >/dev/null 2>&1; then ok=1; break; fi; sleep 3
 done
 [ -n "$ok" ] || { $DC logs --tail=60 app; rollback "the new version did not answer its health check"; }
-code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/oh)
-[ "$code" = 200 ] || rollback "One Health home /oh not answering (HTTP $code)"
-code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/oh/catalogue)
-[ "$code" = 401 ] || rollback "One Health API not registered (HTTP $code, expected 401 without sign-in)"
-for page in /oh/vector /oh/wildlife /analysis; do        # Wave 2, Wave 3 and the analysis engine pages
-  code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000$page)
-  [ "$code" = 200 ] || rollback "$page not answering (HTTP $code)"
-done
-code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/public/otp/channels)
-[ "$code" = 200 ] || rollback "household QR module stopped answering (HTTP $code)"
+# Each page gets up to 60 s (both app workers must have finished start-up), then the result must be what we expect.
+check() {   # check <path> <expected HTTP code> <what>
+  local code=000
+  for i in $(seq 1 20); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$1")
+    [ "$code" = "$2" ] && { echo "ok  $1 ($code)"; return 0; }
+    sleep 3
+  done
+  rollback "$3: $1 answered HTTP $code, expected $2"
+}
+sleep 10
+check /api/health 200 "health check"
+check /oh 200 "One Health home"
+check /api/oh/catalogue 401 "One Health API (401 = registered, needs sign-in)"
+check /oh/vector 200 "Wave 2 page"
+check /oh/wildlife 200 "Wave 3 page"
+check /analysis 200 "analysis engine page"
+check /api/public/otp/channels 200 "household QR module"
+check /api/health 200 "health check after all pages (app still up)"
 
 say "5. First One Health run (places from partners.json, governance register drafts, signals) and Brain refresh"
 $DC exec -T app python -m tools.jobs onehealth </dev/null || echo "(One Health job reported a problem; the app is running)"
