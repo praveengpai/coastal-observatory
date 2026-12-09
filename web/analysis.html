@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survey and water analysis · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+<link rel="stylesheet" href="/static/analysis.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <div id="an-banner" class="an-banner" role="status" hidden>
+    <span><strong>Sample data</strong> — invented households for demonstration, not field results.</span>
+    <button type="button" class="oh-btn small" id="an-demo-toggle">Use field data</button>
+  </div>
+  <div id="an-suggest" class="an-callout oh-noprint" role="status" hidden>
+    <span id="an-suggest-text"></span>
+    <button type="button" class="oh-btn small primary" id="an-suggest-yes">Use sample data</button>
+    <button type="button" class="oh-btn small" id="an-suggest-no">No thanks</button>
+  </div>
+  <p id="headline" class="oh-headline environment" aria-live="polite">Loading...</p>
+  <p id="an-coverage" class="oh-src"></p>
+  <form id="an-filters" class="an-sticky oh-noprint" aria-label="Filters"></form>
+  <div id="an-chips" class="an-chips oh-noprint" aria-label="Active filters"></div>
+  <div id="an-empty" class="oh-panel" hidden role="status"><p>No households match these filters.</p><p class="oh-ml">ഈ ഫിൽട്ടറുകളുമായി പൊരുത്തപ്പെടുന്ന വീടുകളില്ല</p></div>
+  <div id="an-forbidden" class="oh-panel" hidden role="alert"><p class="oh-err">Your role cannot open the analysis page.</p></div>
+  <div id="an-main">
+    <div id="an-tabs" class="oh-tabs an-tabs oh-noprint" role="tablist" aria-label="Analysis sections"></div>
+    <div id="an-panels"></div>
+  </div>
+  <div class="an-footer oh-noprint">
+    <button type="button" class="oh-btn" id="an-csv" hidden>Download filtered data (CSV)</button>
+    <button type="button" class="oh-btn" id="an-print">Print report</button>
+    <span id="an-msg" class="oh-src" role="status"></span>
+  </div>
+  <p class="oh-src">Percentages show n and a 95% confidence interval where available. Positions are rounded to about 100 m. No names or phone numbers are held in this analysis.</p>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/analysis.js"></script>
+</body>
+</html>
