@@ -3,8 +3,8 @@
 Wave 2 of the Kerala Coastal One Health Observatory master plan (2028 scope): vectors and climate, human-health depth,
 the food chain, the epidemic engine's Phases 2 and 3, and scale-up to all three districts and Kochi. Built on the
 existing database and architecture, on top of Wave 1. Nothing existing was replaced or altered: every table is new
-(`w2_*`), every module is a new auto-registered `app/ext_w2_*.py`, and the only edit to an existing file is the new
-`wave2` job in `tools/jobs.py`.
+(`w2_*`), every module is a new auto-registered `app/ext_w2_*.py`. Edits to existing files: the new `wave2` job in
+`tools/jobs.py`, and one check in `app/security.py` so a surveyor with a granted permission can reach those routes.
 
 ## Modules and pages
 
@@ -18,6 +18,7 @@ existing database and architecture, on top of Wave 1. Nothing existing was repla
 | H6 X13 | Anganwadi monthly summaries, FIES food security, fishing days lost, silver economy skills; workdays lost, cost of illness, equity breakdowns and a cost-effectiveness calculator | `/oh/livelihood` | W2_LIVELIHOOD.md |
 | X5 | Epidemic engine Phase 2 (2-4 week forecasts with intervals, EARS and Farrington-style anomaly flags, stock check, Q&A on ward aggregates) and Phase 3 (data-sufficiency gate, model registry, DSO approval, accuracy review) | `/oh/forecast` | W2_FORECAST.md |
 | Scale-up, X15 | Rollout registry for the districts, camp areas and Kochi flats and colonies; readiness checklists; coverage; NIO server move register; MAGICS Project Hub hand-off outbox, export and status sync-back | `/oh/scale` | W2_SCALE.md, W2_NIO_SERVER_MOVE.md |
+| Access | Per-surveyor permissions for larval surveys and market inspections, granted by admin or coordinator | `/oh/grants` | W2_GRANTS.md |
 | X8 X10 X11 | Bilingual advisory templates with MO approval, WhatsApp outbox (off), rumour log; academy courses, quiz, certificates with public verification; open data catalogue, suppressed ward-level exports, research requests, publications | `/oh/comms`, `/oh/academy`, `/oh/opendata` | W2_KNOWLEDGE.md |
 
 ## How the pieces join
@@ -29,7 +30,7 @@ fusion can join with avian influenza watch (A5).
 
 ## Safety rules kept
 
-- No new roles. Names and phones only for the roles that see them today; ward counts of 1-4 hidden for the others.
+- No new roles. Surveyors get larval-survey or market-inspection rights only when granted one by one (W2_GRANTS.md). Names and phones only for the roles that see them today; ward counts of 1-4 hidden for the others.
 - Nothing is sent anywhere automatically. WhatsApp, heat alerts, clinic reminders, Project Hub hand-offs and the
   language-model hook are drafts or outbox rows, with `enabled: false` in the placeholders.
 - The forecast Q&A sends ward counts only; tests prove no name, phone or household code passes the redaction.

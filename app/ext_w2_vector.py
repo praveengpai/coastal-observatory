@@ -218,7 +218,7 @@ def indices(ward: int | None = None, months: int = Query(12, ge=1, le=36), p: Pr
 
 @router.get("/api/oh/vector/cases")
 def cases(weeks: int = Query(4, ge=1, le=26), p: Principal = Depends(require(*VIEW)), db: Session = Depends(get_db)):
-    pii = p.role in PII_ROLES
+    pii = p.role in PII_ROLES and p.role != "surveyor"
     wards = _wards(db)
     acc: dict = defaultdict(lambda: [0, 0])
     for c in vector.ward_cases(db, date.today() - timedelta(weeks=weeks)):
@@ -231,7 +231,7 @@ def cases(weeks: int = Query(4, ge=1, le=26), p: Principal = Depends(require(*VI
 
 @router.get("/api/oh/vector/summary")
 def summary(p: Principal = Depends(require(*VIEW)), db: Session = Depends(get_db)):
-    pii = p.role in PII_ROLES
+    pii = p.role in PII_ROLES and p.role != "surveyor"     # granted surveyors see case counts suppressed
     wards = _wards(db)
     today = date.today()
     risks = {r.ward_id: r for r in db.query(VectorRisk).filter_by(day=today)}
