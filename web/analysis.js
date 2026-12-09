@@ -502,7 +502,7 @@
     var warns = (d.warnings || []).length ? '<ul class="an-warn">' + d.warnings.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>" : "";
     if (!d.fitted) { res.innerHTML = '<p class="oh-err" role="alert">The model could not be fitted. ' + esc(d.reason || "") + "</p>" + warns; return; }
     var terms = (d.terms || []).filter(function (t) { return !/^(intercept|const|\(intercept\))$/i.test(t.term || ""); });
-    var en = (d.terms && d.terms[0] && d.terms[0].effect_name) || (d.family === "poisson" ? "IRR" : d.family === "linear" ? "beta" : "OR");
+    var en = d.family === "poisson" ? "IRR" : d.family === "linear" ? "beta" : "OR";
     var fit = d.fit || {}, fs = ["n=" + d.n]; if (d.events != null) fs.push("events=" + d.events);
     ["aic", "deviance", "pseudo_r2", "r2", "auc"].forEach(function (k) { if (fit[k] != null) fs.push(k.toUpperCase().replace("_", " ") + "=" + num(fit[k], 3)); });
     res.innerHTML = '<p class="oh-src">Fit: ' + esc(fs.join(" · ")) + "</p>" + warns;
