@@ -444,3 +444,32 @@ def test_change_ward_asha_from_ward_profile(client):
     assert ("asha.new3", "primary") in {(a["username"], a["role"]) for a in roster}
     assert client.post(f"/api/onboarding/wards/{client.w2}/change-asha", headers=tr.login(client, "asha.pend1"),
                        json={"asha_name": "X", "asha_phone": "9123400003"}).status_code == 403
+
+
+# ------------------------------------------------------------------ master dashboard counts ward-based work
+
+def test_master_dashboard_counts_household_qr_visits_and_samples(client):
+    """Households from the QR work have no site, so /api/summary used to show 0 visits and 0 samples for them."""
+    from app.ext_survey_answers import SurveyState
+    from app.models import HomeVisit, Household, WaterSample
+    since = date.today() - timedelta(days=30)
+    db = SessionLocal()
+    ward = {h.hh_id: (h.current_ward_id or h.issued_ward_id) for h in db.query(Household).filter(Household.site_code.is_(None))}
+    visited = [s.hh_id for s in db.query(SurveyState) if s.hh_id in ward and s.last_visit_at]
+    legacy = db.query(HomeVisit).filter(HomeVisit.visit_on >= since).count()
+    legacy_samples = db.query(WaterSample).filter(WaterSample.site_code.isnot(None), WaterSample.collected_on >= since).count()
+    kl_samples = db.query(WaterSample).filter(WaterSample.site_code.is_(None), WaterSample.collected_on >= since,
+                                              WaterSample.hh_id.in_(list(ward))).count()
+    db.close()
+    assert visited and any(ward[h] == client.w1 for h in visited)
+
+    def streams(user):
+        r = client.get("/api/summary?days=30", headers=tr.login(client, user))
+        assert r.status_code == 200, r.text
+        return {s["source"]: s["value"] for s in r.json()["streams"]}
+
+    admin = streams("admin")
+    assert admin["Household visits"] == legacy + len(visited)
+    assert admin["Water samples"] == legacy_samples + kl_samples
+    asha = streams("asha.pend1")                                     # ward-scoped ASHA: her wards only
+    assert asha["Household visits"] == legacy + sum(1 for h in visited if ward[h] == client.w1)
