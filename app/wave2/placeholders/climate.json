@@ -1,0 +1,74 @@
+{
+  "_note": "Wave 2 E6 ward climate and H8 climate-sensitive illness. Every section with placeholder:true shows 'To be confirmed'. Nothing here is a confirmed IMD, NPCCHH or tide-gauge value until Dr Pai / the partner confirms it.",
+  "imd_source": {
+    "placeholder": true,
+    "enabled": false,
+    "note": "IMD API access not granted yet (see app/imd.py). Until then ward rainfall/temperature/humidity come from CSV, JSON push (key scope w2_climate) or the existing city-wide weather table (read-only fallback).",
+    "api_key_env": "OBS_IMD_API_KEY",
+    "base_url_env": "OBS_IMD_BASE_URL",
+    "use_weather_table_fallback": true,
+    "station_to_ward": {}
+  },
+  "tide_source": {
+    "placeholder": true,
+    "enabled": false,
+    "note": "Tide gauge source unknown. Tide height comes from the weather table (tide_max_m, existing tide CSV import) or CSV/push rows with tide_m.",
+    "coastal_ward_ids": []
+  },
+  "heat_thresholds": {
+    "placeholder": true,
+    "note": "IMD heat wave criteria for coastal stations: Tmax >= 37 C and departure from normal >= 4.5 C (heat wave), >= 6.5 C (severe). Normal Tmax by month is a PLACEHOLDER; replace with the IMD station normals.",
+    "coastal_tmax_min_c": 37.0,
+    "departure_heat_wave_c": 4.5,
+    "departure_severe_c": 6.5,
+    "normal_tmax_c_by_month": {"1": 31.5, "2": 32.5, "3": 33.0, "4": 33.0, "5": 32.5, "6": 29.5, "7": 28.5, "8": 29.0, "9": 29.5, "10": 30.0, "11": 30.5, "12": 31.0},
+    "heat_index_c": {"watch": 38.0, "warning": 42.0, "alert": 48.0}
+  },
+  "rain_thresholds": {
+    "placeholder": true,
+    "note": "IMD daily rainfall classes: heavy 64.5, very heavy 115.6, extremely heavy 204.5 mm.",
+    "watch_mm": 64.5, "warning_mm": 115.6, "alert_mm": 204.5, "three_day_warning_mm": 200.0
+  },
+  "waterlog_thresholds": {
+    "placeholder": true,
+    "note": "Ward-reported standing water. Depth in cm; duration in days.",
+    "watch_cm": 10, "warning_cm": 30, "alert_cm": 60, "long_days_bump": 3
+  },
+  "tide_thresholds": {
+    "placeholder": true,
+    "note": "King-tide reach. Heights in metres above chart datum at the local gauge (unknown).",
+    "watch_m": 1.0, "warning_m": 1.2, "alert_m": 1.4
+  },
+  "salinity_thresholds": {
+    "placeholder": true,
+    "note": "Well TDS mg/L (BIS 10500: 500 acceptable, 2000 permissible). Conductivity uS/cm converted with tds = factor x EC.",
+    "watch_tds": 500, "warning_tds": 1000, "alert_tds": 2000, "ec_to_tds_factor": 0.64, "window_days": 14
+  },
+  "compound_rule": {
+    "placeholder": true,
+    "note": "Three or more hazard drivers at watch or above lift the ward to at least warning.",
+    "min_drivers": 3
+  },
+  "h8_signals": {
+    "placeholder": true,
+    "note": "Per-ward 7-day clusters. Any heat stroke or heat-related death is always alert.",
+    "drowning": "warning",
+    "snake_bite_cluster": 2,
+    "flood_injury_cluster": 3,
+    "skin_infection_watch": 3,
+    "skin_infection_warning": 5,
+    "heat_cluster_3d_warning": 3
+  },
+  "npcch_export": {
+    "placeholder": true,
+    "note": "NPCCHH / IHIP daily heat-related illness reporting format NOT confirmed. These columns are a stand-in: one row per facility per day.",
+    "columns": ["date", "district", "facility", "heat_stroke_suspected", "heat_stroke_confirmed", "heat_exhaustion", "heat_cramps", "heat_deaths_suspected", "heat_deaths_confirmed", "total_heat_cases", "reported_by_role"],
+    "district_label": "Ernakulam",
+    "outbound_enabled": false
+  },
+  "heat_alert_draft": {
+    "placeholder": true,
+    "enabled": false,
+    "note": "Drafts are stored only. Nothing is sent. A person reviews and sends via the usual channel later."
+  }
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Livelihood, food security and equity · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="headline" class="oh-headline human">Loading...</p>
+  <p id="tbc" class="oh-src" hidden><span class="oh-badge tbc">To be confirmed</span> Anganwadi centres, FIES bands, trawl-ban dates, daily wage and DALY weights are placeholders until confirmed.</p>
+  <p id="ban" class="oh-src" hidden>The monsoon trawl ban window is active today.</p>
+  <div id="cards"></div>
+  <section class="oh-panel"><h2>Anganwadi centres, latest month <span class="oh-ml">അങ്കണവാടികൾ, ഏറ്റവും പുതിയ മാസം</span></h2><div id="awc"></div>
+    <p class="oh-src">Counts only. Counts of 1-4 are hidden for roles that do not see names.</p></section>
+  <div class="oh-grid2">
+    <section class="oh-panel"><h2>Food security by ward (FIES-8) <span class="oh-ml">ഭക്ഷ്യ സുരക്ഷ വാർഡ് തിരിച്ച്</span></h2><div id="fies"></div></section>
+    <section class="oh-panel"><h2>Fishing days lost per month <span class="oh-ml">നഷ്ടപ്പെട്ട മത്സ്യബന്ധന ദിവസങ്ങൾ</span></h2><div id="trend"></div><div id="fish"></div></section>
+  </div>
+  <section class="oh-panel"><h2>Equity breakdown of illness episodes <span class="oh-ml">രോഗ എപ്പിസോഡുകളുടെ തുല്യതാ വിശകലനം</span></h2><div id="equity"></div>
+    <p class="oh-src">Strata show only where the data exists; the rest are "not recorded".</p></section>
+  <section class="oh-panel"><h2>Cost of illness <span class="oh-ml">രോഗച്ചെലവ്</span></h2><div id="coi"></div><div id="coi-ward"></div></section>
+  <section class="oh-panel"><h2>Skills and silver economy <span class="oh-ml">കഴിവുകളും വയോജന സമ്പദ്‌വ്യവസ്ഥയും</span></h2><div id="silver"></div></section>
+  <section class="oh-panel"><h2>Cost-effectiveness calculator <span class="oh-ml">ചെലവ്-ഫലപ്രാപ്തി</span></h2>
+    <form id="f-cea" class="oh-form">
+      <label>Programme cost (Rs)<input name="programme_cost_rs" type="number" min="0" required></label>
+      <label>Baseline cases a year<input name="baseline_cases" type="number" min="0" required></label>
+      <label>Reduction (0 to 1)<input name="reduction" type="number" min="0" max="1" step="0.01" required></label>
+      <label>Illness cost saved per case (Rs)<input name="saved_per_case_rs" type="number" min="0" value="0"></label>
+      <label>Condition class<select name="condition"><option value="default">default</option><option value="water_borne">water borne</option><option value="water_washed">water washed</option><option value="water_contact">water contact</option><option value="vector">vector</option></select></label>
+      <button class="oh-btn primary" type="submit">Calculate</button></form>
+    <p id="cea-out" class="oh-src" role="status"></p></section>
+  <section class="oh-panel" id="entry-panel" hidden><h2>Enter data <span class="oh-ml">വിവരം നൽകുക</span></h2>
+    <form id="f-awc" class="oh-form"><h3>Anganwadi monthly summary</h3>
+      <label>Centre<select name="centre_code" id="awc-centre"></select></label>
+      <label>Month<input name="month" type="month" required></label>
+      <label>Children enrolled<input name="children_enrolled" type="number" min="0" value="0"></label>
+      <label>Weighed<input name="weighed" type="number" min="0" value="0"></label>
+      <label>Underweight<input name="underweight" type="number" min="0" value="0"></label>
+      <label>Stunted<input name="stunted" type="number" min="0" value="0"></label>
+      <label>Wasted<input name="wasted" type="number" min="0" value="0"></label>
+      <label>SAM<input name="sam" type="number" min="0" value="0"></label>
+      <label>MAM<input name="mam" type="number" min="0" value="0"></label>
+      <label>Pregnant women<input name="pregnant_women" type="number" min="0" value="0"></label>
+      <label>Lactating women<input name="lactating_women" type="number" min="0" value="0"></label>
+      <label>Women covered<input name="plw_covered" type="number" min="0" value="0"></label>
+      <label>THR children<input name="thr_children" type="number" min="0" value="0"></label>
+      <label>THR women<input name="thr_plw" type="number" min="0" value="0"></label>
+      <button class="oh-btn primary" type="submit">Save</button></form>
+    <form id="f-fish" class="oh-form"><h3>Fishing days</h3>
+      <label>Household code<input name="hh_id" required maxlength="16"></label>
+      <label>Period starts<input name="period_start" type="date" required></label>
+      <label>Period<select name="period_kind"><option value="week">week</option><option value="month">month</option></select></label>
+      <label>Days at sea<input name="days_at_sea" type="number" min="0" value="0"></label>
+      <label>Lost: weather<input name="days_lost_weather" type="number" min="0" value="0"></label>
+      <label>Lost: illness<input name="days_lost_illness" type="number" min="0" value="0"></label>
+      <label>Lost: trawl ban<input name="days_lost_ban" type="number" min="0" value="0"></label>
+      <label>Catch kg (optional)<input name="catch_kg" type="number" min="0" step="0.1"></label>
+      <button class="oh-btn primary" type="submit">Save</button></form>
+    <div class="oh-form">
+      <form id="u-awc"><label>Anganwadi CSV<input type="file" name="file" accept=".csv" required></label><button class="oh-btn primary" type="submit">Upload</button></form>
+      <form id="u-fish"><label>Fishing days CSV<input type="file" name="file" accept=".csv" required></label><button class="oh-btn primary" type="submit">Upload</button></form>
+      <form id="u-prof"><label>Household equity profile CSV<input type="file" name="file" accept=".csv" required></label><button class="oh-btn primary" type="submit">Upload</button></form>
+    </div>
+    <p id="msg" class="oh-src" role="status"></p>
+    <p class="oh-src">Templates: templates/csv/w2_livelihood_anganwadi.csv, w2_livelihood_fishing.csv, w2_livelihood_hh_profile.csv</p></section>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_livelihood.js"></script>
+</body>
+</html>

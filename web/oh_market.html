@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market and slaughter interface · A8 · ചന്തയും അറവുശാലയും</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<main id="oh-root" class="oh-wrap">
+  <p id="oh-headline" class="oh-headline animal" aria-live="polite">Loading markets…</p>
+  <div id="oh-tbc"></div>
+  <section id="oh-cards" aria-label="Market summary"></section>
+  <div class="oh-grid2">
+    <section class="oh-panel"><h2>Facilities coloured by latest score <span class="oh-ml">ഏറ്റവും പുതിയ സ്കോർ</span></h2><div id="oh-map"></div></section>
+    <section class="oh-panel"><h2>Score over time <span class="oh-ml">സ്കോർ മാറ്റം</span></h2>
+      <label class="oh-src">Facility <select id="sel-fac"></select></label><div id="oh-trend"></div></section>
+  </div>
+  <section class="oh-panel"><h2>Registry and latest inspection score <span class="oh-ml">രജിസ്റ്ററും സ്കോറും</span></h2><div id="oh-table"></div></section>
+  <section class="oh-panel"><h2>Die-off and sick animal reports <span class="oh-ml">ചത്തതും രോഗമുള്ളതുമായ മൃഗങ്ങൾ</span></h2><div id="oh-reports"></div></section>
+  <section class="oh-panel" id="p-ins" hidden><h2>Inspection checklist <span class="oh-ml">പരിശോധന ചെക്ക്‌ലിസ്റ്റ്</span></h2>
+    <form id="f-ins" class="oh-form"><label>Facility<select name="facility_code" id="i-fac"></select></label>
+      <label>Date<input type="date" name="inspected_on"></label><div id="i-items"></div>
+      <label>Note<input name="note" maxlength="300"></label><button type="submit" class="oh-btn primary">Save inspection</button></form>
+    <p id="m-ins" class="oh-src" role="status"></p></section>
+  <section class="oh-panel" id="p-rep" hidden><h2>Report die-off or sick animals <span class="oh-ml">ചത്ത / രോഗമുള്ള മൃഗങ്ങളെ അറിയിക്കുക</span></h2>
+    <form id="f-rep" class="oh-form"><label>Facility<select name="facility_code" id="r-fac"></select></label>
+      <label>What<select name="kind" id="r-kind"></select></label><label>Species<select name="species" id="r-sp"></select></label>
+      <label>Sick<input name="n_sick" inputmode="numeric" size="5"></label><label>Dead<input name="n_dead" inputmode="numeric" size="5"></label>
+      <label>Note<input name="note" maxlength="300"></label><button type="submit" class="oh-btn primary">Send report</button></form>
+    <p id="m-rep" class="oh-src" role="status"></p></section>
+  <section class="oh-panel" id="p-reg" hidden><h2>Register a facility <span class="oh-ml">പുതിയ സ്ഥാപനം</span></h2>
+    <form id="f-reg" class="oh-form"><label>Kind<select name="subtype" id="g-sub"></select></label>
+      <label>Name<input name="name" required maxlength="200"></label><label>District / area<select name="area" id="g-area"></select></label>
+      <label>Licence no.<input name="licence_no" maxlength="40"></label><label>Licence valid until<input type="date" name="licence_valid_until"></label>
+      <label>Ward<input name="ward_id" inputmode="numeric" size="5"></label><label>Latitude<input name="lat" size="9"></label><label>Longitude<input name="lon" size="9"></label>
+      <button type="submit" class="oh-btn primary">Register</button></form>
+    <p id="m-reg" class="oh-src" role="status"></p></section>
+  <section class="oh-panel" id="p-lnk" hidden><h2>Link a pilot sample to a facility <span class="oh-ml">സാമ്പിൾ ബന്ധിപ്പിക്കുക</span></h2>
+    <form id="f-lnk" class="oh-form"><label>Facility<select name="facility_code" id="l-fac"></select></label>
+      <label>Sample code<input name="sample_code" required size="14" placeholder="P26-000123"></label><label>Note<input name="note" maxlength="200"></label>
+      <button type="submit" class="oh-btn primary">Link</button></form>
+    <p id="m-lnk" class="oh-src" role="status"></p></section>
+</main>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_market.js"></script>
+</body>
+</html>

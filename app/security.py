@@ -99,7 +99,8 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> Principal:
         if not session_ok(db, sid):
             raise HTTPException(401, "Signed out on this device. Please sign in again.")
     request.state.username = user.username
-    if user.role == "surveyor" and _route_path(request) not in SURVEYOR_PATHS:
+    if user.role == "surveyor" and _route_path(request) not in SURVEYOR_PATHS \
+            and _route_path(request) not in _surveyor_grants(db, user.username):
         raise HTTPException(403, "Your role cannot open this page.")
     if user.role == "asha" and request.url.path not in PASSWORD_CHANGE_PATHS and _must_change(db, user.username):
         raise HTTPException(403, "Change your one-time password first (Dashboard: first sign-in).")
@@ -117,6 +118,15 @@ SURVEYOR_PATHS = {
     "/api/survey/spec", "/api/time", "/api/my/survey", "/api/hh/{code}/survey", "/api/survey/pending",
     "/api/hh/{code}/photos", "/api/hh/{code}/photos/{photo_id}",
 }
+
+
+def _surveyor_grants(db: Session, username: str) -> set[str]:
+    """Extra routes an admin or coordinator granted to this one surveyor (Wave 2 field permissions)."""
+    try:
+        from .wave2.grants import granted_paths
+    except ImportError:          # Wave 2 not installed
+        return set()
+    return granted_paths(db, username)
 
 
 def _route_path(request: Request) -> str:

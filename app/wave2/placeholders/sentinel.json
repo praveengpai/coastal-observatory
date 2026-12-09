@@ -1,0 +1,180 @@
+{
+ "_note": "Wave 2 H10 Clinic and lab sentinel network. Every named facility and every threshold below is a placeholder until the District Surveillance Officer confirms it.",
+ "facilities": {
+  "placeholder": true,
+  "mirror_to_oh_facility": true,
+  "items": [
+   {
+    "code": "SN-PHC-01",
+    "kind": "phc",
+    "name": "Placeholder PHC, Ernakulam coast",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ പി.എച്ച്.സി., എറണാകുളം",
+    "district_code": "07",
+    "report_day": 0,
+    "contact_role": "mo"
+   },
+   {
+    "code": "SN-FHC-01",
+    "kind": "fhc",
+    "name": "Placeholder FHC, Ernakulam coast",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ എഫ്.എച്ച്.സി., എറണാകുളം",
+    "district_code": "07",
+    "report_day": 0,
+    "contact_role": "mo"
+   },
+   {
+    "code": "SN-CHC-01",
+    "kind": "chc",
+    "name": "Placeholder CHC, Ernakulam",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ സി.എച്ച്.സി., എറണാകുളം",
+    "district_code": "07",
+    "report_day": 0,
+    "contact_role": "mo"
+   },
+   {
+    "code": "SN-THQ-01",
+    "kind": "taluk_hospital",
+    "name": "Placeholder Taluk Hospital, Ernakulam",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ താലൂക്ക് ആശുപത്രി, എറണാകുളം",
+    "district_code": "07",
+    "report_day": 0,
+    "contact_role": "mo"
+   },
+   {
+    "code": "SN-CLN-01",
+    "kind": "private_clinic",
+    "name": "Placeholder private clinic, Ernakulam",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ സ്വകാര്യ ക്ലിനിക്, എറണാകുളം",
+    "district_code": "07",
+    "report_day": 1,
+    "contact_role": "doctor"
+   },
+   {
+    "code": "SN-PLB-01",
+    "kind": "private_lab",
+    "name": "Placeholder private laboratory, Ernakulam",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ സ്വകാര്യ ലാബ്, എറണാകുളം",
+    "district_code": "07",
+    "report_day": 1,
+    "contact_role": "lab"
+   },
+   {
+    "code": "SN-GLB-01",
+    "kind": "public_lab",
+    "name": "Placeholder district public health lab",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ പൊതു ലാബ്",
+    "district_code": "07",
+    "report_day": 0,
+    "contact_role": "lab"
+   },
+   {
+    "code": "SN-PHC-02",
+    "kind": "phc",
+    "name": "Placeholder PHC, Alappuzha coast",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ പി.എച്ച്.സി., ആലപ്പുഴ",
+    "district_code": "04",
+    "report_day": 0,
+    "contact_role": "mo"
+   },
+   {
+    "code": "SN-CHC-02",
+    "kind": "chc",
+    "name": "Placeholder CHC, Alappuzha",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ സി.എച്ച്.സി., ആലപ്പുഴ",
+    "district_code": "04",
+    "report_day": 0,
+    "contact_role": "mo"
+   },
+   {
+    "code": "SN-PHC-03",
+    "kind": "phc",
+    "name": "Placeholder PHC, Thiruvananthapuram coast",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ പി.എച്ച്.സി., തിരുവനന്തപുരം",
+    "district_code": "01",
+    "report_day": 0,
+    "contact_role": "mo"
+   },
+   {
+    "code": "SN-THQ-03",
+    "kind": "taluk_hospital",
+    "name": "Placeholder Taluk Hospital, Thiruvananthapuram",
+    "name_ml": "പ്ലെയ്സ്ഹോൾഡർ താലൂക്ക് ആശുപത്രി, തിരുവനന്തപുരം",
+    "district_code": "01",
+    "report_day": 0,
+    "contact_role": "mo"
+   }
+  ]
+ },
+ "timeliness": {
+  "placeholder": true,
+  "due_weekday_default": 0,
+  "grace_days": 0,
+  "note": "A report for Monday-Sunday week W is on time if submitted by the facility's report day (0=Monday ... 6=Sunday) of week W+1, end of day."
+ },
+ "rise_rule": {
+  "placeholder": true,
+  "baseline_weeks": 4,
+  "min_baseline_reports": 2,
+  "watch": {
+   "ratio": 2.0,
+   "min_count": 5,
+   "min_increase": 3
+  },
+  "warning": {
+   "ratio": 3.0,
+   "min_count": 10,
+   "min_increase": 6
+  },
+  "alert": {
+   "ratio": 4.0,
+   "min_count": 20,
+   "min_increase": 12
+  },
+  "immediate": {
+   "afp": "alert",
+   "fever_bleed": "warning"
+  },
+  "note": "Rise = count this week vs mean of the facility's previous 4 reported weeks (baseline floor 1). Immediate syndromes raise on any count of 1 or more."
+ },
+ "lab_priority": {
+  "placeholder": true,
+  "cluster_days": 14,
+  "cluster_n": 3,
+  "severity": {
+   "cholera": "alert",
+   "diphtheria": "alert",
+   "anthrax": "alert",
+   "cchf": "alert",
+   "rabies": "alert",
+   "kfd": "warning",
+   "lepto": "warning",
+   "dengue": "warning",
+   "chikungunya": "warning",
+   "malaria": "warning",
+   "hev": "warning",
+   "hav": "warning",
+   "typhoid": "warning",
+   "measles": "warning",
+   "je": "warning",
+   "meningitis": "warning",
+   "mening_mc": "alert",
+   "scrub": "watch",
+   "shigellosis": "watch"
+  }
+ },
+ "reminders": {
+  "placeholder": true,
+  "enabled": false,
+  "channel": "whatsapp_draft",
+  "due_soon_days": 1,
+  "text_en": "Weekly sentinel report for the week starting {week} is {state}. Please submit it on the Observatory page.",
+  "text_ml": "{week} മുതലുള്ള ആഴ്ചയിലെ സെന്റിനൽ റിപ്പോർട്ട് {state}. ദയവായി സമർപ്പിക്കുക."
+ },
+ "poller": {
+  "placeholder": true,
+  "enabled": false,
+  "url": "",
+  "token_env": "OBS_W2_SENTINEL_TOKEN",
+  "note": "Disabled until a partner (IHIP / private lab chain) gives a JSON endpoint."
+ }
+}

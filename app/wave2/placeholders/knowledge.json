@@ -1,0 +1,22 @@
+{
+  "whatsapp": {
+    "placeholder": true,
+    "enabled": false,
+    "provider": "TO_BE_CONFIRMED (e.g. WhatsApp Business Cloud API via a Kerala NHM / LSGI approved sender)",
+    "token_env": "OBS_WHATSAPP_TOKEN",
+    "note": "Nothing is sent by the software. Outbox rows are copied and sent by a person."
+  },
+  "open_data": {
+    "placeholder": true,
+    "licence": "CC-BY-4.0",
+    "doi_prefix": "10.XXXX/TO_BE_MINTED",
+    "owner": "Kerala Coastal One Health Observatory (owner institution to be confirmed)",
+    "suppress_below": 5,
+    "governance_committee": "To be confirmed (X7 governance register)"
+  },
+  "academy": {
+    "placeholder": true,
+    "content_status": "draft for review by the Observatory team, NHM, Animal Husbandry and CSIR-NIO",
+    "certificate_issuer": "Kerala Coastal One Health Observatory (issuing institution to be confirmed)"
+  }
+}

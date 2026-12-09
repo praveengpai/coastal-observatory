@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ward climate and climate-sensitive illness · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="headline" class="oh-headline environment">Loading...</p>
+  <p id="tbc" class="oh-src" hidden><span class="oh-badge tbc">To be confirmed</span> IMD access, NPCCHH report format, tide gauge and all thresholds are placeholders until confirmed (app/wave2/placeholders/climate.json).</p>
+  <div id="cards"></div>
+  <section class="oh-panel"><h2>Ward climate hazard today <span class="oh-ml">ഇന്നത്തെ വാർഡ് കാലാവസ്ഥാ അപകടം</span></h2><div id="wards"></div>
+    <p class="oh-src">Level is the highest driver; three or more drivers lift a ward to warning. Heat index: NOAA Rothfusz formula. Heat wave: IMD coastal rule (Tmax 37 C and departure 4.5 C).</p></section>
+  <section class="oh-panel"><h2>Heat index trend (highest ward) <span class="oh-ml">ചൂട് സൂചിക പ്രവണത</span></h2>
+    <label class="oh-src">Ward id (blank = all) <input id="trend-ward" inputmode="numeric" size="5"></label><div id="trend"></div></section>
+  <section class="oh-panel" id="h8-panel"><h2>Climate-sensitive illness (H8) <span class="oh-ml">കാലാവസ്ഥാ ബന്ധിത രോഗങ്ങൾ</span></h2><div id="h8"></div>
+    <p class="oh-src" id="h8-note"></p><div id="weekly"></div>
+    <p class="oh-noprint" id="export-row" hidden><a class="oh-btn small" id="export-link" href="#">NPCCHH daily CSV (placeholder format)</a></p></section>
+  <section class="oh-panel" id="drafts-panel" hidden><h2>Heat alert drafts (not sent) <span class="oh-ml">ചൂട് മുന്നറിയിപ്പ് കരട് (അയച്ചിട്ടില്ല)</span></h2><div id="drafts"></div></section>
+  <section class="oh-panel" id="wl-panel" hidden><h2>Report waterlogging or tide flooding <span class="oh-ml">വെള്ളക്കെട്ട് റിപ്പോർട്ട്</span></h2>
+    <form id="f-wl" class="oh-form">
+      <label>Ward id<input name="ward_id" inputmode="numeric" required></label>
+      <label>Type<select name="kind"><option value="rain">Rain</option><option value="tide">Tide</option><option value="both">Both</option></select></label>
+      <label>Depth (cm)<input name="depth_cm" type="number" min="0" max="500" step="1" required></label>
+      <label>Days standing<input name="days" type="number" min="1" max="60" value="1" required></label>
+      <label>Place (no names)<input name="note" maxlength="300"></label>
+      <button class="oh-btn primary" type="submit">Save report</button>
+    </form><p id="wl-msg" class="oh-src" role="status"></p></section>
+  <section class="oh-panel" id="case-panel" hidden><h2>Add climate-sensitive illness case <span class="oh-ml">കേസ് ചേർക്കുക</span></h2>
+    <form id="f-case" class="oh-form">
+      <label>Ward id<input name="ward_id" inputmode="numeric" required></label>
+      <label>Onset date<input name="onset_on" type="date" required></label>
+      <label>Category<select name="category" id="cat"></select></label>
+      <label>Suspected / confirmed<select name="certainty"><option value="suspected">Suspected</option><option value="confirmed">Confirmed</option></select></label>
+      <label>Facility<input name="facility" maxlength="120"></label>
+      <label>Outcome<select name="outcome"><option value="unknown">Unknown</option><option value="recovered">Recovered</option><option value="admitted">Admitted</option><option value="referred">Referred</option><option value="died">Died</option></select></label>
+      <label>Age (years)<input name="age_years" type="number" min="0" max="120"></label>
+      <label>Sex<select name="sex"><option value="">-</option><option>M</option><option>F</option><option>O</option></select></label>
+      <label>Patient name<input name="patient_name" maxlength="120"></label>
+      <button class="oh-btn primary" type="submit">Save case</button>
+    </form><p id="case-msg" class="oh-src" role="status"></p></section>
+  <section class="oh-panel" id="upload-panel" hidden><h2>CSV upload <span class="oh-ml">CSV അപ്‌ലോഡ്</span></h2>
+    <div class="oh-form" id="uploads"></div><p id="upmsg" class="oh-src" role="status"></p>
+    <p class="oh-src">Templates:
+      <a href="#" data-tpl="w2_climate_obs">ward climate</a> ·
+      <a href="#" data-tpl="w2_climate_salinity">salinity</a> ·
+      <a href="#" data-tpl="w2_climate_waterlog">waterlogging</a> ·
+      <a href="#" data-tpl="w2_climate_cases">H8 cases</a></p></section>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_climate.js"></script>
+</body>
+</html>

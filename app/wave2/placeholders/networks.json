@@ -1,0 +1,516 @@
+{
+ "_note": "Wave 2 networks (E7/E8/E9 scale-up, A8 market interface). Every section with placeholder:true is a proposal for Dr Pai to confirm.",
+ "areas": {
+  "placeholder": true,
+  "list": [
+   {
+    "code": "KOCHI",
+    "name": "Kochi city",
+    "name_ml": "കൊച്ചി നഗരം",
+    "district_code": "07",
+    "targets": {
+     "canal": 4,
+     "bathing": 3,
+     "landing": 2,
+     "market": 4
+    }
+   },
+   {
+    "code": "ERN",
+    "name": "Ernakulam (outside Kochi)",
+    "name_ml": "എറണാകുളം",
+    "district_code": "07",
+    "targets": {
+     "canal": 3,
+     "bathing": 3,
+     "landing": 3,
+     "market": 3
+    }
+   },
+   {
+    "code": "ALP",
+    "name": "Alappuzha",
+    "name_ml": "ആലപ്പുഴ",
+    "district_code": "04",
+    "targets": {
+     "canal": 3,
+     "bathing": 3,
+     "landing": 3,
+     "market": 3
+    }
+   },
+   {
+    "code": "KLM",
+    "name": "Kollam",
+    "name_ml": "കൊല്ലം",
+    "district_code": "02",
+    "targets": {
+     "canal": 3,
+     "bathing": 3,
+     "landing": 3,
+     "market": 3
+    }
+   }
+  ],
+  "note": "Three districts and Kochi are not named in the plan yet; codes here are assumptions."
+ },
+ "teams": {
+  "placeholder": true,
+  "list": [
+   {
+    "code": "TEAM-KOCHI",
+    "name": "Kochi field team"
+   },
+   {
+    "code": "TEAM-ERN",
+    "name": "Ernakulam field team"
+   },
+   {
+    "code": "TEAM-ALP",
+    "name": "Alappuzha field team"
+   },
+   {
+    "code": "TEAM-KLM",
+    "name": "Kollam field team"
+   }
+  ]
+ },
+ "frequencies": {
+  "weekly": {
+   "days": 7,
+   "grace_days": 2
+  },
+  "fortnightly": {
+   "days": 14,
+   "grace_days": 3
+  },
+  "monthly": {
+   "days": 30,
+   "grace_days": 5
+  }
+ },
+ "sites": {
+  "placeholder": true,
+  "list": [
+   {
+    "code": "CAN-101",
+    "stream": "canal",
+    "name": "Kochi canal stretch A (placeholder)",
+    "area": "KOCHI",
+    "lat": 9.99,
+    "lon": 76.27,
+    "frequency": "weekly",
+    "team": "TEAM-KOCHI",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "CAN-102",
+    "stream": "canal",
+    "name": "Kochi canal stretch B (placeholder)",
+    "area": "KOCHI",
+    "lat": 9.95,
+    "lon": 76.3,
+    "frequency": "weekly",
+    "team": "TEAM-KOCHI",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "CAN-103",
+    "stream": "canal",
+    "name": "Vypin drain (placeholder)",
+    "area": "ERN",
+    "lat": 10.09,
+    "lon": 76.2,
+    "frequency": "fortnightly",
+    "team": "TEAM-ERN",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "CAN-104",
+    "stream": "canal",
+    "name": "Alappuzha town canal (placeholder)",
+    "area": "ALP",
+    "lat": 9.49,
+    "lon": 76.34,
+    "frequency": "fortnightly",
+    "team": "TEAM-ALP",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "CAN-105",
+    "stream": "canal",
+    "name": "Kollam Ashtamudi drain (placeholder)",
+    "area": "KLM",
+    "lat": 8.89,
+    "lon": 76.6,
+    "frequency": "fortnightly",
+    "team": "TEAM-KLM",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "BTH-101",
+    "stream": "bathing",
+    "name": "Kochi temple pond (placeholder)",
+    "area": "KOCHI",
+    "lat": 9.98,
+    "lon": 76.28,
+    "frequency": "fortnightly",
+    "team": "TEAM-KOCHI",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "BTH-102",
+    "stream": "bathing",
+    "name": "Cherthala bathing pond (placeholder)",
+    "area": "ALP",
+    "lat": 9.68,
+    "lon": 76.34,
+    "frequency": "monthly",
+    "team": "TEAM-ALP",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "BTH-103",
+    "stream": "bathing",
+    "name": "Kollam bathing well (placeholder)",
+    "area": "KLM",
+    "lat": 8.88,
+    "lon": 76.59,
+    "frequency": "monthly",
+    "team": "TEAM-KLM",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "BTH-104",
+    "stream": "bathing",
+    "name": "Paravur pond (placeholder)",
+    "area": "ERN",
+    "lat": 10.14,
+    "lon": 76.22,
+    "frequency": "monthly",
+    "team": "TEAM-ERN",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "LND-101",
+    "stream": "landing",
+    "name": "Fort Kochi landing centre (placeholder)",
+    "area": "KOCHI",
+    "lat": 9.96,
+    "lon": 76.24,
+    "frequency": "weekly",
+    "team": "TEAM-KOCHI",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "LND-102",
+    "stream": "landing",
+    "name": "Cherthala landing centre (placeholder)",
+    "area": "ALP",
+    "lat": 9.7,
+    "lon": 76.31,
+    "frequency": "fortnightly",
+    "team": "TEAM-ALP",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "LND-103",
+    "stream": "landing",
+    "name": "Neendakara landing centre (placeholder)",
+    "area": "KLM",
+    "lat": 8.93,
+    "lon": 76.54,
+    "frequency": "weekly",
+    "team": "TEAM-KLM",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "LND-104",
+    "stream": "landing",
+    "name": "Vypin landing centre (placeholder)",
+    "area": "ERN",
+    "lat": 10.1,
+    "lon": 76.18,
+    "frequency": "fortnightly",
+    "team": "TEAM-ERN",
+    "start_date": "2027-01-04"
+   },
+   {
+    "code": "MKT-101",
+    "stream": "market",
+    "name": "Kochi fish market (placeholder)",
+    "area": "KOCHI",
+    "lat": 9.97,
+    "lon": 76.26,
+    "frequency": "fortnightly",
+    "team": "TEAM-KOCHI",
+    "start_date": "2027-01-04",
+    "subtype": "fish_market"
+   },
+   {
+    "code": "MKT-102",
+    "stream": "market",
+    "name": "Alappuzha fish market (placeholder)",
+    "area": "ALP",
+    "lat": 9.5,
+    "lon": 76.33,
+    "frequency": "monthly",
+    "team": "TEAM-ALP",
+    "start_date": "2027-01-04",
+    "subtype": "fish_market"
+   },
+   {
+    "code": "MKT-103",
+    "stream": "market",
+    "name": "Kollam fish market (placeholder)",
+    "area": "KLM",
+    "lat": 8.88,
+    "lon": 76.58,
+    "frequency": "monthly",
+    "team": "TEAM-KLM",
+    "start_date": "2027-01-04",
+    "subtype": "fish_market"
+   }
+  ]
+ },
+ "streams": {
+  "canal": {
+   "module": "E7",
+   "label": "Canal and wastewater",
+   "oh_kind": "canal",
+   "prefix": "CAN"
+  },
+  "bathing": {
+   "module": "E8",
+   "label": "Bathing water",
+   "oh_kind": "bathing",
+   "prefix": "BTH"
+  },
+  "landing": {
+   "module": "E9",
+   "label": "Seafood landing centres",
+   "oh_kind": "landing_centre",
+   "prefix": "LND"
+  },
+  "market": {
+   "module": "E9",
+   "label": "Seafood markets",
+   "oh_kind": null,
+   "prefix": "MKT"
+  }
+ },
+ "seafood_tests": {
+  "placeholder": true,
+  "note": "Proposed FSSAI-style limits, to be checked against the current FSSAI schedule before use.",
+  "tests": {
+   "histamine": {
+    "unit": "mg/kg",
+    "kind": "num",
+    "limit": {
+     "default": 100
+    },
+    "label": "Histamine"
+   },
+   "formalin": {
+    "unit": null,
+    "kind": "pn",
+    "limit": {
+     "default": 0
+    },
+    "label": "Formalin (any detection fails)"
+   },
+   "mercury": {
+    "unit": "mg/kg",
+    "kind": "num",
+    "limit": {
+     "default": 0.5,
+     "shellfish": 0.5
+    },
+    "label": "Mercury (Hg)"
+   },
+   "cadmium": {
+    "unit": "mg/kg",
+    "kind": "num",
+    "limit": {
+     "default": 0.05,
+     "shellfish": 1.0
+    },
+    "label": "Cadmium (Cd)"
+   },
+   "lead": {
+    "unit": "mg/kg",
+    "kind": "num",
+    "limit": {
+     "default": 0.3,
+     "shellfish": 1.5
+    },
+    "label": "Lead (Pb)"
+   }
+  },
+  "alert_multiple": 2.0
+ },
+ "clam_beds": {
+  "placeholder": true,
+  "list": [
+   {
+    "code": "CLB-01",
+    "name": "Vembanad clam bed 1 (placeholder)",
+    "area": "ALP",
+    "lat": 9.62,
+    "lon": 76.37,
+    "classification": "unclassified"
+   },
+   {
+    "code": "CLB-02",
+    "name": "Ashtamudi clam bed 1 (placeholder)",
+    "area": "KLM",
+    "lat": 8.95,
+    "lon": 76.58,
+    "classification": "unclassified"
+   }
+  ]
+ },
+ "thresholds": {
+  "placeholder": true,
+  "overdue_signal_after_periods": 2,
+  "score_levels": {
+   "normal": 80,
+   "watch": 60,
+   "warning": 40
+  },
+  "market_dieoff": {
+   "sick_watch": 1,
+   "dead_warning": 5,
+   "dead_alert": 50
+  }
+ },
+ "checklist": {
+  "placeholder": true,
+  "subtypes": [
+   "poultry_shop",
+   "meat_stall",
+   "slaughter_point",
+   "fish_market"
+  ],
+  "items": [
+   {
+    "key": "hygiene_floor",
+    "label": "Floor and drains clean",
+    "label_ml": "തറയും ഓടയും വൃത്തിയാണ്",
+    "weight": 2,
+    "options": {
+     "ok": 1,
+     "partial": 0.5,
+     "fail": 0
+    }
+   },
+   {
+    "key": "hygiene_surfaces",
+    "label": "Cutting surfaces and tools clean",
+    "label_ml": "മുറിക്കുന്ന പ്രതലങ്ങൾ വൃത്തിയാണ്",
+    "weight": 2,
+    "options": {
+     "ok": 1,
+     "partial": 0.5,
+     "fail": 0
+    }
+   },
+   {
+    "key": "hygiene_handwash",
+    "label": "Handwashing available",
+    "label_ml": "കൈ കഴുകാൻ സൗകര്യം",
+    "weight": 1,
+    "options": {
+     "ok": 1,
+     "partial": 0.5,
+     "fail": 0
+    }
+   },
+   {
+    "key": "hygiene_pests",
+    "label": "No flies, rodents or stray animals",
+    "label_ml": "ഈച്ച, എലി, തെരുവ് മൃഗങ്ങൾ ഇല്ല",
+    "weight": 1,
+    "options": {
+     "ok": 1,
+     "partial": 0.5,
+     "fail": 0
+    }
+   },
+   {
+    "key": "water_source",
+    "label": "Water source",
+    "label_ml": "ജല സ്രോതസ്",
+    "weight": 2,
+    "options": {
+     "piped": 1,
+     "treated_tanker": 0.8,
+     "borewell": 0.6,
+     "open_well": 0.2,
+     "unknown": 0
+    }
+   },
+   {
+    "key": "waste_disposal",
+    "label": "Waste disposal",
+    "label_ml": "മാലിന്യ സംസ്കരണം",
+    "weight": 2,
+    "options": {
+     "covered_bin_daily": 1,
+     "municipal_collected": 0.7,
+     "open_dump": 0.2,
+     "none": 0
+    }
+   },
+   {
+    "key": "live_bird_handling",
+    "label": "Live bird handling (cages apart, sick and dead birds isolated)",
+    "label_ml": "ജീവനുള്ള പക്ഷികളുടെ കൈകാര്യം",
+    "weight": 3,
+    "options": {
+     "ok": 1,
+     "partial": 0.5,
+     "fail": 0
+    },
+    "applies_to": [
+     "poultry_shop",
+     "slaughter_point"
+    ]
+   },
+   {
+    "key": "cold_chain",
+    "label": "Cold chain (ice or chiller)",
+    "label_ml": "ശീതീകരണ ശൃംഖല",
+    "weight": 2,
+    "options": {
+     "ok": 1,
+     "partial": 0.5,
+     "none": 0
+    },
+    "applies_to": [
+     "fish_market",
+     "meat_stall",
+     "poultry_shop"
+    ]
+   },
+   {
+    "key": "licence_seen",
+    "label": "Licence seen (FSSAI / local body)",
+    "label_ml": "ലൈസൻസ് കണ്ടു",
+    "weight": 3,
+    "options": {
+     "valid": 1,
+     "expired": 0.25,
+     "not_seen": 0
+    }
+   }
+  ]
+ },
+ "poller": {
+  "placeholder": true,
+  "enabled": false,
+  "url": null,
+  "token_env": "W2_NETWORKS_LAB_TOKEN",
+  "note": "Disabled by default. Pulls seafood lab results as JSON rows."
+ }
+}

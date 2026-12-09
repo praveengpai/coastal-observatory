@@ -1,0 +1,69 @@
+{
+  "anganwadi_centres": {
+    "placeholder": true,
+    "note": "Anganwadi registry per ward. Replace with the ICDS supervisor's list (code, name, geo_ward id, coordinates).",
+    "centres": [
+      {"code": "AWC-TBC-001", "name": "Anganwadi centre 1 (to be confirmed)", "name_ml": "അങ്കണവാടി 1 (സ്ഥിരീകരിക്കണം)", "ward_id": null, "lat": null, "lon": null},
+      {"code": "AWC-TBC-002", "name": "Anganwadi centre 2 (to be confirmed)", "name_ml": "അങ്കണവാടി 2 (സ്ഥിരീകരിക്കണം)", "ward_id": null, "lat": null, "lon": null}
+    ]
+  },
+  "fies": {
+    "placeholder": true,
+    "note": "FAO FIES 8-item short scale, raw score 0-8. Bands are a starting proposal; confirm with the nutrition lead.",
+    "bands": [
+      {"key": "secure", "min": 0, "max": 0},
+      {"key": "mild", "min": 1, "max": 3},
+      {"key": "moderate", "min": 4, "max": 6},
+      {"key": "severe", "min": 7, "max": 8}
+    ],
+    "recall_days": 30,
+    "window_days": 180,
+    "min_households": 10
+  },
+  "signals": {
+    "placeholder": true,
+    "severe_share_watch": 0.10,
+    "severe_share_warning": 0.20,
+    "severe_share_alert": 0.35,
+    "sam_count_alert": 3,
+    "stale_month_limit": 2
+  },
+  "fishing": {
+    "placeholder": true,
+    "note": "Monsoon trawl ban window (month-day). Kerala has historically used 52 days in June-July; confirm the year's order from the Fisheries Department.",
+    "ban_start": "06-10",
+    "ban_end": "07-31",
+    "max_days_week": 7,
+    "max_days_month": 31
+  },
+  "economics": {
+    "placeholder": true,
+    "daily_wage_rs": 600,
+    "carer_days_count_as_lost": true,
+    "note": "Daily wage for valuing lost workdays (human-capital method). Set from the Kerala minimum wage / local fisher income."
+  },
+  "dalys": {
+    "placeholder": true,
+    "note": "DALYs per case by condition, for the cost-effectiveness calculator. Placeholders, replace with GBD / ICMR values.",
+    "per_case": {"water_borne": 0.02, "water_washed": 0.01, "water_contact": 0.02, "vector": 0.03, "default": 0.02}
+  },
+  "equity": {
+    "placeholder": true,
+    "note": "Ration card colour and social group are not collected in the current survey. Strata appear once the household profile (CSV) is filled.",
+    "ration_colours": ["white", "blue", "pink", "yellow"],
+    "social_groups": ["general", "obc", "sc", "st"],
+    "age_bands": [[0, 4, "0-4"], [5, 14, "5-14"], [15, 59, "15-59"], [60, 200, "60+"]]
+  },
+  "silver": {
+    "placeholder": true,
+    "older_age": 60,
+    "opportunity_types": ["camp_volunteer", "peer_supporter", "mentor", "paid_work", "training"]
+  },
+  "poshan_feed": {
+    "placeholder": true,
+    "enabled": false,
+    "url": "",
+    "token_env": "OBS_POSHAN_TOKEN",
+    "note": "Disabled poller for monthly Anganwadi summaries from a partner feed (JSON list of the same fields as the CSV)."
+  }
+}
