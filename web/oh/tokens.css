@@ -11,6 +11,7 @@
 .oh{font-family:var(--oh-font);background:var(--oh-bg);color:var(--oh-ink);margin:0;font-variant-numeric:tabular-nums}
 .oh-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--oh-ink);color:#fff;padding:8px 16px}
 .oh-top a,.oh-top button{color:#fff}
+.oh-top .oh-btn{background:transparent;border-color:rgba(255,255,255,.7)}
 .oh-top .oh-title{font-weight:700;font-size:16px}
 .oh-wrap{max-width:1280px;margin:0 auto;padding:var(--oh-gap);display:flex;flex-direction:column;gap:var(--oh-gap)}
 .oh-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
