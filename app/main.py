@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Uploa
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import analytics, config, ids, idsp, models, reports, rules, sources, sync_odk, translate, weather
@@ -179,6 +180,27 @@ def sites(include_test: bool = False, p: Principal = Depends(current_user), db: 
     return [analytics.site_risk(db, db.get(Site, c), fc=fc) for c in codes]
 
 
+def _kl_counts(db: Session, p: Principal, since: date) -> tuple[int, int]:
+    """Water samples and surveyed households from the ward-based household QR work (households with no site).
+
+    These rows carry no site_code, so the site filter above never counts them. Users limited to legacy sites
+    (and no ward assignment) see none; ward-scoped ASHAs see only their wards; everyone else sees all."""
+    from .ext_survey_answers import SurveyState
+    from .onboarding_scope import ward_scope
+    scope = ward_scope(db, p)
+    if scope is None and p.sites is not None:
+        return 0, 0
+    hh_q = db.query(Household.hh_id).filter(Household.site_code.is_(None))
+    if scope is not None:
+        hh_q = hh_q.filter(func.coalesce(Household.current_ward_id, Household.issued_ward_id).in_(scope))
+    hh_ids = hh_q.subquery()
+    samples = db.query(WaterSample).filter(WaterSample.site_code.is_(None), WaterSample.collected_on >= since,
+                                           WaterSample.hh_id.in_(select(hh_ids.c.hh_id))).count()
+    visits = db.query(SurveyState).filter(SurveyState.last_visit_at >= datetime.combine(since, datetime.min.time()),
+                                          SurveyState.hh_id.in_(select(hh_ids.c.hh_id))).count()
+    return samples, visits
+
+
 @app.get("/api/summary")
 def summary(include_test: bool = False, days: int = 7, p: Principal = Depends(current_user),
             db: Session = Depends(get_db)):
@@ -186,6 +208,8 @@ def summary(include_test: bool = False, days: int = 7, p: Principal = Depends(cu
     since = date.today().toordinal() - days
     since = date.fromordinal(since)
     samples = db.query(WaterSample).filter(WaterSample.site_code.in_(codes), WaterSample.collected_on >= since).count()
+    kl_samples, kl_visits = _kl_counts(db, p, since)
+    samples += kl_samples
     lab = (db.query(LabResult).join(WaterSample, WaterSample.sample_id == LabResult.sample_id)
            .filter(WaterSample.site_code.in_(codes), LabResult.method == "nio_lab", LabResult.tested_on >= since).count())
     return {
@@ -198,7 +222,8 @@ def summary(include_test: bool = False, days: int = 7, p: Principal = Depends(cu
             {"source": "Station records", "value": db.query(StationRecord).filter(
                 StationRecord.site_code.in_(codes), StationRecord.collected_on >= since).count(), "what": "screenings"},
             {"source": "Household visits", "value": db.query(HomeVisit).filter(
-                HomeVisit.site_code.in_(codes), HomeVisit.visit_on >= since).count(), "what": "by ASHAs and volunteers"},
+                HomeVisit.site_code.in_(codes), HomeVisit.visit_on >= since).count() + kl_visits,
+             "what": "by ASHAs and volunteers"},
             {"source": "Household reports", "value": db.query(Report).filter(
                 Report.site_code.in_(codes), Report.reported_on >= since).count(), "what": "illness and One Health"},
             {"source": "Advisories", "value": db.query(Advisory).filter(
