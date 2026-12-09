@@ -65,7 +65,8 @@ def test_live_modules_have_a_real_page(client):
     for code in ("H1", "H2", "H3", "H4", "H5", "E2", "X1", "X5", "X8", "X2", "X12"):
         assert client.get(f"/api/oh/preview/{code}").json()["open_href"], code
     assert client.get("/api/oh/preview/E1").json()["open_href"] == "/oh/env"
-    assert client.get("/api/oh/preview/H7").json()["open_href"] is None
+    # Wave 2 (merged alongside) gives H7 its own page; every catalogue module now opens a real page or a preview
+    assert client.get("/api/oh/preview/H7").json()["open_href"] == "/oh/vector"
 
 
 def test_unknown_code_and_auth(client):

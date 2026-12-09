@@ -9,6 +9,7 @@ COPY app app
 COPY web web
 COPY tools tools
 COPY forms forms
+COPY templates templates
 COPY profiles profiles
 # bottle photos from the staff page (OBS_UPLOAD_DIR); mounted as a volume in docker-compose.yml
 RUN mkdir -p /srv/observatory/uploads && chown observatory /srv/observatory/uploads

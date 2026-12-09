@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Upgrade a running Observatory (kcoh.in) to Wave 1 One Health (docs/WAVE1_ONE_HEALTH.md).
+# Upgrade a running Observatory (kcoh.in) to the One Health modules: Wave 1 (docs/WAVE1_ONE_HEALTH.md), Wave 2, Wave 3,
+# the survey and water analysis engine (/analysis) and deployment profiles (default profile kerala-coastal; no .env change).
 # Safe to re-run. Backs up the database first; rolls the code back if the new version does not start.
 # Only NEW tables are added; no existing table or row is changed. Downtime is the app restart (about a minute);
 # phones keep unsent forms and send them later.
@@ -55,11 +56,16 @@ code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/oh)
 [ "$code" = 200 ] || rollback "One Health home /oh not answering (HTTP $code)"
 code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/oh/catalogue)
 [ "$code" = 401 ] || rollback "One Health API not registered (HTTP $code, expected 401 without sign-in)"
+for page in /oh/vector /oh/wildlife /analysis; do        # Wave 2, Wave 3 and the analysis engine pages
+  code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000$page)
+  [ "$code" = 200 ] || rollback "$page not answering (HTTP $code)"
+done
 code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/public/otp/channels)
 [ "$code" = 200 ] || rollback "household QR module stopped answering (HTTP $code)"
 
 say "5. First One Health run (places from partners.json, governance register drafts, signals) and Brain refresh"
 $DC exec -T app python -m tools.jobs onehealth </dev/null || echo "(One Health job reported a problem; the app is running)"
+$DC exec -T app python -m tools.jobs wave2 </dev/null || echo "(Wave 2 job reported a problem; the app is running)"
 $DC exec -T app python -m tools.jobs brain </dev/null || echo "(brain refresh reported a problem; the app is running)"
 
 say "DONE"

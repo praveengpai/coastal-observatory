@@ -24,7 +24,7 @@ os.environ.setdefault("OBS_UPLOAD_DIR", f"{_tmp}/uploads")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import ids, otp, public, sync_odk  # noqa: E402
+from app import config, ids, otp, public, sync_odk  # noqa: E402
 from app.db import Base, SessionLocal, engine, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import (AddonResponse, AuditLog, Camp, CampCasesheet, CasesheetPII, DataIssue, Household,  # noqa: E402
@@ -536,7 +536,7 @@ def test_20_uploads_are_type_checked_and_size_limited(client):
     r = client.post(f"/api/hh/{B}/samples", headers=h, json={"bottle_code": BOT[15], "method": "photo", "photo_b64": jpg})
     assert r.status_code == 200, r.text
     path = q(SampleLink, sample_id=BOT[15])[0].photo_path
-    assert path.endswith(".jpg") and os.path.realpath(path).startswith(os.path.realpath(os.environ["OBS_UPLOAD_DIR"]))
+    assert path.endswith(".jpg") and os.path.realpath(path).startswith(os.path.realpath(config.UPLOAD_DIR))
     r = client.post(f"/api/hh/{B}/samples", headers=h,
                     json={"bottle_code": "../../etc/passwd", "method": "photo", "photo_b64": jpg})
     assert r.status_code == 422
