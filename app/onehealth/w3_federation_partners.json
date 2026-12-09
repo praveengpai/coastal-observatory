@@ -1,0 +1,30 @@
+{
+  "_note": "PLACEHOLDERS. Destinations and candidate LSGIs are not confirmed. LGD codes are blank where unknown: never invent official codes. Connectors are disabled stubs; tokens only from environment variables.",
+  "destinations": {
+    "ihip": {"placeholder": true, "name": "IHIP (Integrated Health Information Platform), IDSP", "name_ml": "IHIP",
+             "note": "IHIP has no open API. Export Form S/P/L style files and enter or upload them through the district surveillance unit.",
+             "connector": {"enabled": false, "url": "", "token_env": "OBS_FED_IHIP_TOKEN"}},
+    "nohm": {"placeholder": true, "name": "ICMR NOHM federated data system", "name_ml": "NOHM",
+             "note": "Endpoint and onboarding terms to be confirmed with ICMR.",
+             "connector": {"enabled": false, "url": "", "token_env": "OBS_FED_NOHM_TOKEN"}},
+    "state": {"placeholder": true, "name": "Kerala One Health Centre / state One Health programme", "name_ml": "കേരള വൺ ഹെൽത്ത് സെന്റർ",
+              "note": "Name of the state platform and its endpoint to be confirmed.",
+              "connector": {"enabled": false, "url": "", "token_env": "OBS_FED_STATE_TOKEN"}}
+  },
+  "target_lsgis": 10,
+  "candidate_lsgis": {
+    "placeholder": true,
+    "items": [
+      {"key": "cand-ekm-01", "district": "Ernakulam", "name": "Coastal panchayat 1, Ernakulam (to be chosen)", "type": "gp", "lgd_code": ""},
+      {"key": "cand-ekm-02", "district": "Ernakulam", "name": "Coastal panchayat 2, Ernakulam (to be chosen)", "type": "gp", "lgd_code": ""},
+      {"key": "cand-ekm-03", "district": "Ernakulam", "name": "Coastal municipality, Ernakulam (to be chosen)", "type": "municipality", "lgd_code": ""},
+      {"key": "cand-alp-01", "district": "Alappuzha", "name": "Coastal panchayat 1, Alappuzha (to be chosen)", "type": "gp", "lgd_code": ""},
+      {"key": "cand-alp-02", "district": "Alappuzha", "name": "Coastal panchayat 2, Alappuzha (to be chosen)", "type": "gp", "lgd_code": ""},
+      {"key": "cand-alp-03", "district": "Alappuzha", "name": "Coastal municipality, Alappuzha (to be chosen)", "type": "municipality", "lgd_code": ""},
+      {"key": "cand-tvm-01", "district": "Thiruvananthapuram", "name": "Coastal panchayat 1, Thiruvananthapuram (to be chosen)", "type": "gp", "lgd_code": ""},
+      {"key": "cand-tvm-02", "district": "Thiruvananthapuram", "name": "Coastal panchayat 2, Thiruvananthapuram (to be chosen)", "type": "gp", "lgd_code": ""},
+      {"key": "cand-tvm-03", "district": "Thiruvananthapuram", "name": "Coastal municipality, Thiruvananthapuram (to be chosen)", "type": "municipality", "lgd_code": ""}
+    ]
+  },
+  "external_evaluator": {"placeholder": true, "name": "External evaluator (to be appointed)", "body": "", "contact_role": "coordinator"}
+}

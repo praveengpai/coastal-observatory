@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wildlife and biodiversity</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body>
+<div id="oh-root" class="oh-wrap">
+  <p id="wl-banner" class="oh-headline" role="status" hidden>Sample data for illustration, not real observations.</p>
+  <div class="oh-filters oh-noprint"><label><span>Sample data</span><input type="checkbox" id="wl-demo"> Show sample data</label></div>
+  <nav class="oh-tabs oh-noprint" id="wl-tabs" role="tablist" aria-label="Wildlife sections">
+    <button type="button" class="oh-btn small" role="tab" data-tab="reports">Mortality and sick animals · ചത്ത/രോഗമുള്ള മൃഗങ്ങൾ</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="strandings">Marine strandings · കടൽജീവി തീരമടിയൽ</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="birds">Migratory birds · ദേശാടനപ്പക്ഷികൾ</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="roosts">Bat roosts · വവ്വാൽ താവളങ്ങൾ</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="habitats">Mangroves and habitats · കണ്ടൽ</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="dwc">Darwin Core export</button>
+  </nav>
+  <p id="wl-headline" class="oh-headline animal">Loading...</p>
+  <div id="wl-cards"></div>
+  <div id="wl-body"></div>
+  <p class="oh-src">No names or phone numbers are stored here. Sites, roosts and agencies marked "To be confirmed" are placeholders.</p>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_w3_wildlife.js"></script>
+</body>
+</html>

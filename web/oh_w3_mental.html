@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mental health after climate events · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <p id="demo-banner" class="oh-src" role="status" hidden><strong>Sample data for illustration, not real observations.</strong></p>
+  <p class="oh-src"><label><input type="checkbox" id="demo"> Show sample data · സാമ്പിൾ ഡാറ്റ കാണിക്കുക</label></p>
+  <p id="headline" class="oh-headline human">Loading...</p>
+  <p class="oh-src" role="note"><strong>If someone may harm themselves, stay with them and call Tele-MANAS 14416 (free, 24 hours).</strong>
+    DMHP contact: <span id="dmhp">to be confirmed</span> <span class="oh-badge tbc">To be confirmed</span></p>
+  <div id="cards"></div>
+  <nav class="oh-noprint" id="tabs">
+    <button type="button" class="oh-btn small" data-tab="summary">Wards · വാർഡുകൾ</button>
+    <button type="button" class="oh-btn small" data-tab="events">Events · സംഭവങ്ങൾ</button>
+    <button type="button" class="oh-btn small" data-tab="screen" id="tab-screen">Screen · സ്ക്രീനിംഗ്</button>
+    <button type="button" class="oh-btn small" data-tab="followup" id="tab-followup">Follow-up · തുടർനടപടി</button>
+  </nav>
+  <div id="body"></div>
+  <p class="oh-src">Sticker codes only: no names or phone numbers. PHQ-4 and PC-PTSD-5 are free-to-use screening tools, not a diagnosis.
+    Malayalam text is machine-assisted, pending validated translation.</p>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/oh_w3_mental.js"></script>
+</body>
+</html>
