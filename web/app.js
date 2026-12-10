@@ -32,6 +32,7 @@
     { href: "/programmes", module: "programmes", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol", "lab"], label: () => "Programmes / പരിപാടികൾ" },
     { href: "/epidemic", module: "epidemic", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol"], label: () => "Epidemic response" },
     { href: "/oh", module: "oh_core", roles: ["admin", "coordinator", "scientist", "doctor", "jphn", "mo", "dso", "medcol", "vet"], label: () => "One Health / ഏകാരോഗ്യം" },
+    { href: "/map", module: "geo_map", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol", "jphn", "asha", "lab", "ward"], label: () => "Risk map" },
     { href: "/analysis", module: "analysis", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"], label: () => "Survey & water analysis" },
     { href: "/queries", module: "queries", roles: ["admin", "coordinator", "mo", "dso", "jphn", "asha", "ward"], label: () => "Queries / ചോദ്യങ്ങൾ" },
   ];
@@ -126,7 +127,8 @@
     const disc = P.languages && P.languages.translation && P.languages.translation.disclaimer;
     const el = document.getElementById("mt-disclaimer");
     if (el) el.textContent = (disc && disc.en) || "";
-    S.noTide = !I18N.module("tide");      // non-coastal deployments: no tide slider or tide-table upload
+    S.noTide = !I18N.module("tide");
+    S.basemap = (P.geography && P.geography.basemap) || null;   // risk-map background tiles (null = none)      // non-coastal deployments: no tide slider or tide-table upload
   }
   const tabOn = (t) => !window.I18N || !TAB_MODULE[t] || I18N.module(TAB_MODULE[t]);
   const linkOn = (l) => !window.I18N || !l.module || I18N.module(l.module);
@@ -267,6 +269,21 @@
       </svg>`;
   }
 
+  // ---------------------------------------------------------------- risk map (web/riskmap.js, docs/RISK_MAP.md)
+  const MAP_ROLES = ["admin", "coordinator", "doctor", "mo", "medcol", "jphn", "asha", "scientist", "dso", "lab", "ward"];
+  const mapOn = () => can(...MAP_ROLES) && (!window.I18N || I18N.module("geo_map"));
+  const SITE_LV = { low: "normal", watch: "watch", high: "alert" };
+  function mountRiskMap(sites) {
+    const host = document.getElementById("riskmap-host");
+    if (!host || !window.RiskMap) return;
+    RiskMap.mount(host, {
+      fetch: (path) => api(path), basemap: S.basemap,
+      params: () => (S.includeTest ? { include_test: "1" } : {}),
+      sites: sites.map((s) => ({ code: s.code, label: s.label, lat: s.lat, lon: s.lon,
+        level: SITE_LV[s.layers[S.layer]] || null, note: LAYER_NOTE[S.layer] })),
+    });
+  }
+
   // ---------------------------------------------------------------- master view
   async function renderMaster(rid) {
     const analyst = can(...ANALYSTS);
@@ -289,11 +306,14 @@
       ${summary.streams.map((s) => `<div class="card"><p class="mut small">${esc(s.source)}</p><p class="num">${esc(s.value)}</p><p class="small" style="margin:0">${esc(s.what)}, ${summary.days} days</p></div>`).join("")}
     </section>
 
+    ${window.RiskMap && mapOn() ? `<section class="card" aria-label="Risk map">
+      <div class="form-row" style="justify-content:space-between"><h2>Risk map · households, wards, illness clusters and water</h2></div>
+      <div id="riskmap-host"></div></section>` : ""}
     <div class="row">
       <section class="card grow" aria-label="Site risk map">
         <div class="form-row" style="justify-content:space-between"><h2>Site risk map</h2>
-          <div class="chips" role="group" aria-label="Map layer">${LAYERS.map(([id, label]) => `<button type="button" class="btn small" data-act="layer" data-id="${id}" aria-pressed="${id === S.layer}">${label}</button>`).join("")}</div></div>
-        ${siteMap(sites)}
+          <div class="chips" role="group" aria-label="Site layer">${LAYERS.map(([id, label]) => `<button type="button" class="btn small" data-act="layer" data-id="${id}" aria-pressed="${id === S.layer}">${label}</button>`).join("")}</div></div>
+        ${window.RiskMap && mapOn() ? `<p class="mut small">Sites are drawn on the risk map above, coloured by the layer chosen here.</p>` : siteMap(sites)}
         <div class="tiles">${sites.map((s) => `<button type="button" class="tile ${lvClass(s.layers[S.layer])}" data-act="site" data-id="${esc(s.code)}" aria-pressed="${s.code === S.site}">
           <span><b>${esc(s.label)}</b><br><small>${esc(s.code)} · ${esc(s.site_type)}</small></span><span class="lv">${lvLabel(s.layers[S.layer])}</span></button>`).join("") || `<p class="empty">No sites yet. An administrator adds them on the Admin tab.</p>`}</div>
         <div class="legend"><span><i class="sw lv-low"></i>Low</span><span><i class="sw lv-watch"></i>Watch</span><span><i class="sw lv-high"></i>High</span><span><i class="sw lv-none"></i>No data</span><span style="margin-left:auto">${esc(LAYER_NOTE[S.layer])}</span></div>
@@ -394,6 +414,7 @@
         ${sites.filter((s) => s.layers.water === "high").slice(0, 3).map((s) => `<div class="signal"><p class="tag">Water · ${esc(s.code)}</p><p>${pct(s.metrics.positivity)} of samples positive in 8 weeks</p></div>`).join("")}
       </section>
     </div>`;
+    mountRiskMap(sites);
     updateScenario();
     if (S.query) runQuery(S.query);
   }

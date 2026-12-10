@@ -105,6 +105,20 @@ async def _with_demo_banner(response):
     return Response(content=body, status_code=response.status_code, headers=headers, media_type=response.media_type)
 
 
+def _tile_origin() -> str:
+    """Origin of the risk-map background tiles (profile geography.basemap.tiles), for the CSP img-src."""
+    url = str(_profile.get("geography.basemap.tiles") or "")
+    m = re.match(r"https://([a-z0-9.{}-]+)/", url, re.I)
+    if not m:
+        return ""
+    host = m.group(1)
+    host = re.sub(r"^\{s\}\.", "*.", host)          # {s}.tile.example.org -> *.tile.example.org
+    return "" if "{" in host else " https://" + host
+
+
+_TILE_SRC = _tile_origin()
+
+
 @app.middleware("http")
 async def audit_and_headers(request: Request, call_next):
     response = await call_next(request)
@@ -115,7 +129,7 @@ async def audit_and_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+        f"default-src 'self'; img-src 'self' data:{_TILE_SRC}; style-src 'self' 'unsafe-inline'; "
         "script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
     if config.ENVIRONMENT == "production":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
