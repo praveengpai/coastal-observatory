@@ -53,6 +53,13 @@ geography:
   admin_code: plain
   household_code: {prefix: HH, example: HH-01-001-001-0001-X}
   top_units_seed: null
+  # Background map under the risk map (/map and the dashboard). Tiles load straight from this server into the
+  # viewer's browser (only the map area is sent, never data). tiles: null = no background map, fully offline.
+  # The tile host is added to the Content-Security-Policy img-src automatically.
+  basemap:
+    tiles: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    attribution: "© OpenStreetMap contributors"
+    max_zoom: 19
 
 roles:
   labels:
