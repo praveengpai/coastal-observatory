@@ -33,6 +33,7 @@
     { href: "/epidemic", module: "epidemic", roles: ["admin", "coordinator", "scientist", "doctor", "asha", "jphn", "mo", "dso", "ward", "medcol"], label: () => "Epidemic response" },
     { href: "/oh", module: "oh_core", roles: ["admin", "coordinator", "scientist", "doctor", "jphn", "mo", "dso", "medcol", "vet"], label: () => "One Health / ഏകാരോഗ്യം" },
     { href: "/map", module: "geo_map", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol", "jphn", "asha", "lab", "ward"], label: () => "Risk map" },
+    { href: "/environment", module: "env_ward", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol", "jphn", "asha", "lab", "ward", "vet"], label: () => "Ward air & environment / വായു, പരിസ്ഥിതി" },
     { href: "/analysis", module: "analysis", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"], label: () => "Survey & water analysis" },
     { href: "/biodiversity", module: "biodiversity", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol", "jphn", "asha", "lab", "ward", "vet", "citizen"], label: () => "Biodiversity register / ജൈവവൈവിധ്യ രജിസ്റ്റർ" },
     { href: "/queries", module: "queries", roles: ["admin", "coordinator", "mo", "dso", "jphn", "asha", "ward"], label: () => "Queries / ചോദ്യങ്ങൾ" },

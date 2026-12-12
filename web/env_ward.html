@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ward air quality and environment · One Health Observatory</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/env_ward.css">
+</head>
+<body class="oh">
+<div id="oh-root" class="oh-wrap">
+  <div class="ew-bar oh-noprint" id="bar">
+    <label>Period<select id="f-days"><option value="30">Last 30 days</option><option value="90" selected>Last 3 months</option><option value="180">Last 6 months</option><option value="365">Last 12 months</option></select></label>
+    <label>Ward<select id="f-ward"><option value="">All wards</option></select></label>
+    <label class="ew-chk"><input type="checkbox" id="f-demo"> Show sample data <span class="oh-ml">സാമ്പിൾ ഡാറ്റ</span></label>
+  </div>
+  <p id="demo-note" class="ew-demo" role="status" hidden>Sample data: invented values for illustration, not real observations. Nothing is saved.</p>
+  <p id="headline" class="oh-headline environment" aria-live="polite">Loading the ward environment dashboard...</p>
+  <div class="oh-tabs" role="tablist" aria-label="Dashboard sections" id="tabs">
+    <button class="oh-btn small" role="tab" data-tab="dash" aria-selected="true">Dashboard</button>
+    <button class="oh-btn small" role="tab" data-tab="sources" aria-selected="false">Data sources: satellite vs field</button>
+    <button class="oh-btn small" role="tab" data-tab="method" aria-selected="false">Method</button>
+  </div>
+
+  <div id="p-dash" role="tabpanel">
+    <div id="cards"></div>
+    <div class="ew-row">
+      <section class="oh-panel ew-mapbox">
+        <div class="ew-head"><h2>Ward map</h2>
+          <label>Colour wards by<select id="f-ind"></select></label></div>
+        <div id="map" class="ew-map" role="img" aria-label="Choropleth map of wards"></div>
+        <div id="map-legend" class="ew-legend"></div>
+        <p class="oh-src">Ward areas are outlines around surveyed houses, not official boundaries. Click a ward to see it below.</p>
+      </section>
+      <section class="oh-panel ew-detail" aria-live="polite">
+        <h2 id="d-title">Ward detail</h2>
+        <div id="d-gauge"></div>
+        <div id="d-bars"></div>
+        <div id="d-score"></div>
+      </section>
+    </div>
+    <section class="oh-panel">
+      <div class="ew-head"><h2 id="ts-title">Daily PM2.5</h2>
+        <label>Pollutant<select id="f-pol"><option value="pm25">PM2.5</option><option value="pm10">PM10</option><option value="no2">NO2</option><option value="aqi">AQI</option></select></label></div>
+      <div id="ts" class="ew-chart"></div>
+      <h3 class="ew-sub">Daily rain (mm), same days</h3>
+      <div id="rain" class="ew-chart"></div>
+    </section>
+    <section class="oh-panel">
+      <h2>Heat calendar: daily AQI category, every ward</h2>
+      <div id="cal" class="ew-chart"></div>
+      <div id="cal-legend" class="ew-legend"></div>
+    </section>
+    <div class="ew-row2">
+      <section class="oh-panel">
+        <h2>Ward comparison: environment score and its parts</h2>
+        <div id="cmp" class="ew-chart"></div>
+        <div id="cmp-legend" class="ew-legend"></div>
+      </section>
+      <section class="oh-panel">
+        <h2>Days in each AQI category, by ward</h2>
+        <div id="cats" class="ew-chart"></div>
+      </section>
+    </div>
+    <section class="oh-panel">
+      <h2>PM2.5 trend in every ward (small multiples, same scale)</h2>
+      <div id="multi" class="ew-multi"></div>
+    </section>
+    <div class="ew-row2">
+      <section class="oh-panel">
+        <h2>Satellite check: aerosol (AOD) against ground PM2.5</h2>
+        <div id="scatter" class="ew-chart"></div>
+        <p class="oh-src" id="scatter-note"></p>
+      </section>
+      <section class="oh-panel">
+        <h2>What satellites add per ward</h2>
+        <div id="rs-table"></div>
+      </section>
+    </div>
+    <section class="oh-panel">
+      <h2>Ward table</h2>
+      <div id="tbl"></div>
+    </section>
+    <div id="tip" class="ew-tip" role="tooltip" hidden></div>
+  </div>
+
+  <div id="p-sources" role="tabpanel" hidden>
+    <section class="oh-panel"><h2>The short answer</h2><div id="src-note"></div></section>
+    <section class="oh-panel"><h2>From satellites (remote sensing)</h2><div id="src-remote"></div></section>
+    <section class="oh-panel"><h2>From public monitoring systems</h2><div id="src-ground"></div></section>
+    <section class="oh-panel"><h2>We must collect in the field</h2><div id="src-field"></div></section>
+    <section class="oh-panel oh-noprint" id="upload-box" hidden><h2>Upload satellite values (CSV)</h2>
+      <p class="oh-src">Columns: <code>ward_id, date, indicator, value, source</code>. Indicators: <span id="ind-list"></span>. One row per ward and day (the ward mean of the satellite pixels).</p>
+      <input type="file" id="up-file" accept=".csv,text/csv"> <button class="oh-btn small" id="up-go" type="button">Upload</button>
+      <p id="up-out" class="oh-src" aria-live="polite"></p></section>
+  </div>
+
+  <div id="p-method" role="tabpanel" hidden>
+    <section class="oh-panel" id="method"></section>
+  </div>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/env_ward.js"></script>
+</body>
+</html>
