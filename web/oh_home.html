@@ -5,12 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One Health · ഏകാരോഗ്യം</title>
 <link rel="stylesheet" href="/static/oh/tokens.css">
+<link rel="stylesheet" href="/static/oh/home.css">
 </head>
 <body class="oh">
-<main id="oh-root" class="oh-wrap">
-  <p id="oh-headline" class="oh-headline" aria-live="polite">Loading the One Health roadmap…</p>
-  <section id="oh-cards" aria-label="Module status counts"></section>
-  <section id="oh-pillars" aria-label="Modules by pillar"></section>
+<main id="oh-root" class="oh-wrap ohh">
+  <section class="ohh-hero" aria-labelledby="oh-headline">
+    <div class="ohh-hero-text">
+      <span class="ohh-eyebrow">One Health roadmap</span>
+      <h1 id="oh-headline" aria-live="polite">Loading the One Health roadmap…</h1>
+      <p id="oh-lede" class="ohh-lede"></p>
+    </div>
+    <div id="oh-ring" class="ohh-ring" aria-label="Module status counts"></div>
+  </section>
+  <section id="oh-cards" class="ohh-pillars" aria-label="Pillars"></section>
+  <div id="oh-toolbar" class="ohh-toolbar oh-noprint"></div>
+  <div id="oh-pillars" class="ohh-modules" aria-label="Modules by pillar"></div>
   <section id="oh-placeholders" aria-label="Partner details to be confirmed"></section>
 </main>
 <script src="/static/auth.js"></script>

@@ -24,5 +24,10 @@
   "nav.queries": "Queries",
   "nav.camp_import": "Camp station import",
   "nav.camp_summary": "Camp summary",
-  "oh.language_toggle": "Language"
+  "oh.language_toggle": "Language",
+  "oh.pillar.human": "Human health",
+  "oh.pillar.animal": "Animal health",
+  "oh.pillar.environment": "Environmental health",
+  "oh.pillar.onehealth": "One Health tools",
+  "oh.home.title": "One Health"
 }
