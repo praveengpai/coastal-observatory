@@ -63,7 +63,7 @@
         "<p>Assigned to: <b>" + esc(c.assigned_to || "nobody yet") + '</b> <button type="button" class="oh-btn small" id="d-claim">Take this</button>' +
         (meta.me.manager ? ' <select id="d-who"><option value="">Assign to...</option>' + experts.map(function (e) { return '<option value="' + esc(e.username) + '">' + esc(e.full_name || e.username) + "</option>"; }).join("") + "</select>" : "") + "</p></div>" +
         '<div class="oh-panel"><h2>Pictures and documents</h2>' + pics(c.media, open && c.can_decide) + "</div></div>" +
-        (target ? '<div class="oh-panel"><h2>About the register entry</h2><p><a href="/biodiversity#sp/' + target.id + '" target="_blank" rel="noopener">' + esc(target.common_name_en || "") + ' <span class="bdr-sci">' + esc(target.scientific_name) + "</span></a> (entry " + target.id + ", version " + target.version + ")</p></div>" : "") +
+        (target ? '<div class="oh-panel"><h2>About the register entry</h2><p><a href="' + BDR.page("/biodiversity") + '#sp/' + target.id + '" target="_blank" rel="noopener">' + esc(target.common_name_en || "") + ' <span class="bdr-sci">' + esc(target.scientific_name) + "</span></a> (entry " + target.id + ", version " + target.version + ")</p></div>" : "") +
         '<div class="oh-panel"><h2>What the contributor proposed</h2>' + proposed(sp, rc, pl.message) + "</div>";
       if (open && c.can_decide) {
         h += '<div class="oh-panel bdr-form"><h2>Your decision</h2>';
@@ -79,7 +79,7 @@
         if (c.suggestions.length) h += '<h2>Similar entries already in the register</h2><div class="bdr-grid">' + c.suggestions.map(function (x) { return BDR.card(x, '<span class="bdr-chip">No. ' + x.id + "</span>"); }).join("") + "</div>";
         h += "</div>";
       } else if (c.result_species_id) {
-        h += '<div class="oh-panel"><p>Result: <a href="/biodiversity#sp/' + c.result_species_id + '" target="_blank" rel="noopener">entry ' + c.result_species_id + "</a>" + (c.decision_note ? " · " + esc(c.decision_note) : "") + "</p></div>";
+        h += '<div class="oh-panel"><p>Result: <a href="' + BDR.page("/biodiversity") + '#sp/' + c.result_species_id + '" target="_blank" rel="noopener">entry ' + c.result_species_id + "</a>" + (c.decision_note ? " · " + esc(c.decision_note) : "") + "</p></div>";
       }
       h += '<div class="oh-panel"><h2>History of this contribution</h2><div id="d-hist"></div></div>';
       body.innerHTML = h;
@@ -138,7 +138,7 @@
     }
     $("g-go").addEventListener("click", load);
     $("g-dwc").addEventListener("click", function () {
-      fetch("/api/bdr/darwincore.csv", { headers: { Authorization: "Bearer " + sessionStorage.getItem("obs_token") } }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); })
+      fetch(BDR.u("/api/bdr/darwincore.csv"), { headers: { Authorization: "Bearer " + sessionStorage.getItem("obs_token") } }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); })
         .then(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "biodiversity_register_darwincore.csv"; a.click(); }).catch(function (e) { msg("g-msg", e.message); });
     });
     load();
@@ -153,7 +153,7 @@
           '<div class="oh-form">' + BDR.recordBlock("rr" + x.id + "-", x, true) + BDR.inp("rr" + x.id + "-reason", "Reason for the change (required)", "", 'maxlength="300"') + "</div>" +
           '<p class="bdr-row"><button type="button" class="oh-btn primary" data-rsave="' + x.id + '" data-v="' + x.version + '">Save record</button>' + (x.status === "active" ? '<button type="button" class="oh-btn" data-rret="' + x.id + '">Retire record</button>' : "") + '</p><p id="rr' + x.id + '-msg"></p></details>';
       }).join("");
-      body.innerHTML = '<p><a href="#register">Back to the register</a> · <a href="/biodiversity#sp/' + s.id + '" target="_blank" rel="noopener">Public view</a></p>' +
+      body.innerHTML = '<p><a href="#register">Back to the register</a> · <a href="' + BDR.page("/biodiversity") + '#sp/' + s.id + '" target="_blank" rel="noopener">Public view</a></p>' +
         '<div class="oh-panel bdr-form"><h2>Entry</h2>' + pics(d.media, false) + '<div class="oh-form">' + BDR.speciesBlock("e-", s, true) + BDR.inp("e-reason", "Reason for the change (required)", "", 'maxlength="300"') +
         '</div><p><button type="button" class="oh-btn primary" id="e-save">Save entry</button> <span id="e-msg" role="status"></span></p></div>' +
         '<h2>Records and specimens</h2>' + (recs || "<p class='oh-ml'>No records.</p>") +
@@ -283,8 +283,9 @@
     return queue();
   }
 
-  OH.boot({ title: "Biodiversity register: expert desk", title_ml: "ജൈവവൈവിധ്യ രജിസ്റ്റർ: വിദഗ്ധ ഡെസ്ക്", pillar: "environment", filters: false, onReady: function (u) {
+  function start(u) {
     me = u; body = $("rv-body");
+    if (BDR.demo()) $("rv-public").href = "/biodiversity?demo=1";
     BDR.boot().then(function (m) {
       meta = m;
       if (!m.me.expert && !m.me.manager) { head("This desk is for assigned experts. Ask the observatory coordinator to assign you."); body.innerHTML = ""; return; }
@@ -294,5 +295,18 @@
         route();
       });
     }).catch(fail);
-  } });
+  }
+  if (BDR.demo()) {
+    /* Demo expert desk: no account needed, read-only. Everything is sample data. */
+    document.body.classList.add("oh");
+    var top = document.createElement("header"); top.className = "bdr-top";
+    top.innerHTML = '<h1>Biodiversity register: expert desk (demo)</h1><span><a href="/biodiversity?demo=1">Demo library</a></span>';
+    var root = $("oh-root"); root.parentNode.insertBefore(top, root);
+    var ban = document.createElement("div"); ban.className = "bdr-demo"; ban.setAttribute("role", "note");
+    ban.innerHTML = "<b>Demo expert desk</b> · This is how an assigned expert reviews contributions, edits the register and sees the full change history. Sample data only: approving, editing and uploading are switched off here, and those buttons will say so.";
+    root.insertBefore(ban, root.firstChild);
+    start({ username: "demo.viewer", role: "admin" });
+  } else {
+    OH.boot({ title: "Biodiversity register: expert desk", title_ml: "ജൈവവൈവിധ്യ രജിസ്റ്റർ: വിദഗ്ധ ഡെസ്ക്", pillar: "environment", filters: false, onReady: start });
+  }
 })();

@@ -1,4 +1,4 @@
-"""The 46 master-plan modules (master plan section 4; design brief badges).
+"""The 47 modules: the 46 of the master plan plus E11, the Digital Biodiversity Register (added 12 Dec 2026) (master plan section 4; design brief badges).
 
 status: live | pilot | wave1 (in build) | wave2 | wave3. `href` is filled in for modules that have a page.
 Wave 1 modules built on branch wave1-one-health carry their page; flip status to "pilot" or "live" here as
@@ -39,6 +39,7 @@ MODULES = [
     {"code": "E8", "pillar": "environment", "title": "Recreational and bathing water", "status": "wave1", "wave": 1, "href": None},
     {"code": "E9", "pillar": "environment", "title": "Seafood and food safety", "status": "wave1", "wave": 1, "href": None},
     {"code": "E10", "pillar": "environment", "title": "Pollution and land use", "status": "wave3", "wave": 3, "href": None},
+    {"code": "E11", "pillar": "environment", "title": "Digital biodiversity register", "status": "pilot", "wave": 1, "href": None},
     {"code": "X1", "pillar": "onehealth", "title": "Brain", "status": "live", "wave": 1, "href": None},
     {"code": "X2", "pillar": "onehealth", "title": "Brain extension: household-to-coast graph", "status": "wave1", "wave": 1, "href": None},
     {"code": "X3", "pillar": "onehealth", "title": "One Health Event Desk", "status": "wave1", "wave": 1, "href": None},

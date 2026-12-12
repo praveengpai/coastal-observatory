@@ -15,7 +15,37 @@ Module key: `biodiversity` (profile `modules.biodiversity`). Files: `app/ext_bio
 | `/biodiversity` | everyone (no sign-in when `public_library` is on) | Library (search by common, local or scientific name; filter by group and area), entry pages with pictures, scanned sheets, records, contributors and history; **Is this in my area?**; **Contribute**; **Acknowledgements**; **Track my contribution** (with a printable certificate once accepted) |
 | `/biodiversity/review` | assigned experts; admin and coordinator | Expert desk: contributions to review, the main register (edit, add records, upload herbarium sheets and scans, retire or merge synonyms), add entries directly, areas and experts, full change history, Darwin Core export |
 
-The dashboard has a "Biodiversity register" link for staff roles.
+The dashboard has a "Biodiversity register" link for staff roles, and the One Health home (`/oh`) lists it as module
+**E11, Digital biodiversity register** in the Environmental health pillar.
+
+## Demo register (`/biodiversity/demo`)
+
+A separate register filled with realistic sample data, for panchayats (LSGIs), Biodiversity Management Committees,
+schools and funders to see how it works before starting their own. Anyone can open it; nothing can be saved.
+
+- 44 species of coastal Edavanakkad (mangroves, dune plants, mosquitoes, dragonflies, butterflies, crabs, clams,
+  fish, frogs, snakes, birds, bats, rats, otters), in 7 demo areas: the panchayat, two wards, two schools, a
+  mangrove patch and the beach.
+- The panchayat's earlier paper register digitised as literature records, herbarium sheets with accession numbers,
+  31 accepted contributions from students, a teacher, a birdwatcher, a fisher, the ward ASHA and a field team, one
+  question to a student, one blurred photo not accepted, one duplicate, one synonym merged, and 3 contributions
+  still waiting, so the expert desk (`/biodiversity/review?demo=1`, no account needed) has a real queue.
+- Tracking codes to try: `DEMOANU2026` (accepted, with certificate), `DEMOASK2026` (expert asked a question),
+  `DEMOWAIT2026` (waiting).
+- It is built by the same code as the real register (contributions, expert decisions, merges), so its change
+  history is genuine. It lives in a temporary SQLite file and picture folder per app process and is rebuilt on
+  restart; the real database and uploads are never touched. All people, schools and experts are invented, and the
+  pictures are drawn illustrations, not photographs.
+
+## One Health
+
+The register is part of the One Health picture: the same mosquitoes, rats, bats, snails and algae that schools
+record are the ones the health modules watch. `app/biodiversity/onehealth.py` lists species of health relevance by
+scientific name (vectors, mosquito breeding plants, larvivorous fish, Nipah and leptospirosis reservoirs, harmful
+blooms, invasive snails, venomous snakes, shellfish and prawns checked for Vibrio, sentinel birds, medicinal plants,
+mangroves). Each such entry shows a "One Health relevance" panel and links to the module that follows it up
+(`/oh/vector`, `/oh/zoo`, `/oh/wildlife`, `/oh/env`, `/oh/pilots`, `/oh/pollution`) when that module is switched on
+in the profile. The library has a "One Health relevant only" filter. Experts can propose additions to the list.
 
 ## How a contribution flows
 

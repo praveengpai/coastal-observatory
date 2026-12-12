@@ -1,4 +1,4 @@
-"""Module preview system: 46 specs, APIs, page (docs/WAVE3_BRIEF.md)."""
+"""Module preview system: 47 specs, APIs, page (docs/WAVE3_BRIEF.md)."""
 import os
 import tempfile
 
@@ -32,8 +32,8 @@ def client():
     return c
 
 
-def test_46_codes_have_complete_specs():
-    assert len(CODES) == 46 and set(CODES) == set(previews.SPECS)
+def test_47_codes_have_complete_specs():
+    assert len(CODES) == 47 and set(CODES) == set(previews.SPECS)
     for code, s in previews.SPECS.items():
         assert s["code"] == code and len(s["purpose"]) > 80, code
         assert s["users"] and s["standards"] and s["done_when"] and s["wave_label"], code

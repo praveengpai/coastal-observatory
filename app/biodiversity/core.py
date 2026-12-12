@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from .. import profile as P
+from . import onehealth as OHL
 from .tables import BdrArea, BdrAudit, BdrContribution, BdrExpert, BdrMedia, BdrRecord, BdrSpecies
 
 # ------------------------------------------------------------------ vocabularies (keys are stored; labels are shown)
@@ -269,14 +270,14 @@ def _folder() -> Path:
 
 def save_media(db: Session, *, b64: str, kind: str, owner_type: str, owner_id: int, caption: str | None,
                credit_: str | None, licence: str, uploaded_by: str | None, status: str,
-               contribution_id: int | None = None) -> BdrMedia:
+               contribution_id: int | None = None, folder: Path | None = None) -> BdrMedia:
     from ..households import image_kind
     raw = _decode(b64)
     if kind not in MEDIA_KINDS:
         raise HTTPException(422, "Unknown media kind.")
     if licence not in LICENCES:
         raise HTTPException(422, "Unknown licence.")
-    folder, stem = _folder(), uuid.uuid4().hex
+    folder, stem = folder or _folder(), uuid.uuid4().hex
     if raw[:5] == b"%PDF-":
         if len(raw) > PDF_MAX:
             raise HTTPException(413, "The PDF is larger than 15 MB.")
@@ -340,7 +341,8 @@ def species_dict(s: BdrSpecies, full: bool) -> dict:
          "description_ml": s.description_ml, "sensitive": s.sensitive, "status": s.status, "version": s.version,
          "updated_at": s.updated_at.isoformat(timespec="seconds") if s.updated_at else None,
          "uses_restricted": s.uses_restricted,
-         "uses_en": s.uses_en if (full or not s.uses_restricted) else None}
+         "uses_en": s.uses_en if (full or not s.uses_restricted) else None,
+         "one_health": OHL.link(s.scientific_name)}
     return d
 
 
@@ -360,8 +362,10 @@ def record_dict(r: BdrRecord, s: BdrSpecies | None, full: bool) -> dict:
 
 
 def search(db: Session, q: str | None, group: str | None, area: str | None, include_retired: bool = False,
-           limit: int = 60, offset: int = 0) -> tuple[list[BdrSpecies], int]:
+           limit: int = 60, offset: int = 0, one_health: bool = False) -> tuple[list[BdrSpecies], int]:
     qs = db.query(BdrSpecies)
+    if one_health:
+        qs = qs.filter(or_(*(BdrSpecies.scientific_name.ilike(f"{n}%") for n in OHL.names())))
     if not include_retired:
         qs = qs.filter(BdrSpecies.status == "active")
     gs = groups_in(group)

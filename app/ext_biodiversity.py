@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -31,32 +31,56 @@ from .biodiversity import core as B
 from .biodiversity.tables import (BdrArea, BdrAudit, BdrContribution, BdrExpert, BdrMedia,  # noqa: F401
                                   BdrRecord, BdrSpecies)
 from .brain.engine import looks_personal
-from .db import get_db
+from .db import SessionLocal, get_db
 from .security import Principal, current_user
 
 router = APIRouter(tags=["biodiversity-register"])
+from .onehealth import catalogue as _catalogue  # noqa: E402
+_catalogue.set_href("E11", "/biodiversity")
 WEB = Path(__file__).resolve().parent.parent / "web"
 EXPORT = ("admin", "coordinator", "scientist", "vet", "dso", "mo", "doctor", "lab", "medcol")
 
 
-# ------------------------------------------------------------------ who is asking
+# ------------------------------------------------------------------ demo register and who is asking
+def _is_demo(request: Request) -> bool:
+    return request.query_params.get("demo") == "1"
+
+
+def _db(request: Request):
+    """The real register, or (?demo=1) the read-only demo register (app/biodiversity/demo.py)."""
+    if _is_demo(request):
+        if request.method != "GET":
+            raise HTTPException(403, "This is the demo register: nothing can be saved here. Open the real register to contribute.")
+        from .biodiversity import demo
+        db = demo.session()
+    else:
+        db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
 def _optional_user(request: Request, db: Session = Depends(get_db)) -> Principal | None:
-    if not request.headers.get("authorization", "").lower().startswith("bearer "):
-        return None
+    if _is_demo(request) or not request.headers.get("authorization", "").lower().startswith("bearer "):
+        return None                       # the demo library is always shown as the public sees it
     try:
         return current_user(request, db)
     except HTTPException:
         return None
 
 
-def _signed_in(p: Principal | None = Depends(_optional_user)) -> Principal:
+def _signed_in(request: Request, p: Principal | None = Depends(_optional_user)) -> Principal:
+    if _is_demo(request):                 # the demo expert desk can be opened without an account (read-only)
+        from .biodiversity import demo
+        return demo.VIEWER
     if p is None:
         raise HTTPException(401, "Not signed in.")
     return p
 
 
-def _viewer(p: Principal | None = Depends(_optional_user)) -> Principal | None:
-    if p is None and not B.public_library():
+def _viewer(request: Request, p: Principal | None = Depends(_optional_user)) -> Principal | None:
+    if p is None and not B.public_library() and not _is_demo(request):
         raise HTTPException(401, "Sign in to open the biodiversity register.")
     return p
 
@@ -80,6 +104,11 @@ def _expert_or_manager(db: Session, p: Principal) -> None:
     raise HTTPException(403, "Only assigned experts can open the expert desk.")
 
 
+def _demo_codes():
+    from .biodiversity.demo import TRACK_EXAMPLES
+    return TRACK_EXAMPLES
+
+
 def _clean(*vals):
     for v in vals:
         if v and looks_personal(str(v)):
@@ -92,6 +121,11 @@ def page():
     return FileResponse(WEB / "bdr.html", headers={"Cache-Control": "no-store"})
 
 
+@router.get("/biodiversity/demo", include_in_schema=False)
+def demo_page():
+    return RedirectResponse("/biodiversity?demo=1", status_code=307)
+
+
 @router.get("/biodiversity/review", include_in_schema=False)
 def review_page():
     return FileResponse(WEB / "bdr_review.html", headers={"Cache-Control": "no-store"})
@@ -99,8 +133,10 @@ def review_page():
 
 # ------------------------------------------------------------------ public reading
 @router.get("/api/bdr/meta", dependencies=[Depends(_limited("read"))])
-def meta(p: Principal | None = Depends(_viewer), db: Session = Depends(get_db)):
-    B.ensure_areas(db)
+def meta(request: Request, p: Principal | None = Depends(_viewer), db: Session = Depends(_db)):
+    demo = _is_demo(request)
+    if not demo:
+        B.ensure_areas(db)
     areas = db.query(BdrArea).filter_by(active=True).order_by(BdrArea.kind, BdrArea.name_en).all()
     e = B.expert_row(db, p.username) if p else None
     return {"groups": B.GROUPS, "categories": [{"key": k, "en": v[0], "ml": v[1]} for k, v in B.CATEGORIES.items()],
@@ -108,12 +144,13 @@ def meta(p: Principal | None = Depends(_viewer), db: Session = Depends(get_db)):
             "media_kinds": B.MEDIA_KINDS, "licences": B.LICENCES, "area_kinds": B.AREA_KINDS,
             "contributor_kinds": B.CONTRIBUTOR_KINDS, "areas": [B.area_dict(a) for a in areas],
             "public_library": B.public_library(), "public_contributions": B.public_contributions(),
-            "me": {"signed_in": p is not None, "role": p.role if p else None, "expert": bool(e or (p and p.role == "admin")),
-                   "manager": bool(p and p.role in B.MANAGERS)}}
+            "me": {"signed_in": p is not None, "role": p.role if p else None, "expert": bool(demo or e or (p and p.role == "admin")),
+                   "manager": bool(demo or (p and p.role in B.MANAGERS))},
+            "demo": demo, "demo_tracking_codes": sorted(_demo_codes()) if demo else []}
 
 
 @router.get("/api/bdr/stats", dependencies=[Depends(_limited("read"))])
-def stats(area: str | None = None, p: Principal | None = Depends(_viewer), db: Session = Depends(get_db)):
+def stats(area: str | None = None, p: Principal | None = Depends(_viewer), db: Session = Depends(_db)):
     a = B.area_or_422(db, area, required=False)
     rows, total = B.search(db, None, None, a.code if a else None, limit=100000)
     by_cat: dict[str, int] = {}
@@ -128,24 +165,25 @@ def stats(area: str | None = None, p: Principal | None = Depends(_viewer), db: S
                     if c.contributor_name}
     recent = (db.query(BdrSpecies).filter(BdrSpecies.status == "active").order_by(BdrSpecies.created_at.desc())
               .limit(6).all())
-    return {"species": total, "records": rq.scalar() or 0, "contributors": len(contributors), "by_category": by_cat,
+    oh = sum(1 for s_ in rows if B.OHL.link(s_.scientific_name))
+    return {"species": total, "one_health": oh, "records": rq.scalar() or 0, "contributors": len(contributors), "by_category": by_cat,
             "open_contributions": db.query(func.count(BdrContribution.id)).filter(BdrContribution.status.in_(B.OPEN)).scalar(),
             "recent": B.cards(db, recent)}
 
 
 @router.get("/api/bdr/species", dependencies=[Depends(_limited("read"))])
 def species_list(q: str | None = Query(None, max_length=80), group: str | None = None, area: str | None = None,
-                 page: int = Query(1, ge=1, le=1000), retired: int = 0, p: Principal | None = Depends(_viewer),
-                 db: Session = Depends(get_db)):
+                 page: int = Query(1, ge=1, le=1000), retired: int = 0, one_health: int = 0,
+                 p: Principal | None = Depends(_viewer), db: Session = Depends(_db)):
     a = B.area_or_422(db, area, required=False)
     full = bool(p and B.can_review(db, p, None, None))
     rows, total = B.search(db, q, group, a.code if a else None, include_retired=bool(retired) and full,
-                           limit=48, offset=(page - 1) * 48)
+                           limit=48, offset=(page - 1) * 48, one_health=bool(one_health))
     return {"total": total, "page": page, "pages": max(1, -(-total // 48)), "rows": B.cards(db, rows, full)}
 
 
 @router.get("/api/bdr/species/{sid}", dependencies=[Depends(_limited("read"))])
-def species_detail(sid: int, p: Principal | None = Depends(_viewer), db: Session = Depends(get_db)):
+def species_detail(sid: int, p: Principal | None = Depends(_viewer), db: Session = Depends(_db)):
     s = db.get(BdrSpecies, sid)
     full = bool(p and B.can_review(db, p, s.taxon_group if s else None, None))
     if s is None or (s.status != "active" and not full):
@@ -167,14 +205,14 @@ def species_detail(sid: int, p: Principal | None = Depends(_viewer), db: Session
 
 
 @router.get("/api/bdr/media/{mid}")
-def media_file(mid: int, thumb: int = 0, p: Principal | None = Depends(_optional_user),
-               db: Session = Depends(get_db)):
+def media_file(request: Request, mid: int, thumb: int = 0, p: Principal | None = Depends(_optional_user),
+               db: Session = Depends(_db)):
     m = db.get(BdrMedia, mid)
     if m is None or m.status == "removed":
         raise HTTPException(404, "No such file.")
-    if m.status != "active" and not (p and B.can_review(db, p, None, None)):
+    if m.status != "active" and not _is_demo(request) and not (p and B.can_review(db, p, None, None)):
         raise HTTPException(404, "No such file.")
-    if m.status == "active" and p is None and not B.public_library():
+    if m.status == "active" and p is None and not B.public_library() and not _is_demo(request):
         raise HTTPException(401, "Sign in to open the biodiversity register.")
     path = Path((m.thumb_path if thumb and m.thumb_path else m.path) or "")
     if not path.is_file():
@@ -188,7 +226,7 @@ def media_file(mid: int, thumb: int = 0, p: Principal | None = Depends(_optional
 
 @router.get("/api/bdr/lookup", dependencies=[Depends(_limited("lookup"))])
 def lookup(area: str, q: str | None = Query(None, max_length=80), group: str | None = None,
-           p: Principal | None = Depends(_viewer), db: Session = Depends(get_db)):
+           p: Principal | None = Depends(_viewer), db: Session = Depends(_db)):
     """'Is this in my area?' Manual matching: name search plus a gallery of what is recorded in the area for the
     chosen group, so the person can compare their photo by eye. Nothing is stored."""
     a = B.area_or_422(db, area)
@@ -203,7 +241,7 @@ def lookup(area: str, q: str | None = Query(None, max_length=80), group: str | N
 
 
 @router.get("/api/bdr/acknowledgements", dependencies=[Depends(_limited("read"))])
-def acknowledgements(area: str | None = None, p: Principal | None = Depends(_viewer), db: Session = Depends(get_db)):
+def acknowledgements(area: str | None = None, p: Principal | None = Depends(_viewer), db: Session = Depends(_db)):
     q = db.query(BdrContribution).filter(BdrContribution.status == "approved", BdrContribution.acknowledge.is_(True))
     if area:
         q = q.filter(BdrContribution.area_code == B.area_or_422(db, area).code)
@@ -294,7 +332,7 @@ def _sp_fields(m: BaseModel | None) -> dict:
 
 
 @router.post("/api/bdr/contributions", dependencies=[Depends(_limited("write"))])
-def contribute(b: ContributionIn, p: Principal | None = Depends(_optional_user), db: Session = Depends(get_db)):
+def contribute(b: ContributionIn, p: Principal | None = Depends(_optional_user), db: Session = Depends(_db)):
     if p is None and not B.public_contributions():
         raise HTTPException(401, "Sign in to contribute to the biodiversity register.")
     if not b.agree:
@@ -365,7 +403,7 @@ def _by_token(db: Session, token: str) -> BdrContribution:
 
 
 @router.get("/api/bdr/track/{token}", dependencies=[Depends(_limited("lookup"))])
-def track(token: str, db: Session = Depends(get_db)):
+def track(token: str, db: Session = Depends(_db)):
     c = _by_token(db, token)
     d = B.contribution_dict(db, c, full=False)
     s = db.get(BdrSpecies, c.result_species_id or c.species_id or 0)
@@ -383,7 +421,7 @@ class ReplyIn(BaseModel):
 
 
 @router.post("/api/bdr/track/{token}/reply", dependencies=[Depends(_limited("write"))])
-def reply(token: str, b: ReplyIn, db: Session = Depends(get_db)):
+def reply(token: str, b: ReplyIn, db: Session = Depends(_db)):
     c = _by_token(db, token)
     if c.status not in B.OPEN:
         raise HTTPException(409, "This contribution has already been decided.")
@@ -401,7 +439,7 @@ def reply(token: str, b: ReplyIn, db: Session = Depends(get_db)):
 
 # ------------------------------------------------------------------ expert desk
 @router.get("/api/bdr/review/queue")
-def queue(status: str = "open", mine: int = 0, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def queue(status: str = "open", mine: int = 0, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     _expert_or_manager(db, p)
     q = db.query(BdrContribution)
     q = q.filter(BdrContribution.status.in_(B.OPEN)) if status == "open" else q.filter(BdrContribution.status == status)
@@ -435,7 +473,7 @@ def _contribution(db: Session, cid: int, p: Principal) -> BdrContribution:
 
 
 @router.get("/api/bdr/review/contributions/{cid}")
-def review_one(cid: int, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def review_one(cid: int, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     c = _contribution(db, cid, p)
     d = B.contribution_dict(db, c, full=True)
     s = db.get(BdrSpecies, c.species_id or 0)
@@ -453,7 +491,7 @@ class ClaimIn(BaseModel):
 
 
 @router.post("/api/bdr/review/contributions/{cid}/claim")
-def claim(cid: int, b: ClaimIn | None = None, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def claim(cid: int, b: ClaimIn | None = None, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     c = _contribution(db, cid, p)
     who = (b.username if b and b.username else None) or p.username
     if who != p.username and p.role not in B.MANAGERS:
@@ -489,7 +527,7 @@ class DecideIn(BaseModel):
 
 
 @router.post("/api/bdr/review/contributions/{cid}/decide")
-def decide(cid: int, b: DecideIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def decide(cid: int, b: DecideIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     c = _contribution(db, cid, p)
     sp = _sp_fields(b.species)
     group = sp.get("taxon_group") or c.taxon_group
@@ -515,7 +553,7 @@ class NewSpeciesIn(BaseModel):
 
 
 @router.post("/api/bdr/register/species")
-def add_species(b: NewSpeciesIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def add_species(b: NewSpeciesIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     sp = _sp_fields(b.species)
     B.require_expert(db, p, sp.get("taxon_group"), b.area_code)
     s = B.create_species(db, sp, p, _src(p), None, b.reason)
@@ -535,7 +573,7 @@ class EditIn(BaseModel):
 
 
 @router.patch("/api/bdr/register/species/{sid}")
-def edit_species(sid: int, b: EditIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def edit_species(sid: int, b: EditIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     s = db.get(BdrSpecies, sid)
     if s is None:
         raise HTTPException(404, "No such entry.")
@@ -556,7 +594,7 @@ class RetireIn(BaseModel):
 
 
 @router.post("/api/bdr/register/species/{sid}/retire")
-def retire_species(sid: int, b: RetireIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def retire_species(sid: int, b: RetireIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     s = db.get(BdrSpecies, sid)
     if s is None or s.status != "active":
         raise HTTPException(404, "No such active entry.")
@@ -584,7 +622,7 @@ class NewRecordIn(BaseModel):
 
 
 @router.post("/api/bdr/register/records")
-def add_record(b: NewRecordIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def add_record(b: NewRecordIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     s = db.get(BdrSpecies, b.species_id)
     if s is None or s.status != "active":
         raise HTTPException(422, "Unknown register entry.")
@@ -596,7 +634,7 @@ def add_record(b: NewRecordIn, p: Principal = Depends(_signed_in), db: Session =
 
 
 @router.patch("/api/bdr/register/records/{rid}")
-def edit_record(rid: int, b: EditIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def edit_record(rid: int, b: EditIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     r = db.get(BdrRecord, rid)
     if r is None:
         raise HTTPException(404, "No such record.")
@@ -610,7 +648,7 @@ def edit_record(rid: int, b: EditIn, p: Principal = Depends(_signed_in), db: Ses
 
 
 @router.post("/api/bdr/register/records/{rid}/retire")
-def retire_record(rid: int, b: RetireIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def retire_record(rid: int, b: RetireIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     r = db.get(BdrRecord, rid)
     if r is None or r.status != "active":
         raise HTTPException(404, "No such active record.")
@@ -630,7 +668,7 @@ class ExpertMediaIn(MediaIn):
 
 
 @router.post("/api/bdr/register/media")
-def add_media(b: ExpertMediaIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def add_media(b: ExpertMediaIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     """Experts and staff digitising the collection: scanned herbarium sheets, field notebooks, photos."""
     owner = db.get(BdrSpecies if b.owner_type == "species" else BdrRecord, b.owner_id)
     if owner is None:
@@ -650,7 +688,7 @@ class RemoveIn(BaseModel):
 
 
 @router.delete("/api/bdr/register/media/{mid}")
-def remove_media(mid: int, b: RemoveIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def remove_media(mid: int, b: RemoveIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     m = db.get(BdrMedia, mid)
     if m is None or m.status == "removed":
         raise HTTPException(404, "No such file.")
@@ -667,7 +705,7 @@ def remove_media(mid: int, b: RemoveIn, p: Principal = Depends(_signed_in), db: 
 
 @router.get("/api/bdr/audit")
 def audit_log(entity: str | None = None, entity_id: int | None = None, contribution_id: int | None = None,
-              limit: int = Query(200, ge=1, le=2000), p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+              limit: int = Query(200, ge=1, le=2000), p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     _expert_or_manager(db, p)
     q = db.query(BdrAudit)
     if entity:
@@ -684,7 +722,7 @@ def audit_log(entity: str | None = None, entity_id: int | None = None, contribut
 
 
 @router.get("/api/bdr/darwincore.csv")
-def darwincore(p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def darwincore(p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     if p.role not in EXPORT and not B.expert_row(db, p.username):
         raise HTTPException(403, "Your role cannot download the register.")
     return Response(B.dwc_csv(db), media_type="text/csv",
@@ -693,7 +731,7 @@ def darwincore(p: Principal = Depends(_signed_in), db: Session = Depends(get_db)
 
 # ------------------------------------------------------------------ managers: areas and experts
 @router.get("/api/bdr/areas")
-def list_areas(p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def list_areas(p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     _expert_or_manager(db, p)
     B.ensure_areas(db)
     return {"rows": [B.area_dict(a) for a in db.query(BdrArea).order_by(BdrArea.code).all()]}
@@ -710,7 +748,7 @@ class AreaIn(BaseModel):
 
 
 @router.post("/api/bdr/areas")
-def save_area(b: AreaIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def save_area(b: AreaIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db)):
     if p.role not in B.MANAGERS:
         raise HTTPException(403, "Only an admin or coordinator can add areas.")
     _clean(b.name_en, b.notes)
@@ -734,13 +772,14 @@ def save_area(b: AreaIn, p: Principal = Depends(_signed_in), db: Session = Depen
 
 
 @router.get("/api/bdr/experts")
-def list_experts(p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def list_experts(request: Request, p: Principal = Depends(_signed_in), db: Session = Depends(_db),
+                 users: Session = Depends(get_db)):
     _expert_or_manager(db, p)
     from .models import User
     out = []
     for e in db.query(BdrExpert).order_by(BdrExpert.username).all():
-        u = db.get(User, e.username)
-        out.append({"username": e.username, "full_name": u.full_name if u else None, "role": u.role if u else None,
+        u = None if _is_demo(request) else users.get(User, e.username)
+        out.append({"username": e.username, "full_name": u.full_name if u else e.display_title, "role": u.role if u else None,
                     "display_title": e.display_title, "groups": e.groups, "areas": e.areas, "active": e.active,
                     "assigned_by": e.assigned_by, "assigned_at": e.assigned_at.isoformat(timespec="minutes")})
     return {"rows": out}
@@ -755,11 +794,12 @@ class ExpertIn(BaseModel):
 
 
 @router.post("/api/bdr/experts")
-def save_expert(b: ExpertIn, p: Principal = Depends(_signed_in), db: Session = Depends(get_db)):
+def save_expert(b: ExpertIn, p: Principal = Depends(_signed_in), db: Session = Depends(_db),
+                users: Session = Depends(get_db)):
     if p.role not in B.MANAGERS:
         raise HTTPException(403, "Only an admin or coordinator can assign experts.")
     from .models import User
-    u = db.get(User, b.username.strip().lower()) or db.get(User, b.username.strip())
+    u = users.get(User, b.username.strip().lower()) or users.get(User, b.username.strip())
     if u is None:
         raise HTTPException(422, "No user with this username. Create the account first (role scientist suits most experts).")
     if u.role in ("surveyor", "citizen", "asha"):
