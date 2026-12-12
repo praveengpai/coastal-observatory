@@ -9,5 +9,10 @@
   "nav.onboarding": "ഓൺബോർഡിങ്",
   "nav.programmes": "പരിപാടികൾ",
   "nav.onehealth": "ഏകാരോഗ്യം",
-  "nav.queries": "ചോദ്യങ്ങൾ"
+  "nav.queries": "ചോദ്യങ്ങൾ",
+  "oh.pillar.human": "മനുഷ്യാരോഗ്യം",
+  "oh.pillar.animal": "മൃഗാരോഗ്യം",
+  "oh.pillar.environment": "പരിസ്ഥിതി ആരോഗ്യം",
+  "oh.pillar.onehealth": "ഏകാരോഗ്യ ഉപകരണങ്ങൾ",
+  "oh.home.title": "ഏകാരോഗ്യം"
 }
