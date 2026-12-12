@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Biodiversity Register</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+<link rel="stylesheet" href="/static/bdr.css">
+</head>
+<body class="oh">
+<header class="bdr-top">
+  <h1 id="bdr-title">Digital Biodiversity Register<small id="bdr-title-ml"></small></h1>
+  <span class="bdr-row">
+    <label for="bdr-area" class="oh-ml" style="color:#fff">Area</label>
+    <select id="bdr-area" aria-label="Area"></select>
+    <a id="bdr-desk" href="/biodiversity/review" class="bdr-hide">Expert desk</a>
+  </span>
+</header>
+<main id="oh-root" class="oh-wrap">
+  <nav class="oh-tabs oh-noprint" id="bdr-tabs" role="tablist" aria-label="Register sections">
+    <button type="button" class="oh-btn small" role="tab" data-tab="library">Library</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="check">Is this in my area?</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="add">Contribute</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="thanks">Acknowledgements</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="track">Track my contribution</button>
+  </nav>
+  <div id="bdr-body" aria-live="polite"><p>Loading...</p></div>
+  <p class="oh-src">Contributions are checked by an assigned expert before they enter the register. Exact locations of
+    sensitive species are not shown. Pictures are re-saved without camera or GPS details. Do not include phone numbers
+    or faces of children in pictures.</p>
+</main>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/bdr_common.js"></script>
+<script src="/static/bdr.js"></script>
+</body>
+</html>

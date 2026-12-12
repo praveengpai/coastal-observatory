@@ -71,6 +71,8 @@ check /api/oh/catalogue 401 "One Health API (401 = registered, needs sign-in)"
 check /oh/vector 200 "Wave 2 page"
 check /oh/wildlife 200 "Wave 3 page"
 check /analysis 200 "analysis engine page"
+check /biodiversity 200 "biodiversity register page"
+check /api/bdr/meta 200 "biodiversity register API"
 check /api/public/otp/channels 200 "household QR module"
 check /api/health 200 "health check after all pages (app still up)"
 
