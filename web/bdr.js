@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); }, esc = BDR.esc, bi = BDR.bi, api = BDR.api;
-  var meta, body = $("bdr-body"), st = { q: "", group: "", page: 1 }, files = [], checkPhoto = null;
+  var meta, body = $("bdr-body"), st = { q: "", group: "", page: 1, oh: false }, files = [], checkPhoto = null, U = BDR.u;
   var area = (function () { try { return localStorage.getItem("bdr_area") || ""; } catch (e) { return ""; } })();
   var KINDS = { photo: "Photo", scan: "Scanned page or drawing", herbarium_sheet: "Herbarium sheet", drawing: "Drawing", document: "Document (PDF)" };
   var LIC = { "CC-BY-4.0": "CC BY 4.0: anyone may reuse with credit (recommended)", "CC-BY-NC-4.0": "CC BY-NC 4.0: reuse with credit, not for sale", "CC0-1.0": "CC0: no rights reserved", "all-rights-reserved": "All rights reserved: shown here only" };
@@ -15,22 +15,27 @@
   // ------------------------------------------------------------------ library
   function library() {
     setTab("library");
-    var q = new URLSearchParams(); if (st.q) q.set("q", st.q); if (st.group) q.set("group", st.group); if (area) q.set("area", area); q.set("page", st.page);
+    var q = new URLSearchParams(); if (st.q) q.set("q", st.q); if (st.group) q.set("group", st.group); if (area) q.set("area", area); if (st.oh) q.set("one_health", "1"); q.set("page", st.page);
     Promise.all([api("/api/bdr/stats?" + aq()), api("/api/bdr/species?" + q)]).then(function (r) {
       var s = r[0], l = r[1], where = area ? BDR.areaName(area) : "all areas";
       body.innerHTML = '<section class="bdr-hero"><div class="bdr-big">' + s.species + " species recorded in " + esc(where) + "</div>" +
         "<p>A living register of the plants, animals and fungi around us, kept with schools, naturalists and experts. Browse it like a library or herbarium, check whether something you found is already known here, and add what is missing. Every entry is checked by an expert, and every contributor is acknowledged.</p>" +
-        (BDR.field() === "ml" ? '<p lang="ml">നമുക്ക് ചുറ്റുമുള്ള ജൈവവൈവിധ്യത്തിന്റെ ഡിജിറ്റൽ രജിസ്റ്റർ. വിദഗ്ധർ പരിശോധിച്ച ശേഷമാണ് വിവരങ്ങൾ ചേർക്കുന്നത്.</p>' : "") + "</section>" +
+        (BDR.field() === "ml" ? '<p lang="ml">നമുക്ക് ചുറ്റുമുള്ള ജൈവവൈവിധ്യത്തിന്റെ ഡിജിറ്റൽ രജിസ്റ്റർ. വിദഗ്ധർ പരിശോധിച്ച ശേഷമാണ് വിവരങ്ങൾ ചേർക്കുന്നത്.</p>' : "") +
+        "<p>It is also part of One Health: the same register shows which mosquitoes, rats, bats, snails and algal blooms around us can affect people's and animals' health, and links them to the observatory's vector, zoonosis, wildlife and water modules.</p>" +
+        (BDR.demo() ? "" : '<p><a style="color:#fff;font-weight:600" href="/biodiversity?demo=1">See a demo register filled with sample data</a></p>') + "</section>" +
         '<div class="oh-cards" id="bdr-cards"></div>' +
         '<div class="oh-filters"><label>Search names<input id="bdr-q" type="search" value="' + esc(st.q) + '" placeholder="Common, local or scientific name"></label>' +
-        '<label>Group<select id="bdr-g">' + BDR.groupOptions(true) + '</select></label><button type="button" class="oh-btn primary" id="bdr-go">Search</button></div>' +
+        '<label>Group<select id="bdr-g">' + BDR.groupOptions(true) + '</select></label><label><span><input type="checkbox" id="bdr-oh"' + (st.oh ? " checked" : "") + '> One Health relevant only</span></label>' +
+        '<button type="button" class="oh-btn primary" id="bdr-go">Search</button></div>' +
         '<p class="oh-ml">' + l.total + " entr" + (l.total === 1 ? "y" : "ies") + (l.pages > 1 ? ", page " + l.page + " of " + l.pages : "") + "</p>" +
         '<div class="bdr-grid">' + (l.rows.length ? l.rows.map(function (c) { return BDR.card(c); }).join("") : '<div class="oh-panel"><p>Nothing in the register here yet. Be the first: <a href="#add">add what you have seen</a>.</p></div>') + "</div>" +
         '<div class="bdr-row oh-noprint">' + (l.page > 1 ? '<button type="button" class="oh-btn small" id="bdr-prev">Previous</button>' : "") + (l.page < l.pages ? '<button type="button" class="oh-btn small" id="bdr-next">Next</button>' : "") + "</div>";
       OH.cards($("bdr-cards"), [{ label: "Species", label_ml: "ജീവജാതികൾ", value: s.species }, { label: "Records and specimens", value: s.records },
-        { label: "Acknowledged contributors", value: s.contributors }, { label: "Plants", value: s.by_category.plants || 0 }, { label: "Insects", value: s.by_category.insects || 0 }]);
+        { label: "Acknowledged contributors", value: s.contributors }, { label: "Plants", value: s.by_category.plants || 0 }, { label: "Insects", value: s.by_category.insects || 0 },
+        { label: "One Health relevant", label_ml: "ഏകാരോഗ്യം", value: s.one_health || 0 }]);
       $("bdr-g").value = st.group;
-      var go = function () { st.q = $("bdr-q").value.trim(); st.group = $("bdr-g").value; st.page = 1; library(); };
+      var go = function () { st.q = $("bdr-q").value.trim(); st.group = $("bdr-g").value; st.oh = $("bdr-oh").checked; st.page = 1; library(); };
+      $("bdr-oh").addEventListener("change", go);
       $("bdr-go").addEventListener("click", go);
       $("bdr-q").addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
       $("bdr-g").addEventListener("change", go);
@@ -43,8 +48,8 @@
   // ------------------------------------------------------------------ one entry
   function gallery(list) {
     return list.length ? '<div class="bdr-gallery">' + list.map(function (m) {
-      if (m.mime === "application/pdf") return '<figure><a class="oh-btn small" href="' + esc(m.url) + '">Open document</a><figcaption>' + esc(m.caption || "") + "</figcaption></figure>";
-      return '<figure><a href="' + esc(m.url) + '" target="_blank" rel="noopener"><img alt="' + esc(m.caption || "") + '" loading="lazy" src="' + esc(m.thumb || m.url) + '"></a><figcaption>' +
+      if (m.mime === "application/pdf") return '<figure><a class="oh-btn small" href="' + esc(U(m.url)) + '">Open document</a><figcaption>' + esc(m.caption || "") + "</figcaption></figure>";
+      return '<figure><a href="' + esc(U(m.url)) + '" target="_blank" rel="noopener"><img alt="' + esc(m.caption || "") + '" loading="lazy" src="' + esc(U(m.thumb || m.url)) + '"></a><figcaption>' +
         esc(m.caption || KINDS[m.kind] || "") + (m.credit ? " · " + esc(m.credit) : "") + " · " + esc(m.licence) + "</figcaption></figure>";
     }).join("") + "</div>" : "<p class='oh-ml'>No pictures yet.</p>";
   }
@@ -63,12 +68,14 @@
         (s.local_names ? "<p><b>Local names:</b> " + esc(s.local_names) + "</p>" : "") +
         (s.description_en ? "<p>" + esc(s.description_en) + "</p>" : "") + (BDR.field() === "ml" && s.description_ml ? '<p lang="ml">' + esc(s.description_ml) + "</p>" : "") +
         (s.uses_en ? "<p><b>Uses and local knowledge:</b> " + esc(s.uses_en) + "</p>" : "") + gallery(pics) + "</div>" +
+        (s.one_health ? '<div class="oh-panel bdr-oh"><h2>One Health relevance: ' + bi(s.one_health.label_en, s.one_health.label_ml) + "</h2><p>" + esc(s.one_health.note_en) + "</p>" +
+          (s.one_health.href ? '<p><a class="oh-btn small" style="display:inline-flex;align-items:center" href="' + esc(s.one_health.href) + '">Open the related One Health module (' + esc(s.one_health.code) + ")</a> <span class='oh-ml'>Staff sign-in needed</span></p>" : "") + "</div>" : "") +
         '<div class="oh-panel"><h2>Records and specimens</h2><div id="bdr-recs"></div>' + (s.sensitive ? '<p class="oh-src">Sensitive species: exact locations are not shown.</p>' : "") + "</div>" +
         '<div class="oh-grid2"><div class="oh-panel"><h2>Acknowledged contributors</h2>' + (d.contributors.length ? "<ul>" + d.contributors.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>" : "<p class='oh-ml'>Entered by the observatory team.</p>") + "</div>" +
         '<div class="oh-panel"><h2>History of this entry</h2><div id="bdr-hist"></div></div></div>' +
         '<div class="oh-panel oh-noprint"><h2>Help improve this entry</h2><div class="bdr-row">' +
         '<button type="button" class="oh-btn" data-k="new_record">I saw this in my area</button><button type="button" class="oh-btn" data-k="add_media">Add a photo or scanned page</button>' +
-        '<button type="button" class="oh-btn" data-k="edit_species">Suggest a correction or more information</button>' + (d.can_edit ? '<a class="oh-btn" style="display:inline-flex;align-items:center" href="/biodiversity/review#register/' + s.id + '">Edit in the expert desk</a>' : "") + "</div></div>";
+        '<button type="button" class="oh-btn" data-k="edit_species">Suggest a correction or more information</button>' + (d.can_edit || BDR.demo() ? '<a class="oh-btn" style="display:inline-flex;align-items:center" href="' + BDR.page("/biodiversity/review#register/" + s.id) + '">' + (BDR.demo() ? "See this entry in the expert desk (demo)" : "Edit in the expert desk") + "</a>" : "") + "</div></div>";
       OH.table($("bdr-recs"), [{ key: "area_name_en", label: "Area" }, { key: "observed_on", label: "Date" }, { key: "locality", label: "Place" }, { key: "habitat", label: "Habitat" },
         { key: "basis", label: "Basis" }, { key: "accession_no", label: "Voucher" }, { key: "collector_credit", label: "Observer or collector" }, { key: "determined_by", label: "Identified by" }],
       d.records, { empty: "No records yet." });
@@ -133,7 +140,8 @@
       BDR.inp("c-cap", "Caption (optional)", "", 'maxlength="300"') + BDR.sel("c-lic", "Licence for your pictures", Object.keys(LIC).map(function (k) { return '<option value="' + k + '">' + esc(LIC[k]) + "</option>"; }).join("")) +
       '</div><div class="bdr-preview" id="c-prev"></div><h2>Message to the expert</h2><div class="oh-form">' + BDR.area("c-msg", "Anything else the expert should know (optional)", pre.message || "", 'maxlength="1000"') + "</div>" + who +
       '<p><label><input id="c-agree" type="checkbox"> I took these pictures or have permission to share them, and I agree that the observatory may publish them and this information under the licence chosen above.</label></p>' +
-      '<p><button type="button" class="oh-btn primary" id="c-send">Send to the expert</button></p><p id="c-out" role="status"></p></div>';
+      '<p><button type="button" class="oh-btn primary" id="c-send"' + (BDR.demo() ? " disabled" : "") + '>Send to the expert</button></p><p id="c-out" role="status">' +
+      (BDR.demo() ? "Demo register: sending is switched off. In the real register this goes to the expert's queue and you get a tracking code." : "") + "</p></div>";
     if ($("c-loc")) $("c-loc").addEventListener("click", function () { BDR.locate("r-", $("c-locmsg")); });
     $("c-kind").addEventListener("change", function () { var s = $("c-kind").value === "student"; $("c-email").disabled = s; if (s) $("c-email").value = ""; });
     function showFiles() { $("c-prev").innerHTML = files.map(function (f, i) { return (f.preview ? '<img alt="" src="' + f.preview + '">' : '<span class="bdr-chip">' + esc(f.name || "PDF") + "</span>") + '<button type="button" class="oh-btn small" data-rm="' + i + '">Remove</button>'; }).join(""); }
@@ -180,6 +188,7 @@
     setTab("track");
     var mine = []; try { mine = JSON.parse(localStorage.getItem("bdr_mine") || "[]"); } catch (e) {}
     body.innerHTML = '<div class="oh-panel"><h2>Follow your contribution</h2><div class="oh-filters"><label>Your code<input id="tk-code" value="' + esc(token || "") + '" maxlength="24" autocapitalize="characters"></label><button type="button" class="oh-btn primary" id="tk-go">Show</button></div>' +
+      (meta.demo ? '<p class="oh-ml">Demo codes to try: ' + meta.demo_tracking_codes.map(function (t) { return '<a href="#track/' + esc(t) + '">' + esc(t) + "</a>"; }).join(" · ") + "</p>" : "") +
       (mine.length ? '<p class="oh-ml">Sent from this device: ' + mine.map(function (t) { return '<a href="#track/' + esc(t) + '">' + esc(t) + "</a>"; }).join(" · ") + "</p>" : "") + '</div><div id="tk-out"></div>';
     $("tk-go").addEventListener("click", function () { location.hash = "track/" + $("tk-code").value.trim().toUpperCase(); });
     if (!token) return;
@@ -221,7 +230,14 @@
     meta = m;
     if (BDR.field() === "ml") $("bdr-title-ml").textContent = "ഡിജിറ്റൽ ജൈവവൈവിധ്യ രജിസ്റ്റർ";
     if (!m.public_library && !m.me.signed_in) { body.innerHTML = '<div class="oh-panel"><p>Please <a href="/">sign in</a> to open the register.</p></div>'; return; }
-    if (m.me.expert || m.me.manager) $("bdr-desk").classList.remove("bdr-hide");
+    if (m.me.expert || m.me.manager) { $("bdr-desk").classList.remove("bdr-hide"); $("bdr-desk").href = BDR.page("/biodiversity/review"); if (m.demo) $("bdr-desk").textContent = "Expert desk (demo)"; }
+    if (m.demo) {
+      $("bdr-demo").hidden = false;
+      $("bdr-demo").innerHTML = "<b>Demo register</b> · Sample data for panchayats, schools and funders to see how the register works. All people, schools and experts are invented; pictures are drawn illustrations. Nothing can be saved here. " +
+        '<a href="' + BDR.page("/biodiversity/review") + '">Open the expert desk (demo)</a> · <a href="/biodiversity">Go to the real register</a>' +
+        (BDR.field() === "ml" ? '<span class="oh-ml" lang="ml">ഡെമോ രജിസ്റ്റർ: മാതൃകാ വിവരങ്ങൾ മാത്രം. ഇവിടെ ഒന്നും സേവ് ചെയ്യില്ല.</span>' : "");
+      document.title = "Demo · Digital Biodiversity Register";
+    }
     $("bdr-area").innerHTML = '<option value="">All areas</option>' + m.areas.map(function (a) { return '<option value="' + esc(a.code) + '">' + esc(a.name_en) + (BDR.field() === "ml" && a.name_ml ? " · " + esc(a.name_ml) : "") + "</option>"; }).join("");
     if (!m.areas.some(function (a) { return a.code === area; })) area = m.areas.length === 1 ? m.areas[0].code : "";
     $("bdr-area").value = area;

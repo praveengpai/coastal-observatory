@@ -2,7 +2,10 @@
 (function () {
   "use strict";
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var FIELD = null, meta = null;
+  var FIELD = null, meta = null, DEMO = new URLSearchParams(location.search).get("demo") === "1";
+  /* Demo register (?demo=1): every register API call and picture goes to the read-only demo data. */
+  function u(path) { return DEMO && path && path.indexOf("/api/bdr/") === 0 ? path + (path.indexOf("?") >= 0 ? "&" : "?") + "demo=1" : path; }
+  function page(path) { return DEMO ? path.replace(/^([^#]*)/, function (x) { return x + (x.indexOf("?") >= 0 ? "&" : "?") + "demo=1"; }) : path; }
 
   function tok() { try { return sessionStorage.getItem("obs_token"); } catch (e) { return null; } }
   function api(path, opts) {
@@ -10,7 +13,7 @@
     var h = {}, t = tok(); if (t) h.Authorization = "Bearer " + t;
     var init = { method: opts.method || "GET", headers: h };
     if (opts.body !== undefined) { h["Content-Type"] = "application/json"; init.body = JSON.stringify(opts.body); }
-    return fetch(path, init).then(function (r) {
+    return fetch(u(path), init).then(function (r) {
       var ct = r.headers.get("content-type") || "";
       return (ct.indexOf("json") >= 0 ? r.json() : r.text()).then(function (b) {
         if (!r.ok) {
@@ -23,7 +26,7 @@
   }
   /* <img> cannot send the sign-in header: pending pictures (experts only) are fetched and shown as data: URLs. */
   function authImg(img) {
-    var src = img.getAttribute("data-auth-src"); if (!src) return;
+    var src = u(img.getAttribute("data-auth-src")); if (!src) return;
     var h = {}, t = tok(); if (t) h.Authorization = "Bearer " + t;
     fetch(src, { headers: h }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
       var fr = new FileReader(); fr.onload = function () { img.src = fr.result; }; fr.readAsDataURL(b);
@@ -40,12 +43,13 @@
   function opts(list, sel, blank) { return (blank != null ? '<option value="">' + esc(blank) + "</option>" : "") + list.map(function (x) { return '<option value="' + esc(x) + '"' + (x === sel ? " selected" : "") + ">" + esc(x.replace(/_/g, " ")) + "</option>"; }).join(""); }
   function areaName(code) { var a = (meta.areas || []).filter(function (x) { return x.code === code; })[0]; return a ? a.name_en : code; }
   function card(c, extra) {
-    var pic = c.thumb ? '<img alt="" loading="lazy" src="' + esc(c.thumb) + '">' : "No picture yet";
+    var pic = c.thumb ? '<img alt="" loading="lazy" src="' + esc(u(c.thumb)) + '">' : "No picture yet";
     return '<button type="button" class="bdr-card" data-sp="' + c.id + '"><span class="ph">' + pic + '</span><span class="tx">' +
       '<span class="cn">' + esc(c.common_name_en || c.scientific_name) + "</span>" + (FIELD === "ml" && c.common_name_ml ? '<span class="oh-ml">' + esc(c.common_name_ml) + "</span>" : "") +
       '<span class="sn" style="display:block">' + esc(c.scientific_name) + "</span>" +
       '<span class="bdr-chip">' + esc(group(c.taxon_group).en) + "</span>" + (c.iucn_status && ["VU", "EN", "CR"].indexOf(c.iucn_status) >= 0 ? '<span class="bdr-chip bad">IUCN ' + esc(c.iucn_status) + "</span>" : "") +
-      (c.origin === "invasive" ? '<span class="bdr-chip warn">Invasive</span>' : "") + (extra || "") + "</span></button>";
+      (c.origin === "invasive" ? '<span class="bdr-chip warn">Invasive</span>' : "") +
+      (c.one_health ? '<span class="bdr-chip oh" title="' + esc(c.one_health.note_en) + '">One Health: ' + esc(c.one_health.label_en) + "</span>" : "") + (extra || "") + "</span></button>";
   }
 
   /* Read a picture or PDF chosen on the phone or computer. Photos are shrunk on the device before upload. */
@@ -145,7 +149,7 @@
       .then(function (r) { FIELD = r[0] && r[0].languages ? r[0].languages.field : null; meta = r[1]; return meta; }); });
   }
 
-  window.BDR = { api: api, esc: esc, bi: bi, boot: boot, meta: function () { return meta; }, field: function () { return FIELD; }, group: group, groupOptions: groupOptions,
+  window.BDR = { demo: function () { return DEMO; }, u: u, page: page, api: api, esc: esc, bi: bi, boot: boot, meta: function () { return meta; }, field: function () { return FIELD; }, group: group, groupOptions: groupOptions,
     opts: opts, areaName: areaName, card: card, readFile: readFile, speciesBlock: speciesBlock, recordBlock: recordBlock, collect: collect, SP: SP, RC: RC,
     inp: inp, area: area, sel: sel, locate: locate, authImg: authImg };
 })();

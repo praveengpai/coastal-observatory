@@ -26,4 +26,8 @@
 .bdr-form textarea{min-height:72px}
 .bdr-hide{display:none!important}
 .bdr-sci{font-style:italic}
+.bdr-chip.oh{background:#E8EEF9;color:#1D4A9E}
+.bdr-demo{background:#FFF3CD;color:#4A3500;border:2px dashed #C99A06;border-radius:var(--oh-radius);padding:10px 16px;font-size:15px}
+.bdr-demo b{font-size:16px}
+.bdr-oh{border-left:6px solid var(--oh-human);background:#F3F7FE}
 @media print{.bdr-top,.oh-tabs,.oh-noprint{display:none!important}}

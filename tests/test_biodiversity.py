@@ -278,3 +278,46 @@ def test_rate_limit_on_public_writes(client):
     codes = [client.post("/api/bdr/contributions", json={"kind": "new_species", "agree": True,
                                                          "species": {"common_name_en": f"x{i}"}}).status_code for i in range(8)]
     assert 429 in codes
+
+
+# ------------------------------------------------------------------ demo register and One Health links
+def test_demo_register_is_full_read_only_and_separate(client):
+    real_before = client.get("/api/bdr/stats").json()["species"]
+    assert client.get("/biodiversity/demo", follow_redirects=False).headers["location"] == "/biodiversity?demo=1"
+    m = client.get("/api/bdr/meta?demo=1").json()
+    assert m["demo"] and m["me"]["expert"] and "DEMOANU2026" in m["demo_tracking_codes"]
+    assert any(a["kind"] == "school" for a in m["areas"])
+    s = client.get("/api/bdr/stats?demo=1").json()
+    assert s["species"] >= 40 and s["one_health"] >= 20 and s["contributors"] >= 5
+    assert client.get("/api/bdr/stats").json()["species"] == real_before        # the real register is untouched
+    lib = client.get("/api/bdr/species?demo=1&one_health=1").json()
+    assert lib["total"] >= 20 and all(r["one_health"] for r in lib["rows"])
+    sid = next(r["id"] for r in client.get("/api/bdr/species?demo=1&q=tiger mosquito").json()["rows"])
+    d = client.get(f"/api/bdr/species/{sid}?demo=1").json()
+    assert d["species"]["one_health"]["role"] == "vector" and d["contributors"] and d["history"]
+    thumb = d["records"][0]["media"][0]["thumb"]
+    assert client.get(thumb + "&demo=1").headers["content-type"] == "image/jpeg"
+    assert client.get("/api/bdr/track/DEMOANU2026?demo=1").json()["status"] == "approved"
+    assert client.get("/api/bdr/track/DEMOASK2026?demo=1").json()["status"] == "needs_info"
+    # the demo expert desk opens without an account, and shows the queue and history
+    q = client.get("/api/bdr/review/queue?demo=1").json()["rows"]
+    assert len(q) >= 3
+    one = client.get(f"/api/bdr/review/contributions/{q[0]['id']}?demo=1").json()
+    assert one["media"] and one["history"]
+    assert len(client.get("/api/bdr/audit?demo=1&limit=2000").json()["rows"]) > 150
+    assert client.get("/api/bdr/experts?demo=1").json()["rows"]
+    assert "Lissachatina fulica" in client.get("/api/bdr/darwincore.csv?demo=1").text
+    # nothing can be written to the demo
+    assert client.post("/api/bdr/contributions?demo=1", json={"kind": "new_species", "agree": True,
+                                                             "species": {"common_name_en": "x"}}).status_code == 403
+    assert client.post(f"/api/bdr/review/contributions/{q[0]['id']}/decide?demo=1", json={"action": "reject"}).status_code == 403
+
+
+def test_one_health_links_follow_profile_modules(client):
+    from app.biodiversity.onehealth import link
+    h = link("Pteropus medius")
+    assert h["role"] == "reservoir" and h["href"] == "/oh/wildlife" and h["code"] == "A9"
+    assert link("Aedes albopictus (Skuse)")["href"] == "/oh/vector"
+    assert link("Ocimum tenuiflorum")["href"] is None and link("Unknown thing") is None
+    from app.onehealth import catalogue
+    assert catalogue.by_code()["E11"]["href"] == "/biodiversity"

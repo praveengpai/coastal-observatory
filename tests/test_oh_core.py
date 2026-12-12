@@ -72,10 +72,10 @@ def test_catalogue_requires_login_and_counts_match_master_plan(client):
     r = client.get("/api/oh/catalogue", headers=auth("oh_admin", "admin"))
     assert r.status_code == 200
     body = r.json()
-    assert len(body["modules"]) == 46
-    assert len({x["code"] for x in body["modules"]}) == 46
-    assert body["summary"]["total"] == 46
-    assert body["summary"]["by_status"] == {"live": 7, "pilot": 4, "wave1": 20, "wave2": 11, "wave3": 4}
+    assert len(body["modules"]) == 47                      # 46 master-plan modules + E11 biodiversity register
+    assert len({x["code"] for x in body["modules"]}) == 47
+    assert body["summary"]["total"] == 47
+    assert body["summary"]["by_status"] == {"live": 7, "pilot": 5, "wave1": 20, "wave2": 11, "wave3": 4}
     assert set(body["pillar_colours"]) == {"human", "animal", "environment", "onehealth"}
 
 

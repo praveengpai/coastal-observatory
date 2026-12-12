@@ -1,4 +1,4 @@
-"""Preview specs for all 46 master-plan modules (docs/WAVE3_BRIEF.md: no "coming soon", show a real preview).
+"""Preview specs for all 47 modules (46 master-plan modules plus E11) (docs/WAVE3_BRIEF.md: no "coming soon", show a real preview).
 
 Everything here is INVENTED SAMPLE DATA for illustration, never real observations. Data sources marked tbc=True are
 placeholders still to be confirmed with partners. `page` is the module's real page when it lives outside /oh
@@ -253,6 +253,21 @@ _s("E10", 3, "Combines land use, plastic and chemical pollution, industry and re
    ["Source type", "Count", "Nearest ward", "Exposure", "Linked events"], [["Seafood processing", 9, "4", "High", 3], ["Dumping site", 6, "7", "High", 2], ["Boat yard", 8, "2", "Medium", 1], ["Plastic waste heap", 11, "5", "Medium", 1], ["Hospital outfall", 3, "9", "Low", 0], ["Reclaimed land", 5, "6", "Medium", 0]],
    ("Registered pollution sources", "sources", [10, 14, 19, 23, 27, 31, 34, 36, 38, 40, 41, 42]), xs=MO)
 
+_s("E11", 1, "A living register of the plants, animals and fungi of each panchayat and school, built with students, naturalists and the "
+   "Biodiversity Management Committee and checked by experts. It shows which species matter for health (mosquito vectors, rat and bat "
+   "reservoirs, toxic algal blooms, invasive snails) and links them to the vector, zoonosis, wildlife and water modules.",
+   "Panchayats and Biodiversity Management Committees, schools, naturalists, experts, health and vector-control teams",
+   ["Library and herbarium with scanned sheets", "Is this in my area? photo check", "Contributions with expert validation", "Acknowledgements and certificates",
+    "Full change history", "Darwin Core export"],
+   [("Schools, naturalists and the public", False), ("Panchayat biodiversity register (paper)", True), ("Partner herbarium and experts", True)],
+   ["Darwin Core (GBIF)", "IUCN Red List categories", "People's Biodiversity Register format (NBA)"],
+   "Every onboarded panchayat has its register online, with at least one school contributing and an expert reviewing.",
+   [("Species in the register", 44, "demo"), ("Contributions accepted", 31, "demo"), ("One Health relevant species", 26, "demo"), ("Schools contributing", 2, "demo")],
+   ["Group", "Species", "Seen at schools", "One Health relevant", "Awaiting expert"],
+   [["Plants and algae", 14, 2, 8, 0], ["Insects", 10, 5, 5, 2], ["Crabs, clams, snails and spiders", 6, 2, 5, 0], ["Fish and amphibians", 4, 1, 2, 0],
+    ["Reptiles, birds and mammals", 10, 1, 6, 1]],
+   ("Species in the register", "species", [20, 22, 25, 27, 30, 32, 35, 37, 39, 41, 43, 44]), page="/biodiversity?demo=1", xs=MO)
+
 # ---------------------------------------------------------------- ONE HEALTH TOOLS
 _s("X1", 1, "The Brain joins household, human, animal and environment records in one safe place. It answers questions such as which wards have unsafe water and fever together.",
    "Scientists, coordinators, district officers", ["Question builder across datasets", "Entity timeline for a household", "Partner dataset upload and API keys", "Role-based access", "Saved questions"],
@@ -345,4 +360,4 @@ _s("X15", 2, "Links the observatory to the MAGICS Project Hub so milestones, pub
    ["Milestone", "Module", "Due", "Status", "Partner"], [["Water results pipeline", "E1", "Mar 2027", "Done", "NIO"], ["Vet sentinel live", "A3", "Jun 2027", "On track", "Vet partner"], ["Event Desk live", "X3", "Sep 2027", "On track", "DSO"], ["Open data release", "X11", "2028", "Planned", "Observatory"], ["Federation test", "X14", "2029", "Planned", "State"]],
    ("Milestones completed", "milestones", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11]), xs=MO)
 
-assert len(SPECS) == 46, len(SPECS)
+assert len(SPECS) == 47, len(SPECS)
