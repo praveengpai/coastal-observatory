@@ -166,5 +166,19 @@ modules:
   oh_w3_genomics:   {enabled: true, pillar: tools, title: Lab and genomics}
   oh_w3_federation: {enabled: true, pillar: tools, title: Federation}
   oh_preview:       {enabled: true, pillar: tools, title: Funder preview}
+  # Digital Biodiversity Register (docs/BIODIVERSITY_REGISTER.md). Areas listed here are created once; admins add
+  # more (schools, wetlands) on /biodiversity/review. public_*: may people without a login browse and contribute?
+  # Contributions never change the register until an assigned expert approves them.
+  biodiversity:
+    enabled: true
+    pillar: environment
+    title: Digital Biodiversity Register
+    settings:
+      public_library: true
+      public_contributions: true
+      data_licence: CC-BY-4.0
+      areas:
+        - {code: EDAVANAKKAD, name_en: Edavanakkad Grama Panchayat, name_ml: എടവനക്കാട് ഗ്രാമപഞ്ചായത്ത്, kind: panchayat,
+           notes: "First observatory area (LSGD code G07036, 16 wards)"}
 
 partners_file: ../../app/onehealth/partners.json   # One Health partner placeholders (relative to this file)

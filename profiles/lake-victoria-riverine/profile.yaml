@@ -95,6 +95,15 @@ modules:
   tide:      {enabled: false}       # no tides on the lake
   oh_env:    {enabled: false}       # Vibrio/HAB index is coastal; a lake cyanobacteria module would replace it
   oh_pilots: {enabled: true, pillar: environment, title: River, borehole and fish landing beach pilots}
+  biodiversity:                      # EXAMPLE area (invented, like the rest of this profile)
+    enabled: true
+    pillar: environment
+    title: Digital Biodiversity Register
+    settings:
+      public_library: true
+      public_contributions: true
+      areas:
+        - {code: KISUMU-SHORE, name_en: Kisumu lakeshore (example), kind: coast}
   oh_zoo:    {enabled: true}
   oh_amr:    {enabled: true}
   epidemic:  {enabled: true}

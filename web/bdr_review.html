@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biodiversity register: expert desk</title>
+<link rel="stylesheet" href="/static/oh/tokens.css">
+<link rel="stylesheet" href="/static/bdr.css">
+</head>
+<body>
+<div id="oh-root" class="oh-wrap">
+  <nav class="oh-tabs oh-noprint" id="rv-tabs" role="tablist" aria-label="Expert desk sections">
+    <button type="button" class="oh-btn small" role="tab" data-tab="queue">Contributions to review</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="register">Main register</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="new">Add an entry</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="setup">Areas and experts</button>
+    <button type="button" class="oh-btn small" role="tab" data-tab="audit">Change history</button>
+    <a class="oh-btn small" href="/biodiversity" style="display:inline-flex;align-items:center;text-decoration:none">Public library</a>
+  </nav>
+  <p id="rv-headline" class="oh-headline environment">Loading...</p>
+  <div id="rv-body"></div>
+  <p class="oh-src">Every change to the register is recorded with who made it, when, why and from which contribution.
+    Contact details of contributors are for follow-up only; do not copy them elsewhere.</p>
+</div>
+<script src="/static/auth.js"></script>
+<script src="/static/oh/oh.js"></script>
+<script src="/static/bdr_common.js"></script>
+<script src="/static/bdr_review.js"></script>
+</body>
+</html>

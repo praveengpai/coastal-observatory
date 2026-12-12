@@ -34,6 +34,7 @@
     { href: "/oh", module: "oh_core", roles: ["admin", "coordinator", "scientist", "doctor", "jphn", "mo", "dso", "medcol", "vet"], label: () => "One Health / ഏകാരോഗ്യം" },
     { href: "/map", module: "geo_map", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol", "jphn", "asha", "lab", "ward"], label: () => "Risk map" },
     { href: "/analysis", module: "analysis", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"], label: () => "Survey & water analysis" },
+    { href: "/biodiversity", module: "biodiversity", roles: ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol", "jphn", "asha", "lab", "ward", "vet", "citizen"], label: () => "Biodiversity register / ജൈവവൈവിധ്യ രജിസ്റ്റർ" },
     { href: "/queries", module: "queries", roles: ["admin", "coordinator", "mo", "dso", "jphn", "asha", "ward"], label: () => "Queries / ചോദ്യങ്ങൾ" },
   ];
   const ANALYSTS = ["admin", "coordinator", "scientist", "doctor", "mo", "dso", "medcol"];
