@@ -103,10 +103,35 @@ standards:
   heat_index_c: {watch: 32, high: 41, source: US NWS heat index}
   rain_alert_mm_day: {value: 50.0, source: "WMO heavy precipitation (set the national service's value)"}
   tide_alert_m: null
+  air:            # 24-hour limits, ug/m3 (CO mg/m3). Set `national` to the country's ambient standard.
+    national: {name: "WHO interim target 1 (2021)", pm25: 75, pm10: 150, no2: 120, so2: 125, o3: 160, co: 7}
+    guideline: {name: "WHO air quality guideline (2021), 24-hour", pm25: 15, pm10: 45, no2: 25, so2: 40, o3: 100, co: 4}
 
 modules_default: enabled          # a module not listed under `modules` is on (enabled) or off (disabled)
 modules:
   tide:       {enabled: false, pillar: environment, title: Tide and salinity (coastal)}
   oh_env:     {enabled: false, pillar: environment, title: Coastal and backwater ecosystem (Vibrio/HAB)}
+  env_ward:
+    enabled: true
+    pillar: environment
+    title: Ward air quality and environment
+    settings:
+      hot_day_c: 35
+      score_weights: {air: 30, water: 25, sanitation: 25, heat_flood: 20}
+      sources_note: Satellites see a 1-25 km square; ward differences must be measured on the ground. List the national agencies in the profile.
+      remote_sources:
+        - {domain: Air, indicator: "Aerosol optical depth (MAIAC)", provider: "NASA MODIS", resolution: "1 km", frequency: daily, ward_scale: partial, key: aod}
+        - {domain: Air, indicator: "NO2, SO2, CO columns", provider: "ESA Sentinel-5P TROPOMI", resolution: "5.5 x 3.5 km", frequency: daily, ward_scale: "no", key: no2_col}
+        - {domain: Heat, indicator: "Land surface temperature", provider: "Landsat 8/9", resolution: "100 m", frequency: "8-16 days", ward_scale: "yes", key: lst_c}
+        - {domain: Green and built-up, indicator: "NDVI, built-up index", provider: "Sentinel-2", resolution: "10 m", frequency: "5 days", ward_scale: "yes", key: ndvi}
+        - {domain: Water and flooding, indicator: "Flood extent", provider: "Sentinel-1 SAR", resolution: "10 m", frequency: "6-12 days", ward_scale: "yes", key: water_frac}
+        - {domain: Rain, indicator: "Daily rainfall", provider: "GPM IMERG; CHIRPS", resolution: "0.1 deg; 0.05 deg", frequency: "30 min; daily", ward_scale: "no", key: rain_sat_mm}
+        - {domain: Burning, indicator: "Active fires", provider: "VIIRS (NASA FIRMS)", resolution: "375 m", frequency: twice daily, ward_scale: partial, key: fires}
+      public_ground:
+        - {system: "National reference air monitors; OpenAQ", what: "PM2.5, PM10, gases", nearest: "set per deployment", use: "background and calibration"}
+      field_collection:
+        - {item: "Ward PM2.5 and PM10", how: "low-cost sensor per ward, one co-located with a reference monitor", who: "observatory team", frequency: continuous}
+        - {item: "Indoor air and cooking fuel", how: "household survey questions", who: "community health workers", frequency: yearly}
+        - {item: "Open burning, drains, waste, stagnant water", how: "geo-tagged ward walk", who: "community health workers", frequency: monthly}
 
 partners_file: null

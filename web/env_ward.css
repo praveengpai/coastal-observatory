@@ -1,0 +1,42 @@
+/* Ward air quality and environment dashboard (web/env_ward.js). One Health tokens; chart marks follow the dataviz
+   rules: thin marks, 2px gaps between fills, recessive grid, text in text inks, legends + table view. */
+.ew-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.ew-bar label,.ew-head label{display:flex;flex-direction:column;font-size:12px;color:var(--oh-mut);gap:2px}
+.ew-bar select,.ew-head select{min-height:36px;font:inherit;font-size:14px}
+.ew-bar .ew-chk{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--oh-ink);min-height:36px}
+.ew-demo{margin:0;padding:8px 12px;background:#FFF3CD;color:#6B4A07;border-radius:8px;font-size:14px}
+.ew-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:var(--oh-gap)}
+.ew-row2{display:grid;grid-template-columns:1fr 1fr;gap:var(--oh-gap)}
+@media (max-width:900px){.ew-row,.ew-row2{grid-template-columns:1fr}}
+.ew-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px;margin-bottom:8px}
+.ew-head h2{margin:0}
+.ew-map{height:440px;border-radius:10px;border:1px solid var(--oh-line);background:#EEF3F7;z-index:0}
+.ew-chart svg{width:100%;height:auto;display:block}
+.ew-chart text,.ew-multi text{font-size:11px;fill:#5B6B7C}
+.ew-chart .ew-axis{stroke:#CBD5E1;stroke-width:1}
+.ew-chart .ew-grid{stroke:#EEF2F6;stroke-width:1}
+.ew-sub{font-size:12px;color:var(--oh-mut);margin:10px 0 2px;font-weight:600}
+.ew-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--oh-ink);margin-top:6px;align-items:center}
+.ew-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
+.ew-legend i.line{height:0;border-top:2px dashed;border-radius:0;width:16px;vertical-align:3px}
+.ew-legend i.solid{height:0;border-top:2px solid;border-radius:0;width:16px;vertical-align:3px}
+.ew-multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.ew-multi figure{margin:0;padding:6px 8px;border:1px solid var(--oh-line);border-radius:8px;cursor:pointer;background:#fff}
+.ew-multi figure.sel{border-color:var(--oh-ink);box-shadow:0 0 0 1px var(--oh-ink)}
+.ew-multi figcaption{font-size:12px;color:var(--oh-ink);display:flex;justify-content:space-between;gap:6px}
+.ew-multi svg{width:100%;height:46px;display:block}
+.ew-tip{position:fixed;z-index:1000;pointer-events:none;background:#0B2545;color:#fff;font-size:12px;line-height:1.4;padding:6px 8px;border-radius:6px;max-width:260px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.ew-gauges{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center}
+.ew-pbar{display:grid;grid-template-columns:52px 1fr 70px;gap:6px;align-items:center;font-size:12px;margin:4px 0}
+.ew-pbar .track{position:relative;height:10px;background:#EEF2F6;border-radius:5px}
+.ew-pbar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.ew-pbar .tick{position:absolute;top:-3px;bottom:-3px;width:2px}
+.ew-parts{list-style:none;padding:0;margin:8px 0 0;font-size:13px}
+.ew-parts li{display:flex;justify-content:space-between;border-bottom:1px solid #EEF2F6;padding:3px 0}
+.ew-scale{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700}
+.ew-scale.yes{background:#DCF5E3;color:#14532D}.ew-scale.partial{background:#FFF3CD;color:#6B4A07}.ew-scale.no{background:#FDE2E1;color:#7F1D1D}
+.oh-t{border-collapse:collapse;width:100%;font-size:13px}
+.oh-t th,.oh-t td{padding:5px 8px;border-bottom:1px solid #E2E8F0;text-align:left;vertical-align:top}
+.oh-t tr.sel td{background:#EEF4FF}
+.ew-ward-label{background:none;border:0;box-shadow:none;font-size:11px;font-weight:700;color:#0B2545;text-shadow:0 0 3px #fff,0 0 3px #fff}
+@media print{.oh-noprint{display:none}.ew-map{height:320px}}

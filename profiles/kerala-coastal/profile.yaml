@@ -116,6 +116,11 @@ standards:
   heat_index_c: {watch: 32, high: 41, source: US NWS heat index}
   rain_alert_mm_day: {value: 64.5, source: "IMD heavy rain (64.5-115.5 mm/day)"}
   tide_alert_m: 1.3
+  # Ambient air (ward environment dashboard, docs/ENV_WARD_DASHBOARD.md). 24-hour limits in ug/m3 (CO mg/m3).
+  # O3 and CO limits are 8-hour values, compared with the day mean as a screen. Experts confirm when in use.
+  air:
+    national: {name: "India NAAQS (CPCB 2009)", pm25: 60, pm10: 100, no2: 80, so2: 80, o3: 100, co: 2}
+    guideline: {name: "WHO air quality guideline (2021), 24-hour", pm25: 15, pm10: 45, no2: 25, so2: 40, o3: 100, co: 4}
 
 modules:
   # key: the app/ext_<key>.py file or app/brain/modules/<key>.py file. enabled:false switches its API, Brain
@@ -180,5 +185,50 @@ modules:
       areas:
         - {code: EDAVANAKKAD, name_en: Edavanakkad Grama Panchayat, name_ml: എടവനക്കാട് ഗ്രാമപഞ്ചായത്ത്, kind: panchayat,
            notes: "First observatory area (LSGD code G07036, 16 wards)"}
+
+  # Ward air quality and environment dashboard (docs/ENV_WARD_DASHBOARD.md). The lists below are what the
+  # "Data sources" tab shows: what Indian satellites and public systems give, at what resolution, and what the
+  # observatory must measure itself. ward_scale: yes | partial | no (Edavanakkad wards are roughly 0.3-0.6 km2).
+  env_ward:
+    enabled: true
+    pillar: environment
+    title: Ward air quality and environment
+    settings:
+      hot_day_c: 35
+      score_weights: {air: 30, water: 25, sanitation: 25, heat_flood: 20}
+      sources_note: >-
+        Satellites see a 1 km to 25 km square, a ward is well under 1 km2. Satellite layers rank the panchayat
+        against its surroundings and fill days between field visits; ward differences in air, smoke, drains, waste,
+        water and vectors have to be measured on the ground.
+      remote_sources:
+        - {domain: Air, indicator: "Aerosol optical depth (PM2.5 proxy)", provider: "ISRO EOS-06 (Oceansat-3) OCM-3 via MOSDAC", resolution: "1 km", frequency: "daily, cloud-free days", ward_scale: partial, key: aod}
+        - {domain: Air, indicator: "Aerosol optical depth", provider: "ISRO INSAT-3DR / 3DS imager via MOSDAC", resolution: "0.1 deg (about 10 km)", frequency: "every 30 min, daytime", ward_scale: "no", key: aod}
+        - {domain: Air, indicator: "Aerosol optical depth (MAIAC)", provider: "NASA MODIS Terra/Aqua", resolution: "1 km", frequency: "daily", ward_scale: partial, key: aod}
+        - {domain: Air, indicator: "NO2, SO2, CO, HCHO columns", provider: "ESA Sentinel-5P TROPOMI", resolution: "5.5 x 3.5 km", frequency: "daily, about 13:30", ward_scale: "no", key: no2_col}
+        - {domain: Heat, indicator: "Land surface temperature", provider: "Landsat 8/9 TIRS (USGS)", resolution: "100 m (served at 30 m)", frequency: "8-16 days", ward_scale: "yes", key: lst_c}
+        - {domain: Heat, indicator: "Land surface temperature", provider: "MODIS; INSAT-3DS via MOSDAC", resolution: "1 km; 4 km", frequency: "daily; 30 min", ward_scale: partial, key: lst_c}
+        - {domain: Green and built-up, indicator: "NDVI, built-up index, land use", provider: "Sentinel-2; NRSC Resourcesat LISS-IV via Bhoonidhi; Bhuvan LULC", resolution: "10 m; 5.8 m; 1:50,000 maps", frequency: "5 days; 24 days; multi-year", ward_scale: "yes", key: ndvi}
+        - {domain: Water and flooding, indicator: "Flood and waterlogging extent", provider: "Sentinel-1 SAR; NISAR; NRSC/Bhuvan flood maps", resolution: "10-20 m", frequency: "6-12 days, through cloud", ward_scale: "yes", key: water_frac}
+        - {domain: Rain, indicator: "Daily rainfall", provider: "IMD gridded rainfall; INSAT IMSRA (MOSDAC); GPM IMERG", resolution: "0.25 deg (about 27 km); 0.25 deg; 0.1 deg", frequency: "daily; 30 min; 30 min", ward_scale: "no", key: rain_sat_mm}
+        - {domain: Burning, indicator: "Active fires", provider: "VIIRS (NASA FIRMS), Bhuvan fire alerts", resolution: "375 m", frequency: "twice daily", ward_scale: partial, key: fires, note: "misses most small garbage and leaf fires"}
+        - {domain: Coast, indicator: "Chlorophyll, turbidity, sea surface temperature, algal blooms", provider: "OCM-3 (MOSDAC/Bhoonidhi), INCOIS advisories, Sentinel-3", resolution: "360 m; 300 m", frequency: "1-2 days", ward_scale: partial, note: "sea and backwater only"}
+      public_ground:
+        - {system: "CPCB / KSPCB CAAQMS (continuous stations)", what: "PM2.5, PM10, NO2, SO2, O3, CO, hourly", nearest: "Kochi: Vyttila; Eloor (industrial belt); about 15-25 km from Edavanakkad", use: "regional background and calibration check"}
+        - {system: "NAMP manual stations (KSPCB)", what: "PM10, PM2.5, NO2, SO2, twice a week", nearest: "Kochi city stations", use: "long-term trend"}
+        - {system: "IMD stations and AWS / rain gauges", what: "rain, temperature, humidity, wind; warnings", nearest: "Kochi (Ernakulam) observatory; nearest AWS to confirm", use: "weather context, heat and heavy-rain alerts"}
+        - {system: "INCOIS", what: "ocean state, high waves, storm surge, tides, PFZ and algal bloom advisories", nearest: "Kerala coast", use: "coastal flooding and fish-kill context"}
+        - {system: "KSPCB / CPCB NWMP water quality stations", what: "river, backwater, sea water quality (monthly)", nearest: "Vembanad-Kochi backwaters", use: "backwater context"}
+        - {system: "CGWB / State Groundwater Department", what: "groundwater level and quality", nearest: "observation wells in Ernakulam district", use: "salinity and nitrate context"}
+      field_collection:
+        - {item: "Ward PM2.5 and PM10", how: "one low-cost sensor per ward (school, anganwadi or health centre roof), one co-located with a reference monitor for calibration", who: "NIO team, school or LSGI", frequency: "continuous, uploads hourly"}
+        - {item: "Indoor air and cooking fuel", how: "household survey questions (fuel, kitchen inside/outside, chimney, smoking); indoor PM spot checks in a sample of houses", who: "ASHA and interns", frequency: "once, then yearly"}
+        - {item: "Open burning (garbage, leaves, coconut husk)", how: "geo-tagged photo report; ASHA weekly tick", who: "ASHA, citizens, Haritha Karma Sena", frequency: "as seen"}
+        - {item: "Noise", how: "sound-level meter or calibrated phone app at junctions, harbour, construction, night", who: "interns, schools", frequency: "monthly round"}
+        - {item: "Drains, stagnant water, waste dumps, plastic", how: "monthly ward walk with GPS photos (place tag form)", who: "ASHA and intern pair", frequency: "monthly; weekly in monsoon"}
+        - {item: "Drinking water (E. coli, TDS, salinity)", how: "household and source samples (already running)", who: "field teams, NIO lab", frequency: "per survey round"}
+        - {item: "Mosquito larvae (house, container, Breteau indices)", how: "vector module larval survey", who: "ASHA, JHI", frequency: "fortnightly"}
+        - {item: "Local rain, temperature and humidity", how: "2-3 rain gauges and 4 temperature/humidity loggers (one indoor in a tin-roof house)", who: "schools, NIO", frequency: "daily"}
+        - {item: "Tidal and rain flooding depth", how: "depth marker photos at fixed points", who: "ASHA, ward members", frequency: "during events"}
+        - {item: "Odour and smoke from fish processing, drying yards, industries", how: "event report with time and wind direction", who: "citizens, ward members", frequency: "as noticed"}
 
 partners_file: ../../app/onehealth/partners.json   # One Health partner placeholders (relative to this file)
